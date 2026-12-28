@@ -5,23 +5,26 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Gauge,
+  MessageSquare,
   ShieldCheck,
   Users,
   Wrench,
   XCircle,
 } from "lucide-react";
+import { LiveChatPanel } from "@/components/LiveChatPanel";
 import { RoleGuard } from "@/components/RoleGuard";
 import { StaffShell, type StaffNavItem } from "@/components/StaffShell";
 import { useMotocraft } from "@/lib/store";
 import { SERVICE_STAGES, SOP_TORQUE_REFERENCE } from "@/data/motocraft-data";
 
-type HeadMechTab = "dispatch" | "workload" | "qa" | "standards";
+type HeadMechTab = "dispatch" | "workload" | "qa" | "standards" | "chat";
 
 function HeadMechanicInner() {
   const {
     accounts,
     workOrders,
     warrantyClaims,
+    staffNotifications,
     assignMechanic,
     reviewQa,
     advanceWarrantyClaim,
@@ -39,11 +42,14 @@ function HeadMechanicInner() {
     (w) => w.qa.status === "Submitted" || w.qa.status === "Pending"
   ).length;
 
+  const unreadNotifs = staffNotifications.filter((n) => !n.read).length;
+
   const navItems: StaffNavItem[] = [
     { id: "dispatch", label: "Antrean & Pembagian Kerja", icon: <Users className="w-4 h-4" />, badge: workOrders.length },
     { id: "workload", label: "Beban Kerja Tim", icon: <Gauge className="w-4 h-4" />, badge: mechanics.length },
     { id: "qa", label: "Quality Assurance (QA)", icon: <ShieldCheck className="w-4 h-4" />, badge: qaPendingCount },
     { id: "standards", label: "Garansi & Standar Kualitas", icon: <ClipboardCheck className="w-4 h-4" />, badge: warrantyClaims.length },
+    { id: "chat", label: "Konsultasi Live Chat", icon: <MessageSquare className="w-4 h-4" />, badge: unreadNotifs || undefined },
   ];
 
   return (
@@ -53,6 +59,7 @@ function HeadMechanicInner() {
       navItems={navItems}
       activeTab={activeTab}
       onSelectTab={(id) => setActiveTab(id as HeadMechTab)}
+      onOpenChatFromNotification={() => setActiveTab("chat")}
     >
       {/* TAB 1: WORK ORDER QUEUE & MECHANIC DISPATCH */}
       {activeTab === "dispatch" ? (
@@ -412,6 +419,9 @@ function HeadMechanicInner() {
           </section>
         </div>
       ) : null}
+
+      {/* TAB 5: TECHNICAL LIVE CHAT */}
+      {activeTab === "chat" ? <LiveChatPanel mode="staff" /> : null}
     </StaffShell>
   );
 }

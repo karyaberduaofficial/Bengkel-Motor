@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Home, LogOut, Moon, Sun, UserCheck } from "lucide-react";
+import { Bell, CheckCheck, Home, LogOut, MessageSquare, Moon, Sun, UserCheck } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useMotocraft } from "@/lib/store";
 import { getRoleLabel } from "@/lib/rbac";
@@ -21,6 +21,7 @@ interface StaffShellProps {
   navItems: StaffNavItem[];
   activeTab: string;
   onSelectTab: (id: string) => void;
+  onOpenChatFromNotification?: () => void;
   headerActions?: React.ReactNode;
   children: React.ReactNode;
 }
@@ -31,12 +32,34 @@ export function StaffShell({
   navItems,
   activeTab,
   onSelectTab,
+  onOpenChatFromNotification,
   headerActions,
   children,
 }: StaffShellProps) {
   const router = useRouter();
-  const { currentUser, theme, toggleTheme, signOut } = useMotocraft();
+  const {
+    currentUser,
+    theme,
+    toggleTheme,
+    signOut,
+    staffNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+  } = useMotocraft();
+  const [notifOpen, setNotifOpen] = useState(false);
+
+  const unreadCount = staffNotifications.filter((n) => !n.read).length;
   const activeLabel = navItems.find((n) => n.id === activeTab)?.label ?? roleHeading;
+
+  const handleOpenNotif = (notifId: string, targetRoute: string) => {
+    markNotificationRead(notifId);
+    setNotifOpen(false);
+    if (onOpenChatFromNotification) {
+      onOpenChatFromNotification();
+    } else {
+      router.push(targetRoute);
+    }
+  };
 
   return (
     <div className="min-h-screen flex bg-obsidian text-ivory">
@@ -44,7 +67,7 @@ export function StaffShell({
       <aside className="hidden lg:flex w-64 shrink-0 border-r border-[color:var(--mc-line)] bg-surface flex-col justify-between p-4 sticky top-0 h-screen">
         <div className="space-y-5 overflow-y-auto">
           <div className="pb-4 border-b border-[color:var(--mc-line)] space-y-2.5">
-            <Link href="/" aria-label="MOTOCRAFT Beranda">
+            <Link href="/" aria-label="Jati Motor Atelier (MOTOCRAFT) Beranda">
               <BrandLogo size={26} />
             </Link>
             <div>
@@ -146,13 +169,94 @@ export function StaffShell({
                 {activeLabel}
               </h1>
               <div className="text-[11px] text-muted hidden sm:block truncate">
-                {roleHeading} • {roleSubtitle}
+                {roleHeading} • Jati Motor Atelier (MOTOCRAFT)
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 relative">
             {headerActions}
+
+            {/* Real-Time Staff Chat Notification Bell */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setNotifOpen((v) => !v)}
+                aria-label={`Notifikasi Staf (${unreadCount} belum dibaca)`}
+                aria-expanded={notifOpen}
+                className="mc-btn-secondary h-9 w-9 p-0 relative shrink-0"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadCount > 0 ? (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[color:var(--mc-red)] text-white font-mono text-[10px] font-bold flex items-center justify-center">
+                    {unreadCount}
+                  </span>
+                ) : null}
+              </button>
+
+              {notifOpen ? (
+                <div
+                  role="dialog"
+                  aria-label="Pusat Notifikasi Staf"
+                  className="absolute right-0 mt-2 w-80 sm:w-96 mc-panel shadow-2xl z-50 overflow-hidden"
+                >
+                  <div className="px-4 py-3 border-b border-[color:var(--mc-line)] flex items-center justify-between gap-2 bg-surface">
+                    <div>
+                      <div className="text-xs font-bold text-ivory">
+                        Notifikasi Live Chat ({unreadCount} baru)
+                      </div>
+                      <div className="text-[10.5px] text-muted">
+                        Penerusan pelanggan &amp; pesan belum dibalas
+                      </div>
+                    </div>
+                    {unreadCount > 0 ? (
+                      <button
+                        type="button"
+                        onClick={markAllNotificationsRead}
+                        className="text-[11px] font-semibold text-bronze hover:underline inline-flex items-center gap-1"
+                      >
+                        <CheckCheck className="w-3.5 h-3.5" /> Tandai dibaca
+                      </button>
+                    ) : null}
+                  </div>
+
+                  <div className="max-h-80 overflow-y-auto divide-y divide-[color:var(--mc-line)] bg-surface">
+                    {staffNotifications.length === 0 ? (
+                      <div className="p-5 text-center text-xs text-muted">
+                        Belum ada permintaan penerusan chat pelanggan yang menunggu.
+                      </div>
+                    ) : (
+                      staffNotifications.map((n) => (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => handleOpenNotif(n.id, n.targetRoute)}
+                          className={`w-full text-left p-3.5 hover:bg-graphite/60 transition-colors space-y-1 ${
+                            n.read ? "opacity-75" : "bg-bronze/10"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="font-bold text-ivory inline-flex items-center gap-1.5">
+                              <MessageSquare className="w-3.5 h-3.5 text-bronze" />
+                              {n.customerName}
+                            </span>
+                            <span className="font-mono text-[10px] text-muted">{n.createdAt}</span>
+                          </div>
+                          <div className="text-[11px] text-bronze font-mono truncate">
+                            {n.vehicleContext}
+                          </div>
+                          <div className="text-xs text-muted line-clamp-2">{n.preview}</div>
+                          <div className="text-[11px] font-bold text-[color:var(--mc-teal-text)] pt-0.5">
+                            Buka Percakapan Langsung →
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
             <button
               type="button"
               onClick={toggleTheme}

@@ -44,7 +44,9 @@ export default function KendaraanPage() {
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="mc-eyebrow">Database Model Kendaraan • {VEHICLE_MODELS.length} Model Produksi Asli</div>
+            <div className="mc-eyebrow">
+              Jati Motor Atelier (MOTOCRAFT) • {VEHICLE_MODELS.length} Model Produksi Asli
+            </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-ivory mt-1">
               Katalog Model Kendaraan &amp; Spesifikasi Pabrikan
             </h1>
@@ -149,13 +151,13 @@ export default function KendaraanPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {group.models.map((v) => (
-                  <article key={v.id} className="mc-panel overflow-hidden flex flex-col h-full">
+                  <article key={v.id} className="group mc-panel mc-card-interactive overflow-hidden flex flex-col h-full">
                     <div className="relative aspect-[16/10] w-full bg-[#12151a] border-b border-[color:var(--mc-line)] overflow-hidden">
                       <img
                         src={v.imageUrl}
                         alt={`${v.make} ${v.model} ${v.variant}`}
                         loading="lazy"
-                        className="w-full h-full object-cover object-center"
+                        className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                       />
                       <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#0e1116]/90 text-[#f2efe9] border border-white/15">
                         {v.category}

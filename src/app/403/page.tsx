@@ -35,7 +35,7 @@ export default function ForbiddenPage() {
           </h1>
           <p className="text-xs sm:text-sm text-muted leading-relaxed">
             Halaman atau endpoint yang Anda tuju dibatasi berdasarkan kebijakan Role-Based Access
-            Control (RBAC) Jati Motor Atelier.
+            Control (RBAC) Jati Motor Atelier (MOTOCRAFT).
           </p>
           <div className="flex flex-wrap justify-center gap-2.5 pt-2">
             <Link href={homePath} className="mc-btn-primary h-10 px-5 text-xs">

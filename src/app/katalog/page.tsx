@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { PublicHeader } from "@/components/PublicHeader";
 import { PublicFooter } from "@/components/PublicFooter";
+import { ProductVisual } from "@/components/ProductVisual";
 import { PRODUCT_CATEGORIES } from "@/data/motocraft-data";
 import {
   findVehicleModel,
@@ -260,7 +261,7 @@ function CatalogInner() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="mc-eyebrow">
-            Jati Motor Atelier • {products.length} Spare Part Terverifikasi • 12 Kategori
+            Jati Motor Atelier (MOTOCRAFT) • {products.length} Spare Part Terverifikasi • 12 Kategori
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ivory mt-1">
             Katalog Sparepart &amp; Cek Kompatibilitas Motor
@@ -290,9 +291,9 @@ function CatalogInner() {
               alt={
                 activeVehicleSpec
                   ? `${activeVehicleSpec.make} ${activeVehicleSpec.model} ${activeVehicleSpec.variant}`
-                  : "Bengkel Spesialis Jati Motor Atelier MOTOCRAFT"
+                  : "Bengkel Spesialis Jati Motor Atelier (MOTOCRAFT)"
               }
-              className="absolute inset-0 w-full h-full object-cover object-center transition-all duration-500 ease-out"
+              className="absolute inset-0 w-full h-full object-cover object-center mc-img-swap"
             />
             {/* Multi-layer adaptive scrim so typography is razor-sharp in BOTH Light & Dark Mode */}
             <div
@@ -692,16 +693,11 @@ function CatalogInner() {
               return (
                 <article
                   key={p.id}
-                  className="mc-panel overflow-hidden flex flex-col h-full transition-colors hover:border-bronze/70"
+                  className="group mc-panel mc-card-interactive overflow-hidden flex flex-col h-full"
                 >
-                  {/* Uniform 4:3 HD Image Area */}
+                  {/* Uniform 4:3 Accurate HD Image or Technical Spec Placeholder */}
                   <div className="relative aspect-[4/3] w-full bg-obsidian border-b border-[color:var(--mc-line)] overflow-hidden">
-                    <img
-                      src={p.imageUrl}
-                      alt={p.name}
-                      loading="lazy"
-                      className="w-full h-full object-cover object-center"
-                    />
+                    <ProductVisual product={p} />
                     <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#0e1116]/95 text-[#f2efe9] border border-white/20 backdrop-blur-sm">
                       {p.type}
                     </span>
@@ -904,11 +900,7 @@ function CatalogInner() {
             </div>
 
             <div className="aspect-[16/10] w-full rounded-lg overflow-hidden border border-[color:var(--mc-line)] bg-obsidian">
-              <img
-                src={activeProduct.imageUrl}
-                alt={activeProduct.name}
-                className="w-full h-full object-cover object-center"
-              />
+              <ProductVisual product={activeProduct} />
             </div>
 
             <p className="text-xs sm:text-sm text-muted leading-relaxed">

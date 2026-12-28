@@ -26,7 +26,9 @@ import type {
   ActiveVoucher,
   AuditLogEntry,
   BookingRecord,
+  ChatAttachment,
   ChatMessage,
+  ChatSessionStatus,
   LoyaltyLedgerEntry,
   MechanicPointEntry,
   Motorcycle,
@@ -34,6 +36,7 @@ import type {
   PaymentMethod,
   ProductItem,
   ServiceReminder,
+  StaffNotification,
   StockMovementEntry,
   ThemeMode,
   UserAccount,
@@ -66,12 +69,15 @@ interface PersistedState {
   vouchers: ActiveVoucher[];
   chatMessages: ChatMessage[];
   chatHandedOverToStaff: boolean;
+  chatStatus: ChatSessionStatus;
+  chatAssignedStaff: string | null;
+  staffNotifications: StaffNotification[];
   auditLogs: AuditLogEntry[];
   reservations: PartReservation[];
   lastSync: string;
 }
 
-const STORAGE_KEY = "motocraft_state_v2";
+const STORAGE_KEY = "motocraft_state_v3";
 
 function getDefaultState(): PersistedState {
   return {
@@ -92,6 +98,9 @@ function getDefaultState(): PersistedState {
     vouchers: INITIAL_VOUCHERS,
     chatMessages: INITIAL_CHAT_MESSAGES,
     chatHandedOverToStaff: false,
+    chatStatus: "bot",
+    chatAssignedStaff: null,
+    staffNotifications: [],
     auditLogs: INITIAL_AUDIT_LOGS,
     reservations: INITIAL_BOOKINGS.flatMap((b) => b.reservedParts),
     lastSync: nowWibLabel(),
@@ -159,9 +168,13 @@ interface MotocraftContextValue extends PersistedState {
   submitWarrantyClaim: (invoiceNumber: string, symptom: string) => void;
   advanceWarrantyClaim: (claimId: string, nextStatus: WarrantyClaim["status"]) => void;
   redeemReward: (rewardId: string) => void;
-  sendCustomerChat: (text: string) => Promise<void>;
-  requestStaffHandover: () => void;
-  sendStaffReply: (text: string) => void;
+  sendCustomerChat: (text: string, attachments?: ChatAttachment[]) => Promise<void>;
+  requestStaffHandover: (reason?: string) => void;
+  claimStaffChat: () => void;
+  resolveStaffChat: () => void;
+  sendStaffReply: (text: string, attachments?: ChatAttachment[]) => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
   adjustStock: (productId: string, deltaPhysical: number, reason: string) => void;
   addCatalogProduct: (input: {
     sku: string;
@@ -1274,37 +1287,77 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
   );
 
   const sendCustomerChat = useCallback(
-    async (text: string) => {
+    async (text: string, attachments: ChatAttachment[] = []) => {
       const trimmed = text.trim();
-      if (!trimmed) return;
+      if (!trimmed && attachments.length === 0) return;
+      const customerName = currentUser?.fullName ?? "Bagas Pratama";
+      const customerId = currentUser?.id ?? "usr-cust-1";
+      const displayText =
+        trimmed ||
+        `Mengirim ${attachments.length} lampiran (${attachments.map((a) => a.fileName).join(", ")})`;
+
       const userMsg: ChatMessage = {
         id: `msg-${Date.now()}`,
         senderType: "customer",
-        senderName: currentUser?.fullName ?? "Bagas Pratama",
-        text: trimmed,
+        senderName: customerName,
+        text: displayText,
+        attachments: attachments.length ? attachments : undefined,
         timestamp: nowTimeWib(),
-        read: true,
+        read: false,
       };
-      commitState((prev) => ({ ...prev, chatMessages: [...prev.chatMessages, userMsg] }));
 
-      if (state.chatHandedOverToStaff) return;
+      const isWithStaff =
+        state.chatStatus === "waiting_staff" ||
+        state.chatStatus === "in_progress" ||
+        state.chatHandedOverToStaff;
+
+      commitState((prev) => ({
+        ...prev,
+        chatMessages: [...prev.chatMessages, userMsg],
+        staffNotifications: isWithStaff
+          ? [
+              {
+                id: `notif-${Date.now()}`,
+                type: "chat_customer_message",
+                customerId,
+                customerName,
+                vehicleContext: "Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392",
+                preview: displayText.slice(0, 110),
+                createdAt: nowWibLabel(),
+                read: false,
+                targetRoute: "/admin?tab=chat",
+              },
+              ...prev.staffNotifications,
+            ]
+          : prev.staffNotifications,
+      }));
+
+      if (isWithStaff) return;
 
       try {
+        const recentHistory = state.chatMessages.slice(-8).map((m) => ({
+          senderType: m.senderType,
+          text: m.text,
+        }));
         const res = await fetch("/api/chat/ai", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            message: trimmed,
+            message: displayText,
             vehicleContext: "Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392",
+            turnCount: state.chatMessages.filter((m) => m.senderType === "customer").length,
+            history: recentHistory,
           }),
         });
         const data = await res.json();
         const aiMsg: ChatMessage = {
           id: `msg-ai-${Date.now()}`,
           senderType: "ai",
-          senderName: "AI Assistant MOTOCRAFT",
+          senderName: "Asisten Jati Motor Atelier (MOTOCRAFT)",
           text: data.reply,
           safetyWarning: data.safetyWarning,
+          products: Array.isArray(data.products) ? data.products : undefined,
+          actions: Array.isArray(data.actions) ? data.actions : undefined,
           timestamp: nowTimeWib(),
           read: true,
         };
@@ -1313,58 +1366,146 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         const fallbackMsg: ChatMessage = {
           id: `msg-ai-${Date.now()}`,
           senderType: "ai",
-          senderName: "AI Assistant MOTOCRAFT",
-          text: "Koneksi sedang terganggu sehingga asisten tidak dapat memverifikasi data real-time. Silakan tekan 'Bicara dengan Staf' saat terhubung kembali.",
+          senderName: "Asisten Jati Motor Atelier (MOTOCRAFT)",
+          text: "Koneksi sedang terganggu sehingga asisten tidak dapat memverifikasi data real-time. Silakan tekan 'Hubungi Staf' atau coba kirim kembali saat koneksi stabil.",
           timestamp: nowTimeWib(),
           read: true,
         };
         commitState((prev) => ({ ...prev, chatMessages: [...prev.chatMessages, fallbackMsg] }));
       }
     },
-    [currentUser, state.chatHandedOverToStaff, commitState]
+    [currentUser, state.chatStatus, state.chatHandedOverToStaff, state.chatMessages, commitState]
   );
 
-  const requestStaffHandover = useCallback(() => {
+  const requestStaffHandover = useCallback(
+    (reason?: string) => {
+      const customerName = currentUser?.fullName ?? "Bagas Pratama";
+      const customerId = currentUser?.id ?? "usr-cust-1";
+      const lastCustomerMsg =
+        [...state.chatMessages].reverse().find((m) => m.senderType === "customer")?.text ||
+        reason ||
+        "Pelanggan meminta konsultasi langsung dengan staf bengkel.";
+
+      commitState((prev) => ({
+        ...prev,
+        chatHandedOverToStaff: true,
+        chatStatus: "waiting_staff",
+        chatAssignedStaff: null,
+        staffNotifications: [
+          {
+            id: `notif-${Date.now()}`,
+            type: "chat_handover",
+            customerId,
+            customerName,
+            vehicleContext: "Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392",
+            preview: `Permintaan penerusan staf: "${lastCustomerMsg.slice(0, 95)}"`,
+            createdAt: nowWibLabel(),
+            read: false,
+            targetRoute: "/admin?tab=chat",
+          },
+          ...prev.staffNotifications,
+        ],
+        chatMessages: [
+          ...prev.chatMessages,
+          {
+            id: `sys-${Date.now()}`,
+            senderType: "system",
+            senderName: "Jati Motor Atelier (MOTOCRAFT)",
+            text: `Percakapan & seluruh riwayat Anda telah diteruskan ke antrean staf (Status: Menunggu Staf). Notifikasi real-time telah dikirim ke tim Admin & Kepala Mekanik. Anda tetap dapat mengirim detail atau lampiran foto/video sambil menunggu respons staf.`,
+            timestamp: nowTimeWib(),
+            read: true,
+          },
+        ],
+        auditLogs: [
+          {
+            id: `aud-${Date.now()}`,
+            timestamp: nowWibLabel(),
+            action: "CHAT_HANDOVER_REQUESTED",
+            actorName: customerName,
+            actorRole: currentUser?.role ?? "customer",
+            targetCode: "LIVE-CHAT",
+            detail: `Penerusan percakapan ke staf beserta konteks kendaraan (${lastCustomerMsg.slice(0, 60)}).`,
+          },
+          ...prev.auditLogs,
+        ],
+      }));
+      pushToast(
+        "success",
+        "Percakapan diteruskan ke antrean staf",
+        "Notifikasi real-time telah dikirim ke staf Jati Motor Atelier (MOTOCRAFT)."
+      );
+    },
+    [currentUser, state.chatMessages, commitState, pushToast]
+  );
+
+  const claimStaffChat = useCallback(() => {
+    const staffName = currentUser?.fullName ?? "Siti Rahmawati";
     commitState((prev) => ({
       ...prev,
       chatHandedOverToStaff: true,
+      chatStatus: "in_progress",
+      chatAssignedStaff: staffName,
+      staffNotifications: prev.staffNotifications.map((n) => ({ ...n, read: true })),
       chatMessages: [
-        ...prev.chatMessages,
+        ...prev.chatMessages.map((m) => ({ ...m, read: true })),
         {
-          id: `sys-${Date.now()}`,
+          id: `sys-claim-${Date.now()}`,
           senderType: "system",
-          senderName: "MOTOCRAFT System",
-          text: "Percakapan dialihkan ke Staf Teknis — Arief Gunawan (Service Advisor) bergabung dengan ringkasan konteks kendaraan.",
-          timestamp: nowTimeWib(),
-          read: true,
-        },
-        {
-          id: `stf-${Date.now() + 1}`,
-          senderType: "staff",
-          senderName: "Arief Gunawan (Service Advisor)",
-          text: "Selamat datang Pak Bagas, saya Arief dari tim teknis Jati Motor Atelier. Saya sudah membaca konteks percakapan sebelumnya—ada detail tambahan yang bisa saya bantu cek sekarang?",
+          senderName: "Jati Motor Atelier (MOTOCRAFT)",
+          text: `${staffName} telah mengambil alih percakapan (Status: Sedang Ditangani).`,
           timestamp: nowTimeWib(),
           read: true,
         },
       ],
     }));
-    pushToast("success", "Terhubung ke Staf Teknis", "Arief Gunawan telah mengambil alih percakapan.");
-  }, [commitState, pushToast]);
+    pushToast("success", "Percakapan sedang Anda tangani", "Status chat berubah menjadi Sedang Ditangani.");
+  }, [currentUser, commitState, pushToast]);
+
+  const resolveStaffChat = useCallback(() => {
+    const staffName = currentUser?.fullName ?? "Siti Rahmawati";
+    commitState((prev) => ({
+      ...prev,
+      chatHandedOverToStaff: false,
+      chatStatus: "resolved",
+      staffNotifications: prev.staffNotifications.map((n) => ({ ...n, read: true })),
+      chatMessages: [
+        ...prev.chatMessages,
+        {
+          id: `sys-res-${Date.now()}`,
+          senderType: "system",
+          senderName: "Jati Motor Atelier (MOTOCRAFT)",
+          text: `Sesi konsultasi staf ditandai Selesai oleh ${staffName}. Riwayat percakapan tetap tersimpan, dan asisten otomatis siap membantu kembali kapan saja.`,
+          timestamp: nowTimeWib(),
+          read: true,
+        },
+      ],
+    }));
+    pushToast("success", "Percakapan ditandai Selesai", "Pelanggan dapat melihat riwayat atau memulai konsultasi baru.");
+  }, [currentUser, commitState, pushToast]);
 
   const sendStaffReply = useCallback(
-    (text: string) => {
+    (text: string, attachments: ChatAttachment[] = []) => {
       const trimmed = text.trim();
-      if (!trimmed) return;
+      if (!trimmed && attachments.length === 0) return;
+      const staffName = currentUser?.fullName ?? "Staf Jati Motor Atelier";
+      const displayText =
+        trimmed ||
+        `Mengirim ${attachments.length} lampiran dokumentasi (${attachments.map((a) => a.fileName).join(", ")})`;
+
       commitState((prev) => ({
         ...prev,
         chatHandedOverToStaff: true,
+        chatStatus: "in_progress",
+        chatAssignedStaff: staffName,
+        staffNotifications: prev.staffNotifications.map((n) => ({ ...n, read: true })),
         chatMessages: [
-          ...prev.chatMessages,
+          ...prev.chatMessages.map((m) => ({ ...m, read: true })),
           {
             id: `stf-${Date.now()}`,
             senderType: "staff",
-            senderName: `${currentUser?.fullName ?? "Staf MOTOCRAFT"} (Staf)`,
-            text: trimmed,
+            senderName: `${staffName} (Staf)`,
+            text: displayText,
+            attachments: attachments.length ? attachments : undefined,
             timestamp: nowTimeWib(),
             read: true,
           },
@@ -1373,6 +1514,25 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
     },
     [currentUser, commitState]
   );
+
+  const markNotificationRead = useCallback(
+    (id: string) => {
+      commitState((prev) => ({
+        ...prev,
+        staffNotifications: prev.staffNotifications.map((n) =>
+          n.id === id ? { ...n, read: true } : n
+        ),
+      }));
+    },
+    [commitState]
+  );
+
+  const markAllNotificationsRead = useCallback(() => {
+    commitState((prev) => ({
+      ...prev,
+      staffNotifications: prev.staffNotifications.map((n) => ({ ...n, read: true })),
+    }));
+  }, [commitState]);
 
   const adjustStock = useCallback(
     (productId: string, deltaPhysical: number, reason: string) => {
@@ -1626,7 +1786,11 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         redeemReward,
         sendCustomerChat,
         requestStaffHandover,
+        claimStaffChat,
+        resolveStaffChat,
         sendStaffReply,
+        markNotificationRead,
+        markAllNotificationsRead,
         adjustStock,
         addCatalogProduct,
         addManagedUser,

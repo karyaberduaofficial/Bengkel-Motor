@@ -23,15 +23,34 @@ export function PublicHeader() {
 
   const dashboardHref = currentUser ? getRoleHomePath(currentUser.role) : "/masuk";
   const isStaff = currentUser ? hasPermission(currentUser.role, "mgmt.portal") : false;
+  const isPortalActive =
+    pathname.startsWith("/portal") ||
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/mekanik") ||
+    pathname.startsWith("/kepala-mekanik") ||
+    pathname.startsWith("/kasir") ||
+    pathname.startsWith("/owner");
 
   return (
     <header className="no-print mc-header">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 h-full flex items-center justify-between gap-4">
-        <Link href="/" aria-label="MOTOCRAFT — Jati Motor Atelier Beranda" className="shrink-0">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-full flex items-center justify-between gap-4 lg:gap-6">
+        {/* Left Zone: Consistent Brand Lockup */}
+        <Link
+          href="/"
+          aria-label="Jati Motor Atelier (MOTOCRAFT) — Beranda"
+          className="shrink-0 flex items-center gap-3 group"
+        >
           <BrandLogo size={28} />
+          <span className="hidden 2xl:inline-block pl-3 border-l border-[color:var(--mc-line)] text-[11px] font-semibold tracking-wide text-muted group-hover:text-ivory transition-colors">
+            Jati Motor Atelier
+          </span>
         </Link>
 
-        <nav aria-label="Navigasi Utama" className="hidden xl:flex items-center gap-6">
+        {/* Center Zone: Proportionally Spaced Navigation (zero crowding at 1280px & 1440px) */}
+        <nav
+          aria-label="Navigasi Utama"
+          className="hidden xl:flex items-center justify-center gap-4 2xl:gap-7 flex-1 min-w-0 px-2"
+        >
           {PUBLIC_NAV_LINKS.map((item) => {
             const active =
               item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -40,10 +59,10 @@ export function PublicHeader() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`text-[13px] transition-colors py-1 border-b-2 ${
+                className={`relative text-[12.5px] 2xl:text-[13px] whitespace-nowrap py-1.5 transition-colors after:content-[''] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[2px] after:rounded-full after:transition-transform after:duration-200 ${
                   active
-                    ? "text-ivory font-bold border-bronze"
-                    : "text-muted hover:text-ivory border-transparent font-medium"
+                    ? "text-ivory font-bold after:bg-bronze after:scale-x-100"
+                    : "text-muted hover:text-ivory font-medium after:bg-bronze/60 after:scale-x-0 hover:after:scale-x-100"
                 }`}
               >
                 {item.label}
@@ -52,32 +71,19 @@ export function PublicHeader() {
           })}
           <Link
             href={dashboardHref}
-            aria-current={
-              pathname.startsWith("/portal") ||
-              pathname.startsWith("/admin") ||
-              pathname.startsWith("/mekanik") ||
-              pathname.startsWith("/kepala-mekanik") ||
-              pathname.startsWith("/kasir") ||
-              pathname.startsWith("/owner")
-                ? "page"
-                : undefined
-            }
-            className={`text-[13px] transition-colors py-1 border-b-2 ${
-              pathname.startsWith("/portal") ||
-              pathname.startsWith("/admin") ||
-              pathname.startsWith("/mekanik") ||
-              pathname.startsWith("/kepala-mekanik") ||
-              pathname.startsWith("/kasir") ||
-              pathname.startsWith("/owner")
-                ? "text-ivory font-bold border-bronze"
-                : "text-muted hover:text-ivory border-transparent font-medium"
+            aria-current={isPortalActive ? "page" : undefined}
+            className={`relative text-[12.5px] 2xl:text-[13px] whitespace-nowrap py-1.5 transition-colors after:content-[''] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[2px] after:rounded-full after:transition-transform after:duration-200 ${
+              isPortalActive
+                ? "text-ivory font-bold after:bg-bronze after:scale-x-100"
+                : "text-muted hover:text-ivory font-medium after:bg-bronze/60 after:scale-x-0 hover:after:scale-x-100"
             }`}
           >
             {isStaff ? `Ruang ${getRoleLabel(currentUser!.role)}` : "Portal Pelanggan"}
           </Link>
         </nav>
 
-        <div className="flex items-center gap-2">
+        {/* Right Zone: Balanced Action Controls */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           <button
             type="button"
             onClick={toggleTheme}
@@ -98,10 +104,7 @@ export function PublicHeader() {
               ) : (
                 <User className="w-3.5 h-3.5 text-bronze shrink-0" />
               )}
-              <span className="max-w-[120px] truncate">{currentUser.displayName}</span>
-              <span className="text-[10.5px] text-muted hidden 2xl:inline">
-                ({getRoleLabel(currentUser.role)})
-              </span>
+              <span className="max-w-[118px] truncate">{currentUser.displayName}</span>
             </Link>
           ) : (
             <Link href="/masuk" className="hidden sm:inline-flex mc-btn-secondary h-9 px-3.5 text-xs">
@@ -111,7 +114,7 @@ export function PublicHeader() {
 
           <Link
             href={currentUser && isStaff ? "/masuk" : "/portal?tab=booking"}
-            className="mc-btn-primary h-9 px-3.5 text-xs"
+            className="mc-btn-primary h-9 px-3.5 sm:px-4 text-xs"
           >
             <Calendar className="w-3.5 h-3.5 shrink-0" />
             <span>{currentUser && isStaff ? "Ganti Role" : "Booking Servis"}</span>
@@ -129,10 +132,11 @@ export function PublicHeader() {
         </div>
       </div>
 
+      {/* Responsive Tablet & Mobile Drawer */}
       {mobileOpen ? (
         <nav
           aria-label="Navigasi Mobile"
-          className="xl:hidden border-b border-[color:var(--mc-header-border)] bg-surface px-4 py-3 flex flex-col gap-1 shadow-lg"
+          className="xl:hidden border-b border-[color:var(--mc-header-border)] bg-surface px-4 py-3.5 flex flex-col gap-1.5 shadow-xl mc-fade-in"
         >
           {PUBLIC_NAV_LINKS.map((item) => {
             const active =
@@ -142,8 +146,10 @@ export function PublicHeader() {
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`px-3 py-2.5 rounded-md text-sm ${
-                  active ? "bg-bronze/15 text-ivory font-bold" : "text-muted hover:text-ivory"
+                className={`px-3.5 py-2.5 rounded-lg text-sm transition-colors ${
+                  active
+                    ? "bg-bronze/15 text-ivory font-bold border border-bronze/35"
+                    : "text-muted hover:text-ivory hover:bg-graphite/50"
                 }`}
               >
                 {item.label}
@@ -153,7 +159,7 @@ export function PublicHeader() {
           <Link
             href={dashboardHref}
             onClick={() => setMobileOpen(false)}
-            className="px-3 py-2.5 rounded-md text-sm text-ivory font-semibold bg-graphite/60"
+            className="px-3.5 py-2.5 rounded-lg text-sm text-ivory font-semibold bg-graphite/60"
           >
             {isStaff
               ? `Buka Dashboard ${getRoleLabel(currentUser!.role)}`
@@ -162,7 +168,7 @@ export function PublicHeader() {
           <Link
             href="/masuk"
             onClick={() => setMobileOpen(false)}
-            className="px-3 py-2.5 rounded-md text-sm text-bronze font-semibold"
+            className="px-3.5 py-2.5 rounded-lg text-sm text-bronze font-semibold"
           >
             Masuk / Ganti Akun ({currentUser ? currentUser.displayName : "Tamu"})
           </Link>

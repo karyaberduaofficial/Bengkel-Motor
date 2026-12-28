@@ -18,7 +18,7 @@ export default function TimAhliPage() {
         <section className="space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <div className="mc-eyebrow">Tim Ahli &amp; Operasional • Jati Motor Atelier</div>
+              <div className="mc-eyebrow">Tim Ahli &amp; Operasional • Jati Motor Atelier (MOTOCRAFT)</div>
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-ivory mt-1">
                 Tim Pemilik, Kepala Mekanik, Teknisi, Admin &amp; Kasir
               </h1>
@@ -119,7 +119,7 @@ export default function TimAhliPage() {
             <div className="space-y-3">
               <div className="mc-eyebrow">Fasilitas Bengkel &amp; Lokasi</div>
               <h2 className="font-display text-2xl font-bold text-ivory">
-                JATI MOTOR ATELIER • Flagship Workshop
+                Jati Motor Atelier (MOTOCRAFT) — Flagship Workshop
               </h2>
               <ul className="space-y-2.5 text-xs text-muted">
                 <li className="flex items-center gap-2.5">

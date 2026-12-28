@@ -7,12 +7,14 @@ import {
   CheckCircle2,
   Download,
   LayoutDashboard,
+  MessageSquare,
   Package,
   ShieldCheck,
   TrendingUp,
   Users,
   XCircle,
 } from "lucide-react";
+import { LiveChatPanel } from "@/components/LiveChatPanel";
 import { RoleGuard } from "@/components/RoleGuard";
 import { StaffShell, type StaffNavItem } from "@/components/StaffShell";
 import { useMotocraft } from "@/lib/store";
@@ -21,7 +23,7 @@ import { calcEstimateTotals, formatIdr, formatNumber } from "@/lib/format";
 import { VEHICLE_MODELS } from "@/data/vehicle-models";
 import type { RoleCode } from "@/lib/types";
 
-type OwnerTab = "executive" | "revenue" | "team" | "catalog_stats" | "rbac_audit";
+type OwnerTab = "executive" | "revenue" | "team" | "catalog_stats" | "rbac_audit" | "chat";
 
 const MONTHLY_REVENUE_SERIES = [
   { mo: "Jul", jasa: 72, part: 98 },
@@ -41,6 +43,7 @@ function OwnerDashboardInner() {
     workOrders,
     products,
     auditLogs,
+    staffNotifications,
     pushToast,
   } = useMotocraft();
 
@@ -94,12 +97,15 @@ function OwnerDashboardInner() {
     pushToast("success", "Laporan Eksekutif CSV diunduh", "Data tervalidasi kewenangan Owner.");
   };
 
+  const unreadNotifs = staffNotifications.filter((n) => !n.read).length;
+
   const navItems: StaffNavItem[] = [
     { id: "executive", label: "Ringkasan Eksekutif", icon: <LayoutDashboard className="w-4 h-4" /> },
     { id: "revenue", label: "Pendapatan & Transaksi", icon: <TrendingUp className="w-4 h-4" /> },
     { id: "team", label: "Kinerja Mekanik & Tim", icon: <Users className="w-4 h-4" /> },
     { id: "catalog_stats", label: "Performa Katalog & Motor", icon: <Package className="w-4 h-4" /> },
     { id: "rbac_audit", label: "Matriks RBAC & Audit Logs", icon: <ShieldCheck className="w-4 h-4" />, badge: auditLogs.length },
+    { id: "chat", label: "Pantau Live Chat", icon: <MessageSquare className="w-4 h-4" />, badge: unreadNotifs || undefined },
   ];
 
   return (
@@ -109,6 +115,7 @@ function OwnerDashboardInner() {
       navItems={navItems}
       activeTab={activeTab}
       onSelectTab={(id) => setActiveTab(id as OwnerTab)}
+      onOpenChatFromNotification={() => setActiveTab("chat")}
       headerActions={
         <button type="button" onClick={exportCsv} className="mc-btn-primary h-9 px-3 text-xs">
           <Download className="w-3.5 h-3.5" /> Ekspor CSV
@@ -389,6 +396,9 @@ function OwnerDashboardInner() {
           </section>
         </div>
       ) : null}
+
+      {/* TAB 6: LIVE CHAT OVERSIGHT */}
+      {activeTab === "chat" ? <LiveChatPanel mode="staff" /> : null}
     </StaffShell>
   );
 }

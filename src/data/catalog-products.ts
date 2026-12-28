@@ -544,6 +544,72 @@ const BLUEPRINTS: CategoryBluePrint[] = [
   },
 ];
 
+function resolveAccurateProductImage(
+  category: CatalogCategory,
+  sub: string,
+  name: string
+): string {
+  const hay = `${sub} ${name}`.toLowerCase();
+
+  switch (category) {
+    case "Exhaust System":
+      if (/(silencer|slip-on|muffler|full system|exhaust system|4uscite|evolution|cr-t|dakar|sonora|grid-o|dual-outlet)/.test(hay)) {
+        return "/images/motocraft/part_exhaust.jpg";
+      }
+      return "";
+    case "Brake System":
+      if (/(rotor|disc|cakram)/.test(hay)) return "/images/motocraft/part_disc_rotor.jpg";
+      if (/(pad|kampas)/.test(hay)) return "/images/motocraft/part_monobloc.jpg";
+      if (/(caliper|kaliper|gp4|stylema|m50)/.test(hay)) return "/images/motocraft/part_brembo.jpg";
+      return "";
+    case "Suspension":
+      if (/(fork|cartridge|seal|spring depan|front)/.test(hay)) return "/images/motocraft/part_fork.jpg";
+      if (/(shock|ttx|monoshock|rear|preload)/.test(hay)) return "/images/motocraft/part_shock.jpg";
+      return "";
+    case "Handlebar & Steering":
+      if (/(damper|stabilizer)/.test(hay)) return "/images/motocraft/part_damper.jpg";
+      return "";
+    case "Footstep & Rearset":
+      return "";
+    case "Body Kit & Fairing":
+      if (/(wing|winglet|aero)/.test(hay)) return "/images/motocraft/ducati_wing.jpg";
+      if (/(fairing|body kit|belly pan|cowl)/.test(hay)) return "/images/motocraft/part_fairing.jpg";
+      return "";
+    case "Wheel & Tire":
+      if (/(tire|ban|supercorsa|rosso|power|road|slick|diablo|battlax|karoo|tkc)/.test(hay)) {
+        return "/images/motocraft/part_tire.jpg";
+      }
+      if (/(wheel|velg|rim|forged|marchesini|oz|bst)/.test(hay)) {
+        return "/images/motocraft/part_wheel.jpg";
+      }
+      return "";
+    case "Lighting & Electrical":
+      if (/(spark|busi|iridium)/.test(hay)) return "/images/motocraft/part_sparkplug.jpg";
+      if (/(headlight|headlamp|lampu utama|projector|led headlight)/.test(hay)) {
+        return "/images/motocraft/part_headlight.jpg";
+      }
+      return "";
+    case "Air Filter & Intake":
+      return "";
+    case "Engine, Oil & Filters":
+      if (/(oil filter|filter oli)/.test(hay)) return "/images/motocraft/part_oilfilter.jpg";
+      if (/(spark|busi)/.test(hay)) return "/images/motocraft/part_sparkplug.jpg";
+      if (/(coolant|radiator)/.test(hay)) return "/images/motocraft/part_radiator.jpg";
+      if (/(oil|oli|300v|synthetic|pelumas|10w|15w|5w)/.test(hay)) return "/images/motocraft/part_oil.jpg";
+      return "";
+    case "Chain & Sprocket":
+      if (/(chain|rantai|x-ring|o-ring|erv7|zvm)/.test(hay) && !/(sprocket only|rear sprocket|front sprocket)/.test(hay)) {
+        return "/images/motocraft/part_chain.jpg";
+      }
+      return "";
+    case "Protection Accessories":
+      if (/(radiator|oil cooler)/.test(hay)) return "/images/motocraft/part_radiator.jpg";
+      return "";
+    default:
+      return "";
+  }
+}
+
 function buildAllCatalogProducts(): ProductItem[] {
   const result: ProductItem[] = [];
   let seq = 1;
@@ -561,7 +627,7 @@ function buildAllCatalogProducts(): ProductItem[] {
         yearTo: item.yTo,
         state: "Exact Fit",
         note: item.note || `Suku cadang resmi pabrik ${item.make} untuk ${item.model} (${item.yFrom}–${item.yTo}).`,
-        reviewer: item.make === "Ducati" || item.make === "Aprilia" ? "Hendra Wijaya" : item.make === "BMW Motorrad" ? "Rizky Pratama" : "Dimas Saputra",
+        reviewer: item.make === "Ducati" || item.make === "Aprilia" ? "Hendra Wijaya" : item.make === "BMW Motorrad" ? "Rizky Al-Habsyi" : "Dimas Saputra",
         verifiedAt: "2026-12-18",
       };
       result.push({
@@ -574,7 +640,7 @@ function buildAllCatalogProducts(): ProductItem[] {
         subcategory: item.sub,
         type: "Genuine OEM",
         price: item.price,
-        imageUrl: bp.images[idx % bp.images.length],
+        imageUrl: resolveAccurateProductImage(bp.category, item.sub, item.name),
         description: `${item.name} asli pabrikan ${item.make} dirancang mengikuti toleransi presisi dan standar keselamatan ${item.model}.`,
         specs: [item.spec, `Klasifikasi: Genuine OEM ${item.make}`, `Kompatibel: ${item.make} ${item.model} (${item.yFrom}–${item.yTo})`],
         warrantyLabel: "Keaslian Genuine OEM Terjamin • Garansi Pasang 3×24 Jam",
@@ -601,7 +667,7 @@ function buildAllCatalogProducts(): ProductItem[] {
         yearTo: item.yTo,
         state: item.cond ? "Compatible with Conditions" : "Exact Fit",
         note: item.cond || `Terverifikasi kompatibel untuk ${item.make} ${item.model} (${item.yFrom}–${item.yTo}).`,
-        reviewer: item.make === "BMW Motorrad" ? "Rizky Pratama" : item.make === "Kawasaki" ? "Dimas Saputra" : "Hendra Wijaya",
+        reviewer: item.make === "BMW Motorrad" ? "Rizky Al-Habsyi" : item.make === "Kawasaki" ? "Dimas Saputra" : "Hendra Wijaya",
         verifiedAt: "2026-12-20",
       };
       result.push({
@@ -614,7 +680,7 @@ function buildAllCatalogProducts(): ProductItem[] {
         subcategory: item.sub,
         type: "Aftermarket",
         price: item.price,
-        imageUrl: bp.images[(idx + 1) % bp.images.length],
+        imageUrl: resolveAccurateProductImage(bp.category, item.sub, item.name),
         description: `Produk aftermarket resmi ${item.brand} kategori ${bp.category} (${item.sub}) dengan spesifikasi terverifikasi untuk ${item.make} ${item.model}.`,
         specs: [item.spec, `Produsen: ${item.brand} (Distributor Resmi)`, `Subkategori: ${item.sub}`],
         warrantyLabel: "Garansi Resmi Distributor • Pemasangan Terkalibrasi",
@@ -654,7 +720,7 @@ function buildAllCatalogProducts(): ProductItem[] {
         subcategory: item.sub,
         type: "Modifikasi",
         price: item.price,
-        imageUrl: bp.images[(idx + 2) % bp.images.length],
+        imageUrl: resolveAccurateProductImage(bp.category, item.sub, item.name),
         description: `Komponen modifikasi performa ${item.brand} khusus karakteristik ${item.make} ${item.model} (${item.yFrom}–${item.yTo}). Bukan komponen universal.`,
         specs: [item.spec, `Catatan Instalasi: ${item.cond}`, `Khusus: ${item.make} ${item.model}`],
         warrantyLabel: "Garansi Pemasangan Bengkel 3×24 Jam • QA Kepala Mekanik",

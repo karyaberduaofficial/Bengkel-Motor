@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, PackageCheck } from "lucide-react";
+import { ProductVisual } from "@/components/ProductVisual";
 import { useMotocraft } from "@/lib/store";
 import { formatIdr, getAvailableStock } from "@/lib/format";
 
@@ -85,16 +86,11 @@ export function LandingCatalogPreview() {
           return (
             <article
               key={p.id}
-              className="mc-panel overflow-hidden flex flex-col h-full transition-colors hover:border-bronze/70"
+              className="group mc-panel mc-card-interactive overflow-hidden flex flex-col h-full"
             >
-              {/* Fixed 4:3 HD Image Area */}
+              {/* Fixed 4:3 HD Image or Technical Spec Visual */}
               <div className="relative aspect-[4/3] w-full bg-obsidian border-b border-[color:var(--mc-line)] overflow-hidden">
-                <img
-                  src={p.imageUrl}
-                  alt={p.name}
-                  loading="lazy"
-                  className="w-full h-full object-cover object-center transition-transform duration-300 hover:scale-[1.03]"
-                />
+                <ProductVisual product={p} />
                 <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
                   <span
                     className={`px-2.5 py-1 rounded-md text-[11px] font-bold border backdrop-blur-sm ${typeBadgeStyle}`}

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Bike,
   BookOpen,
@@ -11,9 +12,9 @@ import {
   Package,
   Plus,
   QrCode,
-  Send,
   Users,
 } from "lucide-react";
+import { LiveChatPanel } from "@/components/LiveChatPanel";
 import { RoleGuard } from "@/components/RoleGuard";
 import { StaffShell, type StaffNavItem } from "@/components/StaffShell";
 import { useMotocraft } from "@/lib/store";
@@ -26,6 +27,7 @@ import type { ProductItem, RoleCode } from "@/lib/types";
 type AdminTab = "overview" | "bookings" | "catalog" | "users" | "articles" | "chat";
 
 function AdminDashboardInner() {
+  const searchParams = useSearchParams();
   const {
     bookings,
     workOrders,
@@ -33,17 +35,23 @@ function AdminDashboardInner() {
     stockLedger,
     managedUsers,
     managedArticles,
-    chatMessages,
+    staffNotifications,
     verifyBooking,
     checkInVehicleAndCreateWO,
     adjustStock,
     addCatalogProduct,
     addManagedUser,
     addManagedArticle,
-    sendStaffReply,
   } = useMotocraft();
 
-  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const tabFromUrl = searchParams.get("tab") as AdminTab | null;
+  const [activeTab, setActiveTab] = useState<AdminTab>(tabFromUrl || "overview");
+
+  useEffect(() => {
+    if (tabFromUrl && ["overview", "bookings", "catalog", "users", "articles", "chat"].includes(tabFromUrl)) {
+      setActiveTab(tabFromUrl);
+    }
+  }, [tabFromUrl]);
 
   // Intake form
   const [intakeBookingId, setIntakeBookingId] = useState(bookings[0]?.id ?? "");
@@ -82,10 +90,8 @@ function AdminDashboardInner() {
   const [aBody, setABody] = useState("");
   const [aSafety, setASafety] = useState("");
 
-  // Chat
-  const [reply, setReply] = useState("");
-
   const pendingBookings = bookings.filter((b) => b.status === "Pending Verifikasi").length;
+  const unreadNotifs = staffNotifications.filter((n) => !n.read).length;
 
   const navItems: StaffNavItem[] = [
     { id: "overview", label: "Ringkasan Operasional", icon: <LayoutDashboard className="w-4 h-4" /> },
@@ -93,7 +99,7 @@ function AdminDashboardInner() {
     { id: "catalog", label: "Katalog Part & Kendaraan", icon: <Package className="w-4 h-4" />, badge: products.length },
     { id: "users", label: "Manajemen Pengguna", icon: <Users className="w-4 h-4" />, badge: managedUsers.length },
     { id: "articles", label: "Artikel & Konten CMS", icon: <BookOpen className="w-4 h-4" />, badge: managedArticles.length },
-    { id: "chat", label: "Inbox Live Chat", icon: <MessageSquare className="w-4 h-4" /> },
+    { id: "chat", label: "Inbox Live Chat", icon: <MessageSquare className="w-4 h-4" />, badge: unreadNotifs || undefined },
   ];
 
   return (
@@ -103,6 +109,7 @@ function AdminDashboardInner() {
       navItems={navItems}
       activeTab={activeTab}
       onSelectTab={(id) => setActiveTab(id as AdminTab)}
+      onOpenChatFromNotification={() => setActiveTab("chat")}
     >
       {/* TAB: OVERVIEW */}
       {activeTab === "overview" ? (
@@ -665,42 +672,8 @@ function AdminDashboardInner() {
         </div>
       ) : null}
 
-      {/* TAB: LIVE CHAT INBOX */}
-      {activeTab === "chat" ? (
-        <section className="mc-panel p-5 space-y-4">
-          <div className="mc-eyebrow">Inbox Live Chat Pelanggan</div>
-          <div className="space-y-2.5 max-h-96 overflow-y-auto p-3 rounded-lg bg-obsidian border border-[color:var(--mc-line)]">
-            {chatMessages.map((m) => (
-              <div key={m.id} className="mc-panel-subtle p-3 text-xs">
-                <div className="flex justify-between text-[11px] font-bold text-bronze">
-                  <span>{m.senderName}</span>
-                  <span className="font-mono text-muted">{m.timestamp}</span>
-                </div>
-                <p className="text-ivory mt-1 leading-relaxed">{m.text}</p>
-              </div>
-            ))}
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!reply.trim()) return;
-              sendStaffReply(reply);
-              setReply("");
-            }}
-            className="flex gap-2"
-          >
-            <input
-              value={reply}
-              onChange={(e) => setReply(e.target.value)}
-              placeholder="Balas pertanyaan pelanggan dari Admin Operasional..."
-              className="mc-input text-xs"
-            />
-            <button type="submit" className="mc-btn-primary px-4 text-xs">
-              <Send className="w-3.5 h-3.5" /> Kirim
-            </button>
-          </form>
-        </section>
-      ) : null}
+      {/* TAB: LIVE CHAT INBOX WITH ATTACHMENTS & STATUS */}
+      {activeTab === "chat" ? <LiveChatPanel mode="staff" /> : null}
     </StaffShell>
   );
 }
@@ -708,7 +681,9 @@ function AdminDashboardInner() {
 export default function AdminPage() {
   return (
     <RoleGuard allowedRoles={["admin", "owner"]} resourceName="Dashboard Admin Operasional">
-      <AdminDashboardInner />
+      <Suspense fallback={<div className="p-10 text-xs text-muted">Memuat Dashboard Admin...</div>}>
+        <AdminDashboardInner />
+      </Suspense>
     </RoleGuard>
   );
 }

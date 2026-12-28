@@ -1,0 +1,128 @@
+import React from "react";
+import {
+  BatteryCharging,
+  Cog,
+  Compass,
+  Disc,
+  Flame,
+  Footprints,
+  Gauge,
+  Layers,
+  Shield,
+  SlidersHorizontal,
+  Wind,
+  Wrench,
+} from "lucide-react";
+import type { ProductItem } from "@/lib/types";
+
+interface ProductVisualProps {
+  product: Pick<
+    ProductItem,
+    "name" | "sku" | "brand" | "category" | "subcategory" | "type" | "featuredForMake" | "imageUrl"
+  >;
+  className?: string;
+  compact?: boolean;
+}
+
+function getCategoryIcon(category: string) {
+  switch (category) {
+    case "Exhaust System":
+      return <Flame className="w-7 h-7" />;
+    case "Brake System":
+      return <Disc className="w-7 h-7" />;
+    case "Suspension":
+      return <SlidersHorizontal className="w-7 h-7" />;
+    case "Handlebar & Steering":
+      return <Compass className="w-7 h-7" />;
+    case "Footstep & Rearset":
+      return <Footprints className="w-7 h-7" />;
+    case "Body Kit & Fairing":
+      return <Layers className="w-7 h-7" />;
+    case "Wheel & Tire":
+      return <Gauge className="w-7 h-7" />;
+    case "Lighting & Electrical":
+      return <BatteryCharging className="w-7 h-7" />;
+    case "Air Filter & Intake":
+      return <Wind className="w-7 h-7" />;
+    case "Engine, Oil & Filters":
+      return <Wrench className="w-7 h-7" />;
+    case "Chain & Sprocket":
+      return <Cog className="w-7 h-7" />;
+    default:
+      return <Shield className="w-7 h-7" />;
+  }
+}
+
+/**
+ * Renders either the exact verified HD component photo OR a clean, consistent,
+ * informative technical-spec placeholder when an exact SKU/subcategory photo is not yet available.
+ * Never shows an unrelated component photo pretending to be the product.
+ */
+export function ProductVisual({ product, className = "", compact = false }: ProductVisualProps) {
+  const hasRealPhoto = Boolean(product.imageUrl && product.imageUrl.trim().length > 0);
+
+  if (hasRealPhoto) {
+    return (
+      <img
+        src={product.imageUrl}
+        alt={product.name}
+        loading="lazy"
+        className={`w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04] ${className}`}
+      />
+    );
+  }
+
+  const accentColor =
+    product.type === "Genuine OEM"
+      ? "var(--mc-teal)"
+      : product.type === "Modifikasi"
+      ? "var(--mc-amber)"
+      : "var(--mc-bronze)";
+
+  return (
+    <div
+      role="img"
+      aria-label={`Visual spesifikasi teknis ${product.name} (${product.sku})`}
+      className={`w-full h-full flex flex-col items-center justify-center text-center px-4 py-3 select-none relative overflow-hidden ${className}`}
+      style={{
+        background:
+          "radial-gradient(circle at 50% 35%, var(--mc-bronze-dim), var(--mc-graphite-soft) 72%)",
+      }}
+    >
+      {/* Subtle Blueprint Grid Pattern */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 opacity-[0.12] pointer-events-none"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, var(--mc-slate) 1px, transparent 1px), linear-gradient(to bottom, var(--mc-slate) 1px, transparent 1px)",
+          backgroundSize: "22px 22px",
+        }}
+      />
+
+      <div
+        className={`relative z-10 flex flex-col items-center ${compact ? "gap-1.5" : "gap-2"}`}
+      >
+        <div
+          className="w-12 h-12 rounded-xl flex items-center justify-center border bg-surface shadow-sm"
+          style={{ borderColor: accentColor, color: accentColor }}
+        >
+          {getCategoryIcon(product.category)}
+        </div>
+        <div className="space-y-0.5 max-w-[230px]">
+          <div className="font-mono text-[10px] font-bold tracking-wider uppercase text-bronze">
+            {product.brand} • {product.featuredForMake}
+          </div>
+          <div className="font-display text-xs font-bold text-ivory leading-snug line-clamp-1">
+            {product.subcategory}
+          </div>
+          {!compact ? (
+            <div className="text-[10px] text-muted font-mono">
+              SKU {product.sku} • Visual Teknis
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

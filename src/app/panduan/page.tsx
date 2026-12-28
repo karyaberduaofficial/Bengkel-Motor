@@ -41,7 +41,7 @@ function PanduanInner() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="mc-eyebrow">
-            {managedArticles.length} Artikel Teknis Mendalam • Jati Motor Atelier
+            {managedArticles.length} Artikel Teknis Mendalam • Jati Motor Atelier (MOTOCRAFT)
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ivory mt-1">
             Artikel &amp; Panduan Perawatan Motor Premium

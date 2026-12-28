@@ -336,12 +336,63 @@ export interface ActiveVoucher {
   used: boolean;
 }
 
+export interface ChatAttachment {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  kind: "image" | "video" | "document";
+  url: string;
+  previewDataUrl?: string;
+  uploadedAt: string;
+  uploadedBy: string;
+}
+
+export interface ChatProductCard {
+  id: string;
+  sku: string;
+  name: string;
+  brand: string;
+  category: string;
+  subcategory: string;
+  type: "Genuine OEM" | "Aftermarket" | "Modifikasi";
+  price: number;
+  availableStock: number;
+  imageUrl: string;
+  specSummary: string;
+  compatibleSummary: string;
+}
+
+export interface ChatActionLink {
+  label: string;
+  href?: string;
+  actionType?: "booking" | "catalog" | "checker" | "handover" | "quick_reply";
+  prompt?: string;
+}
+
+export type ChatSessionStatus = "bot" | "waiting_staff" | "in_progress" | "resolved";
+
+export interface StaffNotification {
+  id: string;
+  type: "chat_handover" | "chat_customer_message";
+  customerId: string;
+  customerName: string;
+  vehicleContext: string;
+  preview: string;
+  createdAt: string;
+  read: boolean;
+  targetRoute: string;
+}
+
 export interface ChatMessage {
   id: string;
   senderType: "customer" | "ai" | "staff" | "system";
   senderName: string;
   text: string;
   safetyWarning?: string;
+  products?: ChatProductCard[];
+  actions?: ChatActionLink[];
+  attachments?: ChatAttachment[];
   timestamp: string;
   read: boolean;
 }

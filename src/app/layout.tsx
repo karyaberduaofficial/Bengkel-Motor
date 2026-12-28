@@ -4,9 +4,9 @@ import { MotocraftProvider } from "@/lib/store";
 import { PwaManager } from "@/components/PwaManager";
 
 export const metadata: Metadata = {
-  title: "MOTOCRAFT — Premium Motorcycle Workshop Ecosystem",
+  title: "MOTOCRAFT — Jati Motor Atelier | Premium Motorcycle Workshop",
   description:
-    "ENGINEERED FOR PERFORMANCE. BUILT FOR EVERY RIDE. Ekosistem bengkel spesialis motor premium Kawasaki, Aprilia, Ducati, dan BMW Motorrad.",
+    "Jati Motor Atelier (MOTOCRAFT) — Ekosistem bengkel spesialis motor premium untuk Ducati, BMW Motorrad, Kawasaki, dan Aprilia.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [

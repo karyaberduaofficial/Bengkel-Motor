@@ -5,13 +5,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Activity,
-  AlertTriangle,
   Award,
-  Bike,
   BookOpen,
   Calendar,
   CheckCircle2,
-  Clock,
   FileText,
   Home,
   LogOut,
@@ -19,17 +16,16 @@ import {
   Moon,
   Package,
   Plus,
-  Send,
   ShieldCheck,
-  Sparkles,
   Sun,
   User,
-  Users,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { LiveChatPanel } from "@/components/LiveChatPanel";
 import { QrCodeSvg } from "@/components/QrCodeSvg";
 import { RoleGuard } from "@/components/RoleGuard";
 import { useMotocraft } from "@/lib/store";
+import { buildBookingVerifyUrl } from "@/lib/qr-url";
 import {
   APPENDIX_A_COMPLETION_MESSAGE,
   REWARD_CATALOG,
@@ -71,8 +67,6 @@ function CustomerPortalInner() {
     loyaltyPoints,
     loyaltyLedger,
     vouchers,
-    chatMessages,
-    chatHandedOverToStaff,
     addMotorcycle,
     updateOdometer,
     createBooking,
@@ -80,8 +74,6 @@ function CustomerPortalInner() {
     respondEstimate,
     submitWarrantyClaim,
     redeemReward,
-    sendCustomerChat,
-    requestStaffHandover,
   } = useMotocraft();
 
   // Strict Data Ownership Scoping for Customer Portal (Requirement 10A)
@@ -134,10 +126,6 @@ function CustomerPortalInner() {
   );
   const [wrtSymptom, setWrtSymptom] = useState("");
 
-  // Chat input state
-  const [chatInput, setChatInput] = useState("");
-  const [sendingChat, setSendingChat] = useState(false);
-
   const activeWorkOrder = myWorkOrders[0];
   const latestBooking =
     myBookings.find((b) => b.id === latestBookingId) ?? myBookings[0];
@@ -177,16 +165,6 @@ function CustomerPortalInner() {
     if (created) {
       setLatestBookingId(created.id);
     }
-  };
-
-  const handleSendChat = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!chatInput.trim() || sendingChat) return;
-    const msg = chatInput;
-    setChatInput("");
-    setSendingChat(true);
-    await sendCustomerChat(msg);
-    setSendingChat(false);
   };
 
   return (
@@ -770,8 +748,12 @@ function CustomerPortalInner() {
                         {latestBooking.status}
                       </span>
                     </div>
-                    <div className="inline-block p-3 rounded-xl bg-white border-4 border-bronze mx-auto">
-                      <QrCodeSvg value={latestBooking.qrToken} size={156} />
+                    <div className="inline-block p-2 rounded-xl bg-white border-2 border-bronze mx-auto">
+                      <QrCodeSvg
+                        value={buildBookingVerifyUrl(latestBooking.bookingNumber, latestBooking.qrToken)}
+                        size={168}
+                        label={`QR Check-In Booking ${latestBooking.bookingNumber}`}
+                      />
                     </div>
                     <div>
                       <div className="font-mono text-lg font-bold tracking-wider">
@@ -1353,150 +1335,12 @@ function CustomerPortalInner() {
             </div>
           ) : null}
 
-          {/* TAB 6: LIVE CHAT & GROUNDED AI MOTORCYCLE ASSISTANT (Screen 09 Right) */}
+          {/* TAB 6: LIVE CHAT & INTERACTIVE ASSISTANT WITH ATTACHMENTS & STAFF HANDOVER */}
           {activeTab === "chat" ? (
-            <section className="mc-panel overflow-hidden flex flex-col h-[680px]">
-              <div className="p-4 border-b border-slate/60 bg-surface flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-display font-bold text-base">
-                      Live Chat &amp; AI Motorcycle Assistant
-                    </h2>
-                    <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-teal/15 text-[color:var(--mc-teal-text)]">
-                      {chatHandedOverToStaff ? "Staf Teknis Aktif" : "AI Grounded + Staf Online"}
-                    </span>
-                  </div>
-                  <div className="font-mono text-[11px] text-muted mt-0.5">
-                    Konteks Tertaut: Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={requestStaffHandover}
-                  className="mc-btn-primary text-xs"
-                >
-                  <Users className="w-3.5 h-3.5" /> Bicara dengan Staf
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-obsidian/60">
-                {chatMessages.map((m) => {
-                  if (m.senderType === "system") {
-                    return (
-                      <div key={m.id} className="text-center text-[11px] text-[color:var(--mc-teal-text)] py-1">
-                        — {m.text} ({m.timestamp}) —
-                      </div>
-                    );
-                  }
-                  const isCust = m.senderType === "customer";
-                  return (
-                    <div
-                      key={m.id}
-                      className={`flex flex-col ${isCust ? "items-end" : "items-start"}`}
-                    >
-                      <div className="flex items-center gap-1.5 text-[10.5px] text-muted mb-1">
-                        {m.senderType === "ai" ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-bronze/15 text-bronze font-semibold">
-                            <Sparkles className="w-3 h-3" /> {m.senderName}
-                          </span>
-                        ) : m.senderType === "staff" ? (
-                          <span className="px-2 py-0.5 rounded bg-teal/15 text-[color:var(--mc-teal-text)] font-semibold">
-                            {m.senderName}
-                          </span>
-                        ) : (
-                          <span>{m.senderName}</span>
-                        )}
-                        <span className="font-mono">{m.timestamp}</span>
-                      </div>
-
-                      <div
-                        className={`max-w-xl rounded-xl p-3.5 text-xs leading-relaxed border ${
-                          isCust
-                            ? "bg-bronze/15 border-bronze/45 text-ivory"
-                            : m.senderType === "staff"
-                            ? "bg-teal/10 border-teal/40 text-ivory"
-                            : "bg-surface border-slate text-ivory"
-                        }`}
-                      >
-                        {m.safetyWarning ? (
-                          <div
-                            className="mb-2.5 p-2.5 rounded-md border-l-4 text-[11.5px]"
-                            style={{
-                              backgroundColor: "var(--mc-red-bg)",
-                              borderColor: "var(--mc-red)",
-                              color: "var(--mc-red-text)",
-                            }}
-                          >
-                            <div className="flex items-start gap-2">
-                              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                              <span>{m.safetyWarning}</span>
-                            </div>
-                          </div>
-                        ) : null}
-                        <p>{m.text}</p>
-                        {m.senderType === "ai" ? (
-                          <div className="mt-2.5 flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setActiveTab("booking")}
-                              className="mc-btn-secondary py-1 px-2.5 text-[11px]"
-                            >
-                              Jadwalkan Inspeksi
-                            </button>
-                            <button
-                              type="button"
-                              onClick={requestStaffHandover}
-                              className="mc-btn-primary py-1 px-2.5 text-[11px]"
-                            >
-                              Sambungkan ke Staf Teknis
-                            </button>
-                          </div>
-                        ) : null}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="p-3 border-t border-slate/60 bg-surface space-y-2">
-                <div className="flex flex-wrap gap-1.5 text-[11px]">
-                  {[
-                    "Rem depan saya berdecit dan terasa dalam, aman dipakai touring?",
-                    "Bagaimana aturan garansi pengerjaan 3x24 jam?",
-                    "Apakah saya bisa memilih mekanik sendiri?",
-                    "Cek stok kampas rem Brembo",
-                  ].map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      onClick={() => sendCustomerChat(prompt)}
-                      className="px-2.5 py-1 rounded-md border border-slate/70 bg-obsidian text-muted hover:text-ivory hover:border-bronze"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
-                <form onSubmit={handleSendChat} className="flex gap-2">
-                  <label htmlFor="chat-box" className="sr-only">
-                    Tulis pesan ke AI Assistant atau Staf
-                  </label>
-                  <input
-                    id="chat-box"
-                    value={chatInput}
-                    onChange={(e) => setChatInput(e.target.value)}
-                    placeholder="Tulis pertanyaan kebijakan servis, stok katalog, atau keluhan motor..."
-                    className="mc-input flex-1 text-xs"
-                  />
-                  <button
-                    type="submit"
-                    disabled={sendingChat}
-                    className="mc-btn-primary px-4 text-xs"
-                  >
-                    <Send className="w-3.5 h-3.5" /> Kirim
-                  </button>
-                </form>
-              </div>
-            </section>
+            <LiveChatPanel
+              mode="customer"
+              onNavigateBooking={() => setActiveTab("booking")}
+            />
           ) : null}
 
           {/* TAB 7: PROFILE, THEME & SECURITY */}

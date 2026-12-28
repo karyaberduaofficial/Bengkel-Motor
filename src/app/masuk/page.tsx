@@ -40,7 +40,9 @@ export default function MasukPage() {
           <div>
             <div className="mc-eyebrow">Akses Akun &amp; Autentikasi Peran</div>
             <h1 className="font-display text-2xl font-bold text-ivory mt-1">
-              {mode === "login" ? "Masuk ke MOTOCRAFT" : "Daftar Akun Pelanggan Baru"}
+              {mode === "login"
+                ? "Masuk ke Jati Motor Atelier (MOTOCRAFT)"
+                : "Daftar Akun Pelanggan Baru"}
             </h1>
             <p className="text-xs text-muted mt-1">
               Setiap peran diarahkan otomatis ke dashboard khusus sesuai kewenangan RBAC.
@@ -124,7 +126,8 @@ export default function MasukPage() {
                 className="mt-0.5 w-4 h-4 accent-[#855e28]"
               />
               <span>
-                Saya menyetujui Syarat Layanan &amp; Standar Keamanan Akun Jati Motor Atelier.
+                Saya menyetujui Syarat Layanan &amp; Standar Keamanan Akun Jati Motor Atelier
+                (MOTOCRAFT).
               </span>
             </label>
 

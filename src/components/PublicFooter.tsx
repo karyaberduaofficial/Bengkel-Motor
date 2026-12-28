@@ -10,23 +10,25 @@ export function PublicFooter() {
 
   return (
     <footer className="no-print relative overflow-hidden border-t border-[color:var(--mc-line)] bg-surface mt-16">
-      {/* Subtle Mechanical Gear & Wheel Accent — respects prefers-reduced-motion & pause toggle */}
+      {/* Subtle Rotating Motorcycle Wheel & Interlocking Mechanical Gear Accent (Light & Dark balanced) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none absolute -right-12 -bottom-16 sm:-right-8 sm:-bottom-14 opacity-[0.07] text-bronze"
+        className="pointer-events-none select-none absolute -right-10 -bottom-14 sm:-right-6 sm:-bottom-12 opacity-[0.12] dark:opacity-[0.1] text-bronze"
       >
         <svg
-          width="260"
-          height="260"
+          width="250"
+          height="250"
           viewBox="0 0 220 220"
           fill="none"
-          className={`w-44 h-44 sm:w-64 sm:h-64 mc-gear-spin-slow ${
+          className={`w-40 h-40 sm:w-60 sm:h-60 mc-gear-spin-slow ${
             motionPaused ? "mc-gear-paused" : ""
           }`}
         >
-          <circle cx="110" cy="110" r="82" stroke="currentColor" strokeWidth="6" strokeDasharray="14 10" />
-          <circle cx="110" cy="110" r="64" stroke="currentColor" strokeWidth="2.5" />
-          <circle cx="110" cy="110" r="24" stroke="currentColor" strokeWidth="4" />
+          {/* Outer Motorcycle Rim & Gear Teeth */}
+          <circle cx="110" cy="110" r="94" stroke="currentColor" strokeWidth="5" strokeDasharray="11 9" />
+          <circle cx="110" cy="110" r="80" stroke="currentColor" strokeWidth="6" />
+          <circle cx="110" cy="110" r="64" stroke="currentColor" strokeWidth="2" />
+          <circle cx="110" cy="110" r="24" stroke="currentColor" strokeWidth="4.5" />
           <circle cx="110" cy="110" r="9" fill="currentColor" />
           {[0, 36, 72, 108, 144, 180, 216, 252, 288, 324].map((deg) => (
             <line
@@ -34,9 +36,9 @@ export function PublicFooter() {
               x1="110"
               y1="86"
               x2="110"
-              y2="46"
+              y2="34"
               stroke="currentColor"
-              strokeWidth="4.5"
+              strokeWidth="4"
               strokeLinecap="round"
               transform={`rotate(${deg} 110 110)`}
             />
@@ -46,27 +48,27 @@ export function PublicFooter() {
 
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none absolute right-28 bottom-24 hidden md:block opacity-[0.055] text-ivory"
+        className="pointer-events-none select-none absolute right-36 bottom-20 hidden md:block opacity-[0.09] text-ivory"
       >
         <svg
-          width="116"
-          height="116"
+          width="112"
+          height="112"
           viewBox="0 0 120 120"
           fill="none"
           className={`mc-gear-spin-reverse ${motionPaused ? "mc-gear-paused" : ""}`}
         >
-          <circle cx="60" cy="60" r="44" stroke="currentColor" strokeWidth="7" strokeDasharray="10 8" />
-          <circle cx="60" cy="60" r="30" stroke="currentColor" strokeWidth="2" />
+          <circle cx="60" cy="60" r="46" stroke="currentColor" strokeWidth="8" strokeDasharray="9 8" />
+          <circle cx="60" cy="60" r="31" stroke="currentColor" strokeWidth="2.5" />
           <circle cx="60" cy="60" r="12" stroke="currentColor" strokeWidth="3.5" />
         </svg>
       </div>
 
-      <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-8 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 text-xs">
-        {/* Col 1: Tentang JATI MOTOR ATELIER */}
+      <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 text-xs">
+        {/* Col 1: Tentang Jati Motor Atelier (MOTOCRAFT) */}
         <div className="lg:col-span-4 space-y-3.5">
           <BrandLogo size={30} withTagline />
-          <div className="text-[11px] font-bold tracking-[0.14em] uppercase text-bronze">
-            JATI MOTOR ATELIER • Bengkel Spesialis Motor Premium
+          <div className="text-[11px] font-bold tracking-[0.12em] uppercase text-bronze">
+            Jati Motor Atelier (MOTOCRAFT) • Bengkel Motor Premium
           </div>
           <p className="text-muted max-w-md leading-relaxed">
             Atelier perawatan dan penyediaan sparepart terverifikasi untuk Ducati, BMW Motorrad,
@@ -102,7 +104,7 @@ export function PublicFooter() {
           </ul>
         </div>
 
-        {/* Col 3: Katalog & Edukasi */}
+        {/* Col 3: Katalog Spare Part */}
         <div className="lg:col-span-3 space-y-2.5">
           <div className="mc-eyebrow">Katalog Spare Part</div>
           <ul className="space-y-2 text-muted">
@@ -145,12 +147,12 @@ export function PublicFooter() {
             </li>
             <li>
               <Link href="/tim-ahli" className="hover:text-ivory transition-colors">
-                Tentang Tim Ahli &amp; Fasilitas
+                Tim Ahli &amp; Fasilitas Bengkel
               </Link>
             </li>
             <li>
-              <Link href="/masuk" className="hover:text-ivory transition-colors">
-                Akses Akun Pelanggan &amp; Staf
+              <Link href="/verifikasi" className="hover:text-ivory transition-colors">
+                Verifikasi QR Invoice &amp; Booking
               </Link>
             </li>
             <li className="pt-1.5 flex items-start gap-2 text-muted">
@@ -173,22 +175,23 @@ export function PublicFooter() {
         </div>
       </div>
 
-      {/* Bottom Copyright & Brand Bar */}
-      <div className="relative z-10 border-t border-[color:var(--mc-line)] py-4 px-4 sm:px-8 max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3 text-[11.5px] text-muted">
+      {/* Bottom Copyright & Motion Accessibility Control */}
+      <div className="relative z-10 border-t border-[color:var(--mc-line)] py-4 px-4 sm:px-8 lg:px-10 max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3 text-[11.5px] text-muted">
         <span>
-          © {new Date().getFullYear()} <strong className="text-ivory">JATI MOTOR ATELIER</strong> •
-          Aplikasi PWA <strong className="text-bronze">MOTOCRAFT</strong>. Seluruh hak cipta dilindungi.
+          © {new Date().getFullYear()}{" "}
+          <strong className="text-ivory">Jati Motor Atelier (MOTOCRAFT)</strong>. Seluruh hak cipta
+          dilindungi.
         </span>
         <div className="flex items-center gap-3">
-          <span>Karya Berdua Official</span>
+          <span>Aplikasi PWA MOTOCRAFT • Karya Berdua Official</span>
           <button
             type="button"
             onClick={() => setMotionPaused((v) => !v)}
             className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[color:var(--mc-line)] text-[10.5px] text-muted hover:text-ivory hover:border-bronze transition-colors"
-            aria-label={motionPaused ? "Jalankan animasi roda gigi latar" : "Hentikan animasi roda gigi latar"}
+            aria-label={motionPaused ? "Jalankan animasi roda latar" : "Hentikan animasi roda latar"}
           >
             {motionPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
-            <span>{motionPaused ? "Putar Aksen" : "Jeda Aksen"}</span>
+            <span>{motionPaused ? "Putar Roda" : "Jeda Roda"}</span>
           </button>
         </div>
       </div>

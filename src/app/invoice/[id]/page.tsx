@@ -3,17 +3,18 @@
 import React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Printer, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Moon, Printer, ShieldCheck, Sun } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { QrCodeSvg } from "@/components/QrCodeSvg";
 import { useMotocraft } from "@/lib/store";
 import { APPENDIX_A_COMPLETION_MESSAGE } from "@/data/motocraft-data";
 import { formatIdr, formatNumber } from "@/lib/format";
+import { buildInvoiceVerifyUrl } from "@/lib/qr-url";
 
 export default function InvoicePdfPage() {
   const params = useParams();
   const invParam = String(params?.id || "");
-  const { workOrders } = useMotocraft();
+  const { workOrders, theme, toggleTheme } = useMotocraft();
 
   const matchedWo =
     workOrders.find((w) => w.invoice?.invoiceNumber === invParam) ??
@@ -24,10 +25,11 @@ export default function InvoicePdfPage() {
 
   if (!inv) {
     return (
-      <main className="min-h-screen flex flex-col items-center justify-center p-6 text-center space-y-4">
+      <main className="min-h-screen flex flex-col items-center justify-center p-6 text-center space-y-4 bg-obsidian text-ivory">
         <h1 className="font-display text-xl font-bold">Invoice Belum Diterbitkan</h1>
         <p className="text-xs text-muted max-w-md">
-          Invoice resmi diterbitkan setelah Work Order lulus inspeksi Quality Assurance 2-Lapis oleh Kepala Mekanik.
+          Invoice resmi diterbitkan setelah Work Order lulus inspeksi Quality Assurance 2-Lapis oleh
+          Kepala Mekanik.
         </p>
         <Link href="/portal" className="mc-btn-primary text-xs">
           Kembali ke Portal Pelanggan
@@ -36,88 +38,110 @@ export default function InvoicePdfPage() {
     );
   }
 
+  const verifyUrl = buildInvoiceVerifyUrl(inv.invoiceNumber, inv.workOrderNumber);
+
   return (
-    <div className="min-h-screen bg-obsidian py-6 px-4">
+    <div className="min-h-screen bg-obsidian py-6 px-4 print:bg-white print:p-0">
+      {/* Screen-only Action Toolbar (adapts cleanly to Light & Dark Mode) */}
       <div className="no-print max-w-[820px] mx-auto mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Link href="/portal?tab=passport" className="mc-btn-secondary text-xs">
+        <Link href="/portal?tab=passport" className="mc-btn-secondary h-9 text-xs">
           <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke Digital Service Passport
         </Link>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted font-mono">{inv.invoiceNumber}.pdf (A4)</span>
+          <span className="text-xs text-muted font-mono hidden sm:inline">
+            {inv.invoiceNumber}.pdf (A4 • 1 Halaman)
+          </span>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Ubah Tema Pratinjau"
+            className="mc-btn-secondary h-9 w-9 p-0"
+          >
+            {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="mc-btn-primary text-xs"
+            className="mc-btn-primary h-9 px-4 text-xs"
           >
             <Printer className="w-4 h-4" /> Cetak / Simpan PDF (A4)
           </button>
         </div>
       </div>
 
-      {/* A4 Official Document Sheet (PRD 6.9 & Appendix A) */}
-      <article className="print-sheet max-w-[820px] mx-auto bg-[#FAF8F4] text-[#14171C] rounded-lg shadow-2xl p-6 sm:p-10 space-y-6 border border-[#D8D3C9]">
-        {/* Header */}
-        <header className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b-2 border-[#14171C]">
+      {/*
+        Single-Page Calibrated A4 Official Invoice Sheet
+        Total vertical rhythm tuned to ~195mm so Header, Customer/Bike, Table, Totals,
+        Documentation Photos, AND Scannable Verification QR Code always fit cleanly on Page 1.
+      */}
+      <article className="print-sheet max-w-[820px] mx-auto bg-[#FFFFFF] text-[#14171C] rounded-xl shadow-2xl p-6 sm:p-8 print:p-0 print:rounded-none print:shadow-none space-y-4 print:space-y-3 border border-[#D4CEC2] print:border-0">
+        {/* 1. Header */}
+        <header className="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b-2 border-[#14171C]">
           <div>
-            <BrandLogo size={32} variant="mono" />
-            <div className="text-[11px] text-[#525760] mt-2">
-              MOTOCRAFT Premium Motorcycle Workshop Ecosystem • Jakarta Selatan
+            <BrandLogo size={28} variant="mono" />
+            <div className="text-[11px] font-bold text-[#6B4A1C] tracking-wide mt-1">
+              Jati Motor Atelier (MOTOCRAFT)
+            </div>
+            <div className="text-[10.5px] text-[#4A505A]">
+              Jl. Kemang Selatan Raya No. 88, Jakarta Selatan • Telp: +62 21-7190-4400
             </div>
           </div>
           <div className="text-left sm:text-right">
-            <h1 className="font-display text-xl font-bold tracking-wider uppercase">
+            <h1 className="font-display text-lg font-bold tracking-wider uppercase text-[#14171C]">
               Invoice &amp; Laporan Servis
             </h1>
-            <div className="font-mono text-xs text-[#41464D] mt-1">
+            <div className="font-mono text-[11.5px] text-[#353B45] mt-0.5">
               No: <strong>{inv.invoiceNumber}</strong> • {inv.issuedDate}
             </div>
-            <div className="font-mono text-[11px] text-[#1E7E74] font-bold">
-              Ref WO: {inv.workOrderNumber} • Metode: {inv.paymentMethod || "Menunggu Pembayaran"}
+            <div className="font-mono text-[11px] text-[#0F5C54] font-bold">
+              Ref WO: {inv.workOrderNumber} • {inv.paymentMethod || "Menunggu Pembayaran"}
             </div>
           </div>
         </header>
 
-        {/* Customer & Vehicle Identity */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-5 border-b border-[#D8D3C9] text-xs">
-          <div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[#6C7078]">
+        {/* 2. Customer & Vehicle Identity */}
+        <section className="grid grid-cols-2 gap-4 pb-3 border-b border-[#D8D3C9] text-[11.5px]">
+          <div className="space-y-0.5">
+            <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#5A616E]">
               Pelanggan
             </div>
-            <div className="font-bold text-sm mt-0.5">{inv.customerName}</div>
-            <div className="text-[#525760]">Akun Pelanggan Terverifikasi MOTOCRAFT</div>
+            <div className="font-bold text-xs text-[#14171C]">{inv.customerName}</div>
+            <div className="text-[11px] text-[#4A505A]">
+              Akun Pelanggan Terverifikasi Jati Motor Atelier (MOTOCRAFT)
+            </div>
           </div>
-          <div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[#6C7078]">
+          <div className="space-y-0.5">
+            <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#5A616E]">
               Kendaraan &amp; Penanggung Jawab Teknis
             </div>
-            <div className="font-bold text-sm mt-0.5">
+            <div className="font-bold text-xs text-[#14171C]">
               {inv.bikeLabel} • <span className="font-mono">{inv.plateNumber}</span>
             </div>
-            <div className="text-[#525760]">
+            <div className="text-[11px] text-[#4A505A]">
               Odometer: <span className="font-mono">{formatNumber(inv.odometerKm)} KM</span> •
-              Mekanik: {inv.mechanicName} • QA: {inv.qaReviewerName} (LULUS)
+              Mekanik: {inv.mechanicName} • QA: {inv.qaReviewerName}
             </div>
           </div>
         </section>
 
-        {/* Itemized Table with repeating thead on multi-page print */}
-        <section>
-          <table className="w-full text-xs text-left border-collapse">
+        {/* 3. Itemized Service & Spare Part Table */}
+        <section className="space-y-3">
+          <table className="w-full text-[11.5px] text-left border-collapse">
             <thead>
-              <tr className="bg-[#EAE6DD] border-y border-[#BDB8AD]">
-                <th scope="col" className="py-2.5 px-3 font-bold">
-                  Deskripsi Jasa / Sparepart (SKU)
+              <tr className="bg-[#F2EEE5] border-y border-[#B8B0A2] text-[#14171C]">
+                <th scope="col" className="py-2 px-2.5 font-bold">
+                  Deskripsi Jasa / Spare Part (SKU)
                 </th>
-                <th scope="col" className="py-2.5 px-2 text-center font-bold">
+                <th scope="col" className="py-2 px-2 text-center font-bold">
                   Tipe
                 </th>
-                <th scope="col" className="py-2.5 px-2 text-center font-bold">
+                <th scope="col" className="py-2 px-2 text-center font-bold">
                   Qty
                 </th>
-                <th scope="col" className="py-2.5 px-3 text-right font-bold">
+                <th scope="col" className="py-2 px-2.5 text-right font-bold">
                   Harga Satuan
                 </th>
-                <th scope="col" className="py-2.5 px-3 text-right font-bold">
+                <th scope="col" className="py-2 px-2.5 text-right font-bold">
                   Subtotal
                 </th>
               </tr>
@@ -125,18 +149,20 @@ export default function InvoicePdfPage() {
             <tbody>
               {inv.lines.map((line) => (
                 <tr key={line.id} className="border-b border-[#E5E1D8]">
-                  <td className="py-2.5 px-3">
-                    <div className="font-semibold">{line.description}</div>
+                  <td className="py-2 px-2.5">
+                    <div className="font-semibold text-[#14171C] leading-snug">
+                      {line.description}
+                    </div>
                     {line.sku ? (
-                      <div className="font-mono text-[10.5px] text-[#6C7078]">{line.sku}</div>
+                      <div className="font-mono text-[10px] text-[#5A616E]">{line.sku}</div>
                     ) : null}
                   </td>
-                  <td className="py-2.5 px-2 text-center">{line.type}</td>
-                  <td className="py-2.5 px-2 text-center font-mono">{line.qty}</td>
-                  <td className="py-2.5 px-3 text-right font-mono tabular-nums">
+                  <td className="py-2 px-2 text-center text-[#353B45]">{line.type}</td>
+                  <td className="py-2 px-2 text-center font-mono text-[#14171C]">{line.qty}</td>
+                  <td className="py-2 px-2.5 text-right font-mono tabular-nums text-[#353B45]">
                     {formatIdr(line.unitPrice)}
                   </td>
-                  <td className="py-2.5 px-3 text-right font-mono font-bold tabular-nums">
+                  <td className="py-2 px-2.5 text-right font-mono font-bold tabular-nums text-[#14171C]">
                     {formatIdr(line.qty * line.unitPrice)}
                   </td>
                 </tr>
@@ -144,39 +170,39 @@ export default function InvoicePdfPage() {
             </tbody>
           </table>
 
-          {/* Totals + Non-overlapping Official PAID/LUNAS Stamp (PRD 6.9) */}
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-6">
+          {/* Totals + Official PAID Stamp */}
+          <div className="flex items-center justify-between gap-4 pt-1">
             <div>
               {inv.paymentStatus === "Paid" ? (
-                <div className="inline-block -rotate-6 border-[3px] border-[#1E7E74] text-[#1E7E74] rounded-md px-5 py-2 bg-[#1E7E74]/10">
-                  <div className="font-display font-extrabold text-xl tracking-[0.14em]">
-                    LUNAS / PAID
+                <div className="inline-block -rotate-3 border-2 border-[#0F5C54] text-[#0F5C54] rounded-md px-4 py-1.5 bg-[#0F5C54]/10">
+                  <div className="font-display font-extrabold text-base tracking-[0.14em] flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" /> LUNAS / PAID
                   </div>
-                  <div className="font-mono text-[10px] font-bold text-center">
+                  <div className="font-mono text-[9.5px] font-bold">
                     TERVERIFIKASI • {inv.paidAt || inv.issuedDate}
                   </div>
                 </div>
               ) : (
-                <div className="inline-block border-2 border-[#B57C25] text-[#8C5C12] rounded-md px-4 py-1.5 text-xs font-bold">
-                  MENUNGGU PEMBAYARAN ({inv.paymentStatus.toUpperCase()})
+                <div className="inline-block border-2 border-[#9E6714] text-[#7A4D09] rounded-md px-3.5 py-1 text-[11px] font-bold">
+                  STATUS: {inv.paymentStatus.toUpperCase()}
                 </div>
               )}
             </div>
 
-            <div className="w-full sm:w-72 text-xs space-y-1.5">
-              <div className="flex justify-between">
+            <div className="w-64 text-[11.5px] space-y-1">
+              <div className="flex justify-between text-[#353B45]">
                 <span>Subtotal</span>
-                <span className="font-mono">{formatIdr(inv.subtotal)}</span>
+                <span className="font-mono tabular-nums">{formatIdr(inv.subtotal)}</span>
               </div>
-              <div className="flex justify-between text-[#1E7E74]">
+              <div className="flex justify-between text-[#0F5C54]">
                 <span>Diskon Member</span>
-                <span className="font-mono">-{formatIdr(inv.discount)}</span>
+                <span className="font-mono tabular-nums">-{formatIdr(inv.discount)}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between text-[#353B45]">
                 <span>PPN 11%</span>
-                <span className="font-mono">{formatIdr(inv.tax)}</span>
+                <span className="font-mono tabular-nums">{formatIdr(inv.tax)}</span>
               </div>
-              <div className="flex justify-between pt-2 border-t-2 border-[#14171C] text-base font-extrabold">
+              <div className="flex justify-between pt-1.5 border-t-2 border-[#14171C] text-sm font-extrabold text-[#14171C]">
                 <span>TOTAL {inv.paymentStatus === "Paid" ? "LUNAS" : "TAGIHAN"}</span>
                 <span className="font-mono tabular-nums">{formatIdr(inv.total)}</span>
               </div>
@@ -184,19 +210,26 @@ export default function InvoicePdfPage() {
           </div>
         </section>
 
-        {/* Repair Photo Documentation + QA Summary */}
-        <section className="pt-4 border-t border-[#D8D3C9] space-y-2.5">
-          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#525760]">
-            <span>Dokumentasi Foto Perbaikan &amp; Ringkasan QA</span>
-            <span className="inline-flex items-center gap-1 text-[#1E7E74]">
-              <ShieldCheck className="w-3.5 h-3.5" /> QA Disetujui: {inv.qaReviewerName}
+        {/* 4. Compact Repair Photo Documentation (fits harmoniously inside 1 A4 page) */}
+        <section className="pt-3 border-t border-[#D8D3C9] space-y-2 break-inside-avoid">
+          <div className="flex items-center justify-between text-[10.5px] font-bold uppercase tracking-wider text-[#4A505A]">
+            <span>Dokumentasi Foto Pengerjaan &amp; Ringkasan QA</span>
+            <span className="inline-flex items-center gap-1 text-[#0F5C54]">
+              <ShieldCheck className="w-3.5 h-3.5" /> QA 2-Lapis Lulus ({inv.qaReviewerName})
             </span>
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            {inv.repairPhotos.map((ph) => (
-              <figure key={ph.label} className="border border-[#D8D3C9] rounded overflow-hidden bg-white">
-                <img src={ph.url} alt={ph.label} className="h-28 w-full object-cover" />
-                <figcaption className="px-2 py-1 text-[10px] text-[#41464D]">
+          <div className="grid grid-cols-3 gap-2.5">
+            {inv.repairPhotos.slice(0, 3).map((ph) => (
+              <figure
+                key={ph.label}
+                className="border border-[#D8D3C9] rounded overflow-hidden bg-[#FAF8F4]"
+              >
+                <img
+                  src={ph.url}
+                  alt={ph.label}
+                  className="h-24 print:h-20 w-full object-cover object-center"
+                />
+                <figcaption className="px-2 py-1 text-[9.5px] text-[#353B45] truncate">
                   <strong>{ph.label}</strong> • {ph.timestamp}
                 </figcaption>
               </figure>
@@ -204,17 +237,31 @@ export default function InvoicePdfPage() {
           </div>
         </section>
 
-        {/* Verification QR + Warranty Terms + Appendix A Message */}
-        <footer className="pt-4 border-t border-[#D8D3C9] flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <div className="p-1.5 border border-[#BDB8AD] rounded bg-white shrink-0">
-            <QrCodeSvg value={`${inv.invoiceNumber}-${inv.paymentStatus}`} size={76} />
+        {/* 5. Unified Single-Page Verification Footer with Real Scannable QR Code */}
+        <footer className="pt-3 border-t-2 border-[#14171C] flex items-center gap-4 break-inside-avoid">
+          <div className="p-1.5 border border-[#14171C]/25 rounded-md bg-white shrink-0">
+            <QrCodeSvg
+              value={verifyUrl}
+              size={86}
+              label={`Verifikasi Invoice ${inv.invoiceNumber}`}
+              level="M"
+            />
           </div>
-          <div className="text-[11px] text-[#41464D] space-y-1.5 leading-relaxed">
+          <div className="text-[10.5px] text-[#353B45] space-y-1 leading-snug flex-1 min-w-0">
             <div className="font-bold text-[#14171C]">
-              Garansi Pengerjaan 3×24 Jam ({inv.warrantyUntil || "Aktif sejak serah terima kendaraan"}) • Scan QR untuk Verifikasi Keaslian Dokumen
+              Verifikasi Keaslian Invoice &amp; Garansi Pengerjaan 3×24 Jam (
+              {inv.warrantyUntil || "Berlaku sejak serah terima"})
             </div>
+            <div className="text-[10px] text-[#4A505A]">
+              Pindai QR Code dengan kamera smartphone untuk memverifikasi status invoice ini secara
+              langsung melalui sistem resmi{" "}
+              <strong className="text-[#14171C]">Jati Motor Atelier (MOTOCRAFT)</strong>.
+            </div>
+            <div className="font-mono text-[9.5px] text-[#5A616E] break-all">{verifyUrl}</div>
             {inv.paymentStatus === "Paid" ? (
-              <p className="italic text-[#292C30]">&ldquo;{APPENDIX_A_COMPLETION_MESSAGE}&rdquo;</p>
+              <p className="italic text-[#14171C] pt-0.5">
+                &ldquo;{APPENDIX_A_COMPLETION_MESSAGE}&rdquo;
+              </p>
             ) : null}
           </div>
         </footer>

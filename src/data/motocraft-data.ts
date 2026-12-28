@@ -32,7 +32,7 @@ export const SERVICE_STAGES = [
 ] as const;
 
 export const APPENDIX_A_COMPLETION_MESSAGE =
-  "Terima kasih telah melakukan service di MOTOCRAFT. Semoga selalu sehat dan pastikan selalu berkendara dengan aman. Kami menantikan perjalanan Anda berikutnya.";
+  "Terima kasih telah melakukan service di Jati Motor Atelier (MOTOCRAFT). Semoga selalu sehat dan pastikan selalu berkendara dengan aman. Kami menantikan perjalanan Anda berikutnya.";
 
 export const PRODUCT_CATEGORIES = CATALOG_CATEGORIES;
 
@@ -852,16 +852,22 @@ export const INITIAL_CHAT_MESSAGES: ChatMessage[] = [
   {
     id: "msg-1",
     senderType: "system",
-    senderName: "MOTOCRAFT System",
-    text: "Terhubung ke Live Chat & AI Assistant MOTOCRAFT — Jati Motor Atelier (Konteks: Ducati Panigale V4 S • WO-2026-0392).",
+    senderName: "Jati Motor Atelier (MOTOCRAFT)",
+    text: "Terhubung ke Live Chat Jati Motor Atelier (MOTOCRAFT) — Konteks: Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392.",
     timestamp: "14:10",
     read: true,
   },
   {
     id: "msg-2",
     senderType: "ai",
-    senderName: "AI Assistant MOTOCRAFT",
-    text: "Halo Pak Bagas. Saya dapat membantu menjawab kebijakan servis, ketersediaan katalog, jadwal slot, atau status Work Order Anda. Untuk gejala teknis kritis, Anda dapat langsung menekan tombol 'Bicara dengan Staf'.",
+    senderName: "Asisten Jati Motor Atelier (MOTOCRAFT)",
+    text: "Halo! Selamat datang di Jati Motor Atelier (MOTOCRAFT). Ada yang bisa kami bantu hari ini? Anda bisa menanyakan spare part OEM/aftermarket/modifikasi, cek kompatibilitas motor, konsultasi keluhan berkendara, kirim foto/video kondisi motor, atau langsung terhubung dengan staf kami.",
+    actions: [
+      { label: "Cari Spare Part", actionType: "quick_reply", prompt: "Rekomendasi kampas rem Brembo Ducati Panigale V4" },
+      { label: "Cek Kompatibilitas", href: "/katalog", actionType: "checker" },
+      { label: "Booking Servis", href: "/portal?tab=booking", actionType: "booking" },
+      { label: "Hubungi Staf", actionType: "handover" },
+    ],
     timestamp: "14:10",
     read: true,
   },
