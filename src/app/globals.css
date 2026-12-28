@@ -4,6 +4,9 @@
 
 :root,
 [data-theme="dark"] {
+  --font-space-grotesk: "Space Grotesk", "Bahnschrift", sans-serif;
+  --font-jakarta: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  --font-jetbrains: "JetBrains Mono", "Cascadia Mono", monospace;
   color-scheme: dark;
   --mc-obsidian: #101216;
   --mc-surface: #16191f;
