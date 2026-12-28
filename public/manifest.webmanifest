@@ -1,0 +1,32 @@
+{
+  "name": "MOTOCRAFT — Premium Motorcycle Workshop Ecosystem",
+  "short_name": "MOTOCRAFT",
+  "description": "ENGINEERED FOR PERFORMANCE. BUILT FOR EVERY RIDE. Ekosistem bengkel spesialis motor premium.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#101216",
+  "theme_color": "#101216",
+  "lang": "id",
+  "categories": ["automotive", "business", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icons/motocraft-emblem.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

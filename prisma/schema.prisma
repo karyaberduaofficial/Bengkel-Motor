@@ -1,0 +1,232 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleCode {
+  CUSTOMER
+  ADMIN
+  MECHANIC
+  HEAD_MECHANIC
+  CASHIER
+  OWNER
+}
+
+enum BookingStatus {
+  DRAFT
+  SUBMITTED
+  PENDING_VERIFICATION
+  CONFIRMED
+  CHECKED_IN
+  WORK_ORDER_CREATED
+  NEEDS_INFORMATION
+  RESCHEDULE_REQUESTED
+  CANCELLED
+  REJECTED
+}
+
+enum FitmentStatus {
+  EXACT_FIT
+  COMPATIBLE_WITH_CONDITIONS
+  NOT_COMPATIBLE
+  NOT_VERIFIED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  PARTIALLY_REFUNDED
+  REFUNDED
+  FAILED
+  VOIDED
+}
+
+enum LoyaltyTier {
+  BRONZE
+  SILVER
+  GOLD
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  phone        String?
+  passwordHash String
+  fullName     String
+  displayName  String?
+  role         RoleCode   @default(CUSTOMER)
+  isActive     Boolean    @default(true)
+  themePref    String     @default("dark")
+  locale       String     @default("id")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  motorcycles  Motorcycle[]
+  bookings     Booking[]
+  auditLogs    AuditLog[]
+}
+
+model Motorcycle {
+  id          String    @id @default(cuid())
+  ownerId     String
+  owner       User      @relation(fields: [ownerId], references: [id])
+  make        String
+  model       String
+  variant     String
+  year        Int
+  engineCc    Int
+  plateNumber String    @unique
+  vinMasked   String?
+  odometerKm  Int
+  photoUrl    String?
+  notes       String?
+  createdAt   DateTime  @default(now())
+  bookings    Booking[]
+}
+
+model Booking {
+  id              String        @id @default(cuid())
+  bookingNumber   String        @unique
+  qrToken         String        @unique
+  customerId      String
+  customer        User          @relation(fields: [customerId], references: [id])
+  motorcycleId    String
+  motorcycle      Motorcycle    @relation(fields: [motorcycleId], references: [id])
+  serviceTypes    String[]
+  odometerAtBook  Int
+  symptoms        String
+  scheduledDate   DateTime
+  slotTime        String
+  bayName         String
+  status          BookingStatus @default(PENDING_VERIFICATION)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  workOrder       WorkOrder?
+}
+
+model WorkOrder {
+  id                String      @id @default(cuid())
+  workOrderNumber   String      @unique
+  bookingId         String      @unique
+  booking           Booking     @relation(fields: [bookingId], references: [id])
+  assignedMechanic  String?
+  assignedByHead    String?
+  estimatedHours    Decimal     @db.Decimal(5, 2)
+  stageIndex        Int         @default(1)
+  qaAutoPassed      Boolean     @default(false)
+  qaHeadApproved    Boolean     @default(false)
+  qaApprovedBy      String?
+  qaApprovedAt      DateTime?
+  qaReworkNotes     String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  estimates         Estimate[]
+  invoices          Invoice[]
+}
+
+model Estimate {
+  id          String    @id @default(cuid())
+  workOrderId String
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id])
+  revision    Int       @default(1)
+  findings    String
+  subtotal    Int
+  discount    Int       @default(0)
+  taxAmount   Int       @default(0)
+  totalAmount Int
+  status      String    @default("AWAITING_APPROVAL")
+  validUntil  DateTime
+  approvedAt  DateTime?
+  approvedBy  String?
+  createdAt   DateTime  @default(now())
+}
+
+model Product {
+  id               String           @id @default(cuid())
+  sku              String           @unique
+  name             String
+  brand            String
+  category         String
+  isGenuineOem     Boolean          @default(false)
+  priceMinor       Int
+  imageUrl         String
+  warehouseBin     String
+  physicalStock    Int              @default(0)
+  reservedStock    Int              @default(0)
+  allocatedStock   Int              @default(0)
+  reorderLevel     Int              @default(3)
+  safetyCritical   Boolean          @default(false)
+  createdAt        DateTime         @default(now())
+  fitments         VehicleFitment[]
+  stockMovements   StockMovement[]
+}
+
+model VehicleFitment {
+  id          String        @id @default(cuid())
+  productId   String
+  product     Product       @relation(fields: [productId], references: [id])
+  make        String
+  model       String
+  yearFrom    Int
+  yearTo      Int
+  status      FitmentStatus @default(NOT_VERIFIED)
+  notes       String?
+  reviewer    String
+  verifiedAt  DateTime
+}
+
+model StockMovement {
+  id             String   @id @default(cuid())
+  productId      String
+  product        Product  @relation(fields: [productId], references: [id])
+  movementType   String
+  delta          Int
+  referenceCode  String
+  idempotencyKey String   @unique
+  actorName      String
+  createdAt      DateTime @default(now())
+}
+
+model Invoice {
+  id             String        @id @default(cuid())
+  invoiceNumber  String        @unique
+  workOrderId    String
+  workOrder      WorkOrder     @relation(fields: [workOrderId], references: [id])
+  subtotal       Int
+  discount       Int           @default(0)
+  taxAmount      Int           @default(0)
+  totalAmount    Int
+  paymentMethod  String?
+  paymentStatus  PaymentStatus @default(UNPAID)
+  paidAt         DateTime?
+  handoverAt     DateTime?
+  warrantyEndsAt DateTime?
+  createdAt      DateTime      @default(now())
+}
+
+model LoyaltyLedger {
+  id             String      @id @default(cuid())
+  userId         String
+  deltaPoints    Int
+  referenceCode  String
+  idempotencyKey String      @unique
+  reason         String
+  tierSnapshot   LoyaltyTier
+  createdAt      DateTime    @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  actorName  String
+  actorRole  String
+  action     String
+  targetCode String
+  metadata   String?
+  createdAt  DateTime @default(now())
+}

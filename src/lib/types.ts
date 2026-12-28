@@ -1,0 +1,340 @@
+export type RoleCode =
+  | "customer"
+  | "admin"
+  | "mechanic"
+  | "head_mechanic"
+  | "cashier"
+  | "owner";
+
+export type ThemeMode = "dark" | "light";
+
+export interface UserAccount {
+  id: string;
+  fullName: string;
+  displayName: string;
+  email: string;
+  phone: string;
+  address: string;
+  role: RoleCode;
+  jobTitle?: string;
+  department?: string;
+  certifications?: string[];
+  experienceYears?: number;
+  specializations?: string[];
+  estimatedHoursBooked?: number;
+  maxShiftHours?: number;
+  assignedBay?: string;
+}
+
+export interface Motorcycle {
+  id: string;
+  ownerId: string;
+  make: "Ducati" | "BMW Motorrad" | "Kawasaki" | "Aprilia";
+  model: string;
+  variant: string;
+  year: number;
+  engineCc: number;
+  plateNumber: string;
+  vinMasked: string;
+  odometerKm: number;
+  photoUrl: string;
+  notes: string;
+  status: "Kondisi Prima" | "Sedang Servis" | "Menunggu Check-In";
+}
+
+export interface ServiceReminder {
+  id: string;
+  motorcycleId: string;
+  bikeLabel: string;
+  itemName: string;
+  intervalRule: string;
+  dueKm: number;
+  currentKm: number;
+  dueDateLabel: string;
+  state: "overdue" | "due_soon" | "due_now" | "completed";
+}
+
+export type BookingStatus =
+  | "Draft"
+  | "Diajukan"
+  | "Pending Verifikasi"
+  | "Dikonfirmasi"
+  | "Check-In"
+  | "Work Order Dibuat"
+  | "Butuh Informasi"
+  | "Reschedule Diminta"
+  | "Dibatalkan"
+  | "Ditolak";
+
+export interface PartReservation {
+  id: string;
+  code: string;
+  productId: string;
+  sku: string;
+  productName: string;
+  qty: number;
+  unitPrice: number;
+  bookingNumber?: string;
+  workOrderNumber?: string;
+  status:
+    | "Reserved"
+    | "Awaiting Collection"
+    | "Issued to Customer"
+    | "Issued to Mechanic"
+    | "Installed"
+    | "Returned"
+    | "Cancelled"
+    | "Expired";
+  createdAt: string;
+}
+
+export interface BookingRecord {
+  id: string;
+  bookingNumber: string;
+  qrToken: string;
+  customerId: string;
+  customerName: string;
+  motorcycleId: string;
+  bikeLabel: string;
+  plateNumber: string;
+  serviceTypes: string[];
+  odometerAtBooking: number;
+  symptoms: string;
+  scheduledDate: string;
+  slotTime: string;
+  bayName: string;
+  status: BookingStatus;
+  reservedParts: PartReservation[];
+  intakeCustody?: {
+    checkedInAt: string;
+    odometerCheckedIn: number;
+    fuelLevel: string;
+    existingScratches: string;
+    accessoriesLeft: string;
+    keyHandover: string;
+    customerAcknowledged: boolean;
+    photos: string[];
+  };
+}
+
+export interface EstimateLineItem {
+  id: string;
+  description: string;
+  sku?: string;
+  type: "Jasa" | "Sparepart";
+  qty: number;
+  unitPrice: number;
+  selected: boolean;
+}
+
+export interface WorkOrder {
+  id: string;
+  workOrderNumber: string;
+  bookingNumber: string;
+  customerId: string;
+  customerName: string;
+  motorcycleId: string;
+  bikeLabel: string;
+  plateNumber: string;
+  odometerKm: number;
+  bayName: string;
+  assignedMechanicId?: string;
+  assignedMechanicName?: string;
+  assignedByHead?: string;
+  estimatedHours: number;
+  complaint: string;
+  /** 1..10 corresponding to PRD Section 5.5 */
+  stageIndex: number;
+  timerRunning: boolean;
+  elapsedMinutes: number;
+  inspectionFindings: string;
+  inspectionPhotos: { label: string; url: string; timestamp: string }[];
+  sopCode: string;
+  sopRevision: string;
+  sopStepsDone: boolean[];
+  measurements: { label: string; value: string; spec: string }[];
+  estimate: {
+    revision: number;
+    status: "Awaiting Approval" | "Approved" | "Partially Approved" | "Clarification Requested" | "Rejected";
+    validUntil: string;
+    discountPercentLabor: number;
+    items: EstimateLineItem[];
+    approvedAt?: string;
+    approvedBy?: string;
+    history: { revision: number; note: string; at: string }[];
+  };
+  qa: {
+    autoChecks: { label: string; passed: boolean }[];
+    humanChecks: { label: string; checked: boolean }[];
+    status: "Pending" | "Submitted" | "Approved" | "Rejected (Rework)";
+    reviewerName?: string;
+    reviewedAt?: string;
+    reworkReason?: string;
+  };
+  invoice?: InvoiceRecord;
+}
+
+export type PaymentMethod =
+  | "QRIS Dinamis"
+  | "Virtual Account"
+  | "Transfer Bank"
+  | "Kartu Debit/Kredit"
+  | "Tunai (Kasir)";
+
+export interface InvoiceRecord {
+  invoiceNumber: string;
+  workOrderNumber: string;
+  customerId: string;
+  customerName: string;
+  bikeLabel: string;
+  plateNumber: string;
+  odometerKm: number;
+  mechanicName: string;
+  qaReviewerName: string;
+  issuedDate: string;
+  subtotal: number;
+  discount: number;
+  tax: number;
+  total: number;
+  paymentMethod?: PaymentMethod;
+  paymentStatus: "Unpaid" | "Pending" | "Paid" | "Partially Refunded" | "Refunded" | "Voided";
+  paidAt?: string;
+  handoverCompleted: boolean;
+  handoverAt?: string;
+  warrantyUntil?: string;
+  pointsAwarded?: number;
+  lines: EstimateLineItem[];
+  repairPhotos: { label: string; url: string; timestamp: string }[];
+}
+
+export type FitmentState =
+  | "Exact Fit"
+  | "Compatible with Conditions"
+  | "Not Compatible"
+  | "Compatibility Not Verified";
+
+export interface FitmentRecord {
+  make: string;
+  model: string;
+  yearFrom: number;
+  yearTo: number;
+  state: FitmentState;
+  note?: string;
+  reviewer: string;
+  verifiedAt: string;
+}
+
+export interface ProductItem {
+  id: string;
+  sku: string;
+  name: string;
+  brand: string;
+  featuredForMake: "Ducati" | "BMW Motorrad" | "Kawasaki" | "Aprilia";
+  category: string;
+  type: "Genuine OEM" | "Aftermarket";
+  price: number;
+  imageUrl: string;
+  description: string;
+  specs: string[];
+  warrantyLabel: string;
+  warehouseBin: string;
+  physicalStock: number;
+  reservedStock: number;
+  allocatedStock: number;
+  reorderLevel: number;
+  safetyCritical: boolean;
+  fitments: FitmentRecord[];
+}
+
+export interface StockMovementEntry {
+  id: string;
+  timestamp: string;
+  type: "RESERVE_LOCK" | "ISSUE_TO_WO" | "GOODS_RECEIPT" | "RELEASE_RESERVE" | "STOCK_ADJUSTMENT" | "INSTALLED";
+  sku: string;
+  reference: string;
+  deltaLabel: string;
+  actor: string;
+}
+
+export interface WarrantyClaim {
+  id: string;
+  claimNumber: string;
+  invoiceNumber: string;
+  workOrderNumber: string;
+  warrantyWorkOrderNumber?: string;
+  customerName: string;
+  bikeLabel: string;
+  plateNumber: string;
+  symptom: string;
+  submittedAt: string;
+  hoursSinceHandover: number;
+  status:
+    | "Submitted"
+    | "Eligibility Check"
+    | "Review"
+    | "Inspection Scheduled"
+    | "Approved"
+    | "Rejected"
+    | "Rework"
+    | "QA"
+    | "Closed";
+  headMechanicNote?: string;
+}
+
+export interface LoyaltyLedgerEntry {
+  id: string;
+  date: string;
+  activity: string;
+  reference: string;
+  deltaPoints: number;
+}
+
+export interface RewardItem {
+  id: string;
+  title: string;
+  category: string;
+  pointsCost: number;
+  validity: string;
+  available: number;
+}
+
+export interface ActiveVoucher {
+  code: string;
+  title: string;
+  validUntil: string;
+  used: boolean;
+}
+
+export interface ChatMessage {
+  id: string;
+  senderType: "customer" | "ai" | "staff" | "system";
+  senderName: string;
+  text: string;
+  safetyWarning?: string;
+  timestamp: string;
+  read: boolean;
+}
+
+export interface EditorialArticle {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  readingTime: string;
+  publishedAt: string;
+  editorName: string;
+  coverImage: string;
+  excerpt: string;
+  sections: { heading: string; body: string }[];
+  safetyNote: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  action: string;
+  actorName: string;
+  actorRole: RoleCode | "system";
+  targetCode: string;
+  detail: string;
+}

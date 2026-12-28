@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Build & Next.js
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment, Secrets & Credentials (STRICTLY EXCLUDED)
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*secret*
+*credential*
+*apikey*
+*api_key*
+*token*
+
+# Internal Docs, Markdown Specs & Agent/System Workflows (STRICTLY EXCLUDED)
+*.md
+!README.md
+docs/
+workflows/
+.agent/
+.agents/
+.gemini/
+.claude/
+.cursor/
+.vscode/
+.idea/
+prd/
+specs/
+notes/
+
+# Deployment & Local Caches
+.vercel/
+.DS_Store
+Thumbs.db
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+*.log
