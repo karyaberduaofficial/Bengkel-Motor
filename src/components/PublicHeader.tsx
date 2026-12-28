@@ -6,15 +6,14 @@ import { usePathname } from "next/navigation";
 import { Calendar, Menu, Moon, ShieldCheck, Sun, User, X } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useMotocraft } from "@/lib/store";
-import { getRoleLabel, hasPermission } from "@/lib/rbac";
+import { getRoleHomePath, getRoleLabel, hasPermission } from "@/lib/rbac";
 
-const NAV_LINKS = [
+const PUBLIC_NAV_LINKS = [
   { href: "/", label: "Beranda" },
   { href: "/katalog", label: "Katalog & Kompatibilitas" },
-  { href: "/panduan", label: "Panduan Berkendara" },
-  { href: "/tim-ahli", label: "Tim Ahli & Fasilitas" },
-  { href: "/portal", label: "Portal Pelanggan" },
-  { href: "/manajemen", label: "Portal Manajemen" },
+  { href: "/kendaraan", label: "Model Kendaraan" },
+  { href: "/panduan", label: "Artikel & Panduan" },
+  { href: "/tim-ahli", label: "Tim Ahli" },
 ];
 
 export function PublicHeader() {
@@ -22,15 +21,18 @@ export function PublicHeader() {
   const { theme, toggleTheme, currentUser } = useMotocraft();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const dashboardHref = currentUser ? getRoleHomePath(currentUser.role) : "/masuk";
+  const isStaff = currentUser ? hasPermission(currentUser.role, "mgmt.portal") : false;
+
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-slate/60 bg-obsidian/95 backdrop-blur">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-        <Link href="/" aria-label="MOTOCRAFT Beranda" className="shrink-0">
-          <BrandLogo size={30} />
+    <header className="no-print mc-header">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 h-full flex items-center justify-between gap-4">
+        <Link href="/" aria-label="MOTOCRAFT — Jati Motor Atelier Beranda" className="shrink-0">
+          <BrandLogo size={28} />
         </Link>
 
-        <nav aria-label="Navigasi Utama" className="hidden lg:flex items-center gap-6">
-          {NAV_LINKS.map((item) => {
+        <nav aria-label="Navigasi Utama" className="hidden xl:flex items-center gap-6">
+          {PUBLIC_NAV_LINKS.map((item) => {
             const active =
               item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
             return (
@@ -38,7 +40,7 @@ export function PublicHeader() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`text-[13px] transition-colors pb-1 border-b-2 ${
+                className={`text-[13px] transition-colors py-1 border-b-2 ${
                   active
                     ? "text-ivory font-bold border-bronze"
                     : "text-muted hover:text-ivory border-transparent font-medium"
@@ -48,6 +50,31 @@ export function PublicHeader() {
               </Link>
             );
           })}
+          <Link
+            href={dashboardHref}
+            aria-current={
+              pathname.startsWith("/portal") ||
+              pathname.startsWith("/admin") ||
+              pathname.startsWith("/mekanik") ||
+              pathname.startsWith("/kepala-mekanik") ||
+              pathname.startsWith("/kasir") ||
+              pathname.startsWith("/owner")
+                ? "page"
+                : undefined
+            }
+            className={`text-[13px] transition-colors py-1 border-b-2 ${
+              pathname.startsWith("/portal") ||
+              pathname.startsWith("/admin") ||
+              pathname.startsWith("/mekanik") ||
+              pathname.startsWith("/kepala-mekanik") ||
+              pathname.startsWith("/kasir") ||
+              pathname.startsWith("/owner")
+                ? "text-ivory font-bold border-bronze"
+                : "text-muted hover:text-ivory border-transparent font-medium"
+            }`}
+          >
+            {isStaff ? `Ruang ${getRoleLabel(currentUser!.role)}` : "Portal Pelanggan"}
+          </Link>
         </nav>
 
         <div className="flex items-center gap-2">
@@ -55,35 +82,39 @@ export function PublicHeader() {
             type="button"
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Ubah ke Mode Terang" : "Ubah ke Mode Gelap"}
-            className="mc-btn-secondary px-2.5 py-2"
+            title={theme === "dark" ? "Mode Terang" : "Mode Gelap"}
+            className="mc-btn-secondary h-9 w-9 p-0 shrink-0"
           >
             {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
           {currentUser ? (
             <Link
-              href={hasPermission(currentUser.role, "mgmt.portal") ? "/manajemen" : "/portal"}
-              className="hidden sm:inline-flex mc-btn-secondary py-2 px-3 text-xs"
+              href={dashboardHref}
+              className="hidden sm:inline-flex mc-btn-secondary h-9 px-3 text-xs"
             >
-              {hasPermission(currentUser.role, "mgmt.portal") ? (
-                <ShieldCheck className="w-3.5 h-3.5 text-bronze" />
+              {isStaff ? (
+                <ShieldCheck className="w-3.5 h-3.5 text-bronze shrink-0" />
               ) : (
-                <User className="w-3.5 h-3.5 text-bronze" />
+                <User className="w-3.5 h-3.5 text-bronze shrink-0" />
               )}
-              <span className="max-w-[130px] truncate">{currentUser.displayName}</span>
-              <span className="text-[10px] text-muted hidden xl:inline">
+              <span className="max-w-[120px] truncate">{currentUser.displayName}</span>
+              <span className="text-[10.5px] text-muted hidden 2xl:inline">
                 ({getRoleLabel(currentUser.role)})
               </span>
             </Link>
           ) : (
-            <Link href="/masuk" className="hidden sm:inline-flex mc-btn-secondary py-2 px-3.5 text-xs">
+            <Link href="/masuk" className="hidden sm:inline-flex mc-btn-secondary h-9 px-3.5 text-xs">
               Masuk / Daftar
             </Link>
           )}
 
-          <Link href="/portal?tab=booking" className="mc-btn-primary py-2 px-3.5 text-xs">
-            <Calendar className="w-3.5 h-3.5" />
-            <span>Booking Servis</span>
+          <Link
+            href={currentUser && isStaff ? "/masuk" : "/portal?tab=booking"}
+            className="mc-btn-primary h-9 px-3.5 text-xs"
+          >
+            <Calendar className="w-3.5 h-3.5 shrink-0" />
+            <span>{currentUser && isStaff ? "Ganti Role" : "Booking Servis"}</span>
           </Link>
 
           <button
@@ -91,7 +122,7 @@ export function PublicHeader() {
             aria-label={mobileOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((v) => !v)}
-            className="lg:hidden mc-btn-secondary p-2"
+            className="xl:hidden mc-btn-secondary h-9 w-9 p-0 shrink-0"
           >
             {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
@@ -101,9 +132,9 @@ export function PublicHeader() {
       {mobileOpen ? (
         <nav
           aria-label="Navigasi Mobile"
-          className="lg:hidden border-t border-slate/60 bg-surface px-4 py-3 flex flex-col gap-1"
+          className="xl:hidden border-b border-[color:var(--mc-header-border)] bg-surface px-4 py-3 flex flex-col gap-1 shadow-lg"
         >
-          {NAV_LINKS.map((item) => {
+          {PUBLIC_NAV_LINKS.map((item) => {
             const active =
               item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
             return (
@@ -120,11 +151,20 @@ export function PublicHeader() {
             );
           })}
           <Link
+            href={dashboardHref}
+            onClick={() => setMobileOpen(false)}
+            className="px-3 py-2.5 rounded-md text-sm text-ivory font-semibold bg-graphite/60"
+          >
+            {isStaff
+              ? `Buka Dashboard ${getRoleLabel(currentUser!.role)}`
+              : "Buka Portal Pelanggan"}
+          </Link>
+          <Link
             href="/masuk"
             onClick={() => setMobileOpen(false)}
             className="px-3 py-2.5 rounded-md text-sm text-bronze font-semibold"
           >
-            Ganti Akun / Masuk ({currentUser ? currentUser.displayName : "Tamu"})
+            Masuk / Ganti Akun ({currentUser ? currentUser.displayName : "Tamu"})
           </Link>
         </nav>
       ) : null}

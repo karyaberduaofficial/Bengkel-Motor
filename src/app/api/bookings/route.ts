@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { INITIAL_BOOKINGS } from "@/data/motocraft-data";
+import { requireApiAuth } from "@/lib/session-server";
 
 const BookingCreateSchema = z.object({
   motorcycleId: z.string().min(1),
@@ -8,11 +10,29 @@ const BookingCreateSchema = z.object({
   symptoms: z.string().min(3).max(1500),
   scheduledDate: z.string().min(8),
   slotTime: z.string().min(4),
-  // Explicit server rejection if client attempts to pass mechanicId (PRD Core Business Rule #1)
   mechanicId: z.undefined({
     invalid_type_error: "Pelanggan tidak diperkenankan memilih mekanik secara manual.",
   }),
 });
+
+export async function GET(req: Request) {
+  const auth = await requireApiAuth(req, {
+    allowedRoles: ["customer", "admin", "head_mechanic", "owner"],
+  });
+  if (auth.errorResponse) return auth.errorResponse;
+
+  // Data ownership enforcement: Customer only receives their own bookings
+  const scoped =
+    auth.session.role === "customer"
+      ? INITIAL_BOOKINGS.filter((b) => b.customerId === auth.session.user.id)
+      : INITIAL_BOOKINGS;
+
+  return NextResponse.json({
+    role: auth.session.role,
+    total: scoped.length,
+    bookings: scoped,
+  });
+}
 
 export async function POST(req: Request) {
   try {
@@ -26,6 +46,7 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+
     const parsed = BookingCreateSchema.safeParse(raw);
     if (!parsed.success) {
       return NextResponse.json(
@@ -33,6 +54,7 @@ export async function POST(req: Request) {
         { status: 422 }
       );
     }
+
     const bookingNumber = `MC-BK-2026-${Math.floor(430 + Math.random() * 500)}`;
     const qrToken = `MC-QR-${bookingNumber.slice(-4)}-${Date.now().toString(36).toUpperCase()}`;
     return NextResponse.json(

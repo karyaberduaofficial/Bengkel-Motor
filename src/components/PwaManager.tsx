@@ -16,6 +16,13 @@ export function PwaManager() {
   const [swUpdateReady, setSwUpdateReady] = useState(false);
 
   useEffect(() => {
+    try {
+      if (sessionStorage.getItem("mc_pwa_dismissed") === "1") {
+        setDismissedInstall(true);
+      }
+    } catch {
+      // ignore
+    }
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("/sw.js")
@@ -92,21 +99,28 @@ export function PwaManager() {
         </div>
       ) : null}
 
-      {/* Non-deceptive Install Prompt (PRD 8.1) */}
+      {/* Non-deceptive Install Prompt positioned bottom-right so sidebars & footers remain unobstructed */}
       {installPrompt && !dismissedInstall ? (
-        <div className="no-print fixed bottom-4 left-4 z-40 mc-panel px-4 py-3 shadow-2xl flex items-center gap-3 text-xs max-w-sm">
+        <div className="no-print fixed bottom-4 right-4 z-40 mc-panel px-4 py-3 shadow-2xl flex items-center gap-3 text-xs max-w-sm">
           <Download className="w-4 h-4 text-bronze shrink-0" />
-          <div className="flex-1">
-            <div className="font-bold">Pasang MOTOCRAFT PWA</div>
+          <div className="flex-1 min-w-0">
+            <div className="font-bold text-ivory">Pasang MOTOCRAFT PWA</div>
             <div className="text-[11px] text-muted">Akses cepat Garasi, QR Check-In &amp; Service Passport.</div>
           </div>
-          <button type="button" onClick={triggerInstall} className="mc-btn-primary py-1.5 px-3 text-xs">
+          <button type="button" onClick={triggerInstall} className="mc-btn-primary h-8 px-3 text-xs">
             Pasang
           </button>
           <button
             type="button"
             aria-label="Tutup banner pemasangan"
-            onClick={() => setDismissedInstall(true)}
+            onClick={() => {
+              setDismissedInstall(true);
+              try {
+                sessionStorage.setItem("mc_pwa_dismissed", "1");
+              } catch {
+                // ignore
+              }
+            }}
             className="text-muted hover:text-ivory p-1"
           >
             <X className="w-4 h-4" />

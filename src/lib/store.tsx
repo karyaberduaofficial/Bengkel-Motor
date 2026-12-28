@@ -3,10 +3,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   APPENDIX_A_COMPLETION_MESSAGE,
+  EDITORIAL_ARTICLES,
   INITIAL_AUDIT_LOGS,
   INITIAL_BOOKINGS,
   INITIAL_CHAT_MESSAGES,
   INITIAL_LOYALTY_LEDGER,
+  INITIAL_MECHANIC_POINTS,
   INITIAL_MOTORCYCLES,
   INITIAL_PRODUCTS,
   INITIAL_REMINDERS,
@@ -17,6 +19,7 @@ import {
   REWARD_CATALOG,
   USER_ACCOUNTS,
 } from "@/data/motocraft-data";
+import type { DeepEditorialArticle } from "@/data/articles-data";
 import { calcEstimateTotals, getAvailableStock, nowTimeWib, nowWibLabel } from "@/lib/format";
 import { hasPermission } from "@/lib/rbac";
 import type {
@@ -25,11 +28,11 @@ import type {
   BookingRecord,
   ChatMessage,
   LoyaltyLedgerEntry,
+  MechanicPointEntry,
   Motorcycle,
   PartReservation,
   PaymentMethod,
   ProductItem,
-  RoleCode,
   ServiceReminder,
   StockMovementEntry,
   ThemeMode,
@@ -48,11 +51,14 @@ export interface ToastItem {
 interface PersistedState {
   currentUserId: string | null;
   theme: ThemeMode;
+  managedUsers: UserAccount[];
+  managedArticles: DeepEditorialArticle[];
   motorcycles: Motorcycle[];
   reminders: ServiceReminder[];
   products: ProductItem[];
   bookings: BookingRecord[];
   workOrders: WorkOrder[];
+  mechanicPointsLedger: MechanicPointEntry[];
   stockLedger: StockMovementEntry[];
   warrantyClaims: WarrantyClaim[];
   loyaltyPoints: number;
@@ -65,17 +71,20 @@ interface PersistedState {
   lastSync: string;
 }
 
-const STORAGE_KEY = "motocraft_state_v1";
+const STORAGE_KEY = "motocraft_state_v2";
 
 function getDefaultState(): PersistedState {
   return {
     currentUserId: "usr-cust-1",
     theme: "dark",
+    managedUsers: USER_ACCOUNTS,
+    managedArticles: EDITORIAL_ARTICLES,
     motorcycles: INITIAL_MOTORCYCLES,
     reminders: INITIAL_REMINDERS,
     products: INITIAL_PRODUCTS,
     bookings: INITIAL_BOOKINGS,
     workOrders: INITIAL_WORK_ORDERS,
+    mechanicPointsLedger: INITIAL_MECHANIC_POINTS,
     stockLedger: INITIAL_STOCK_LEDGER,
     warrantyClaims: INITIAL_WARRANTY_CLAIMS,
     loyaltyPoints: 2850,
@@ -89,6 +98,22 @@ function getDefaultState(): PersistedState {
   };
 }
 
+async function syncServerSessionCookie(userId: string | null) {
+  try {
+    if (userId) {
+      await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId }),
+      });
+    } else {
+      await fetch("/api/auth/session", { method: "DELETE" });
+    }
+  } catch {
+    // Graceful when offline
+  }
+}
+
 interface MotocraftContextValue extends PersistedState {
   currentUser: UserAccount | null;
   accounts: UserAccount[];
@@ -100,6 +125,7 @@ interface MotocraftContextValue extends PersistedState {
   toggleTheme: () => void;
   signInAs: (userId: string) => void;
   signOut: () => void;
+  updateCurrentProfile: (input: { fullName: string; phone: string; address: string }) => void;
   addMotorcycle: (bike: Omit<Motorcycle, "id" | "ownerId" | "status">) => void;
   updateOdometer: (motorcycleId: string, newKm: number) => void;
   reserveProduct: (productId: string, qty: number, bookingNumber?: string) => PartReservation | null;
@@ -126,6 +152,7 @@ interface MotocraftContextValue extends PersistedState {
   ) => void;
   toggleSopStep: (workOrderId: string, stepIndex: number) => void;
   toggleWorkTimer: (workOrderId: string) => void;
+  updateMechanicDocumentation: (workOrderId: string, findings: string, photoLabel?: string) => void;
   submitWorkOrderToQa: (workOrderId: string) => void;
   reviewQa: (workOrderId: string, approved: boolean, reworkReason?: string) => void;
   processPaymentAndHandover: (workOrderId: string, method: PaymentMethod) => void;
@@ -136,6 +163,34 @@ interface MotocraftContextValue extends PersistedState {
   requestStaffHandover: () => void;
   sendStaffReply: (text: string) => void;
   adjustStock: (productId: string, deltaPhysical: number, reason: string) => void;
+  addCatalogProduct: (input: {
+    sku: string;
+    name: string;
+    brand: string;
+    category: string;
+    subcategory: string;
+    type: ProductItem["type"];
+    featuredForMake: ProductItem["featuredForMake"];
+    model: string;
+    price: number;
+    physicalStock: number;
+    description: string;
+  }) => void;
+  addManagedUser: (input: {
+    fullName: string;
+    email: string;
+    phone: string;
+    role: UserAccount["role"];
+    department: string;
+    jobTitle: string;
+  }) => void;
+  addManagedArticle: (input: {
+    title: string;
+    category: string;
+    excerpt: string;
+    body: string;
+    safetyNote: string;
+  }) => void;
 }
 
 const MotocraftContext = createContext<MotocraftContextValue | null>(null);
@@ -159,13 +214,31 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((x) => x.id !== id));
   }, []);
 
-  // Load persisted state + subscribe to real-time cross-tab BroadcastChannel & online/offline
   useEffect(() => {
+    let initialUid: string | null = "usr-cust-1";
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<PersistedState>;
-        setState((prev) => ({ ...prev, ...parsed }));
+        // Always ensure full catalog (336 items) is retained if storage was truncated
+        const mergedProducts =
+          parsed.products && parsed.products.length >= INITIAL_PRODUCTS.length
+            ? parsed.products
+            : INITIAL_PRODUCTS;
+        initialUid = parsed.currentUserId !== undefined ? parsed.currentUserId : "usr-cust-1";
+        setState((prev) => ({
+          ...prev,
+          ...parsed,
+          products: mergedProducts,
+          managedUsers:
+            parsed.managedUsers && parsed.managedUsers.length >= USER_ACCOUNTS.length
+              ? parsed.managedUsers
+              : USER_ACCOUNTS,
+          managedArticles:
+            parsed.managedArticles && parsed.managedArticles.length >= EDITORIAL_ARTICLES.length
+              ? parsed.managedArticles
+              : EDITORIAL_ARTICLES,
+        }));
       }
       const savedTheme = localStorage.getItem("motocraft_theme") as ThemeMode | null;
       if (savedTheme === "light" || savedTheme === "dark") {
@@ -176,6 +249,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
       // ignore storage errors
     }
     hydratedRef.current = true;
+    void syncServerSessionCookie(initialUid);
 
     const handleOnline = () => setIsOffline(false);
     const handleOffline = () => setIsOffline(true);
@@ -215,7 +289,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const currentUser = USER_ACCOUNTS.find((u) => u.id === state.currentUserId) ?? null;
+  const currentUser = state.managedUsers.find((u) => u.id === state.currentUserId) ?? null;
 
   const setTheme = useCallback(
     (mode: ThemeMode) => {
@@ -236,8 +310,9 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
 
   const signInAs = useCallback(
     (userId: string) => {
-      const acc = USER_ACCOUNTS.find((u) => u.id === userId);
+      const acc = state.managedUsers.find((u) => u.id === userId);
       if (!acc) return;
+      void syncServerSessionCookie(acc.id);
       commitState((prev) => ({
         ...prev,
         currentUserId: acc.id,
@@ -256,17 +331,39 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
       }));
       pushToast("success", `Masuk sebagai ${acc.fullName}`, acc.jobTitle || "Akun Pelanggan MOTOCRAFT");
     },
-    [commitState, pushToast]
+    [state.managedUsers, commitState, pushToast]
   );
 
   const signOut = useCallback(() => {
-    // PRD 8.2: Logout clears user-specific cached content in Service Worker & localStorage
     if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
       navigator.serviceWorker.controller.postMessage({ type: "CLEAR_USER_CACHE" });
     }
+    void syncServerSessionCookie(null);
     commitState((prev) => ({ ...prev, currentUserId: null }));
-    pushToast("success", "Berhasil keluar", "Cache data pengguna pada perangkat telah dibersihkan.");
+    pushToast("success", "Berhasil keluar", "Sesi dan cache data pengguna pada perangkat telah dibersihkan.");
   }, [commitState, pushToast]);
+
+  const updateCurrentProfile = useCallback(
+    (input: { fullName: string; phone: string; address: string }) => {
+      if (!state.currentUserId) return;
+      commitState((prev) => ({
+        ...prev,
+        managedUsers: prev.managedUsers.map((u) =>
+          u.id === prev.currentUserId
+            ? {
+                ...u,
+                fullName: input.fullName.trim() || u.fullName,
+                displayName: input.fullName.trim() || u.displayName,
+                phone: input.phone.trim() || u.phone,
+                address: input.address.trim() || u.address,
+              }
+            : u
+        ),
+      }));
+      pushToast("success", "Profil berhasil diperbarui", "Perubahan tersimpan pada akun Anda.");
+    },
+    [state.currentUserId, commitState, pushToast]
+  );
 
   const addMotorcycle = useCallback(
     (bike: Omit<Motorcycle, "id" | "ownerId" | "status">) => {
@@ -370,7 +467,6 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
       const bike = state.motorcycles.find((m) => m.id === input.motorcycleId);
       if (!bike) return null;
 
-      // Duplicate booking detection (PRD 5.4)
       const duplicate = state.bookings.find(
         (b) =>
           b.motorcycleId === bike.id &&
@@ -612,7 +708,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         pushToast("error", "Akses ditolak (RBAC)", "Hanya Kepala Mekanik atau Owner yang dapat menugaskan mekanik.");
         return;
       }
-      const mech = USER_ACCOUNTS.find((u) => u.id === mechanicId && u.role === "mechanic");
+      const mech = state.managedUsers.find((u) => u.id === mechanicId && u.role === "mechanic");
       const wo = state.workOrders.find((w) => w.id === workOrderId);
       if (!mech || !wo) return;
 
@@ -636,14 +732,14 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
             actorName: currentUser.fullName,
             actorRole: currentUser.role,
             targetCode: wo.workOrderNumber,
-            detail: `Menugaskan ${mech.fullName} berdasarkan sertifikasi & beban jam kerja.`,
+            detail: `Menugaskan ${mech.fullName} berdasarkan kompetensi & beban jam kerja.`,
           },
           ...prev.auditLogs,
         ],
       }));
       pushToast("success", `${mech.fullName} ditugaskan ke ${wo.workOrderNumber}`, "Work Order tampil di Workbench Mekanik.");
     },
-    [currentUser, state.workOrders, commitState, pushToast]
+    [currentUser, state.managedUsers, state.workOrders, commitState, pushToast]
   );
 
   const toggleEstimateItem = useCallback(
@@ -722,8 +818,8 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
                   revision: w.estimate.revision,
                   note:
                     decision === "clarify"
-                      ? `Pelanggan meminta klarifikasi estimasi`
-                      : `Pelanggan menolak pekerjaan tambahan`,
+                      ? "Pelanggan meminta klarifikasi estimasi"
+                      : "Pelanggan menolak pekerjaan tambahan",
                   at: nowWibLabel(),
                 },
               ],
@@ -757,6 +853,10 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
 
   const toggleSopStep = useCallback(
     (workOrderId: string, stepIndex: number) => {
+      if (!currentUser || !hasPermission(currentUser.role, "wo.execute_assigned")) {
+        pushToast("error", "Akses ditolak (RBAC)", "Hanya Mekanik atau Kepala Mekanik yang dapat mengisi checklist SOP.");
+        return;
+      }
       commitState((prev) => ({
         ...prev,
         workOrders: prev.workOrders.map((w) => {
@@ -776,11 +876,12 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         }),
       }));
     },
-    [commitState]
+    [currentUser, commitState, pushToast]
   );
 
   const toggleWorkTimer = useCallback(
     (workOrderId: string) => {
+      if (!currentUser || !hasPermission(currentUser.role, "wo.execute_assigned")) return;
       commitState((prev) => ({
         ...prev,
         workOrders: prev.workOrders.map((w) =>
@@ -790,11 +891,65 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         ),
       }));
     },
-    [commitState]
+    [currentUser, commitState]
+  );
+
+  const updateMechanicDocumentation = useCallback(
+    (workOrderId: string, findings: string, photoLabel?: string) => {
+      if (!currentUser || !hasPermission(currentUser.role, "wo.execute_assigned")) {
+        pushToast("error", "Akses ditolak (RBAC)", "Hanya Mekanik yang ditugaskan yang dapat menyimpan catatan pemeriksaan.");
+        return;
+      }
+      const wo = state.workOrders.find((w) => w.id === workOrderId);
+      if (!wo) return;
+      if (currentUser.role === "mechanic" && wo.assignedMechanicId !== currentUser.id) {
+        pushToast("error", "Kepemilikan Data (RBAC)", "Anda hanya dapat memperbarui Work Order yang ditugaskan kepada Anda.");
+        return;
+      }
+      commitState((prev) => ({
+        ...prev,
+        workOrders: prev.workOrders.map((w) => {
+          if (w.id !== workOrderId) return w;
+          const extraPhoto = photoLabel?.trim()
+            ? [
+                ...w.inspectionPhotos,
+                {
+                  label: photoLabel.trim(),
+                  url: "/images/motocraft/workshop_service.jpg",
+                  timestamp: nowWibLabel(),
+                },
+              ]
+            : w.inspectionPhotos;
+          return {
+            ...w,
+            inspectionFindings: findings.trim() || w.inspectionFindings,
+            inspectionPhotos: extraPhoto,
+          };
+        }),
+        auditLogs: [
+          {
+            id: `aud-${Date.now()}`,
+            timestamp: nowWibLabel(),
+            action: "MECHANIC_DOC_UPDATED",
+            actorName: currentUser.fullName,
+            actorRole: currentUser.role,
+            targetCode: wo.workOrderNumber,
+            detail: photoLabel ? `Dokumentasi teknis & foto '${photoLabel}' disimpan.` : "Hasil pemeriksaan & tindakan perbaikan diperbarui.",
+          },
+          ...prev.auditLogs,
+        ],
+      }));
+      pushToast("success", "Dokumentasi Pengerjaan Disimpan", `${wo.workOrderNumber} diperbarui.`);
+    },
+    [currentUser, state.workOrders, commitState, pushToast]
   );
 
   const submitWorkOrderToQa = useCallback(
     (workOrderId: string) => {
+      if (!currentUser || !hasPermission(currentUser.role, "wo.execute_assigned")) {
+        pushToast("error", "Akses ditolak (RBAC)", "Hanya Mekanik pelaksana yang dapat mengirim Work Order ke QA.");
+        return;
+      }
       const wo = state.workOrders.find((w) => w.id === workOrderId);
       if (!wo) return;
       if (wo.estimate.status === "Awaiting Approval") {
@@ -827,8 +982,8 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
             id: `aud-${Date.now()}`,
             timestamp: nowWibLabel(),
             action: "WO_SUBMITTED_TO_QA",
-            actorName: currentUser?.fullName ?? "Mekanik",
-            actorRole: currentUser?.role ?? "mechanic",
+            actorName: currentUser.fullName,
+            actorRole: currentUser.role,
             targetCode: wo.workOrderNumber,
             detail: "Lapis 1 otomatis lulus; masuk antrean inspeksi fisik Kepala Mekanik.",
           },
@@ -849,7 +1004,6 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
       const wo = state.workOrders.find((w) => w.id === workOrderId);
       if (!wo) return;
 
-      // Separation of duties check (PRD 2.3)
       if (wo.assignedMechanicId === currentUser.id && currentUser.role !== "owner") {
         pushToast("error", "Pemisahan Tugas (RBAC)", "Mekanik tidak diperbolehkan menyetujui QA akhir pekerjaannya sendiri.");
         return;
@@ -857,6 +1011,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
 
       const totals = calcEstimateTotals(wo.estimate.items, wo.estimate.discountPercentLabor);
       const invNumber = `INV-MC-${wo.workOrderNumber.replace("WO-", "")}`;
+      const mechRewardPts = 120;
 
       commitState((prev) => ({
         ...prev,
@@ -881,7 +1036,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
                 bikeLabel: w.bikeLabel,
                 plateNumber: w.plateNumber,
                 odometerKm: w.odometerKm,
-                mechanicName: w.assignedMechanicName ?? "Rizky Pratama",
+                mechanicName: w.assignedMechanicName ?? "Rizky Al-Habsyi",
                 qaReviewerName: currentUser.fullName,
                 issuedDate: "28 Des 2026",
                 subtotal: totals.subtotal,
@@ -907,6 +1062,30 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
             },
           };
         }),
+        mechanicPointsLedger:
+          approved && wo.assignedMechanicId
+            ? [
+                {
+                  id: `mp-${Date.now()}`,
+                  mechanicId: wo.assignedMechanicId,
+                  date: "28 Des 2026",
+                  workOrderNumber: wo.workOrderNumber,
+                  bikeLabel: wo.bikeLabel,
+                  qaFirstPass: wo.qa.status !== "Rejected (Rework)",
+                  pointsEarned: mechRewardPts,
+                  note: `Lulus QA 2-Lapis oleh ${currentUser.fullName}.`,
+                },
+                ...prev.mechanicPointsLedger,
+              ]
+            : prev.mechanicPointsLedger,
+        managedUsers:
+          approved && wo.assignedMechanicId
+            ? prev.managedUsers.map((u) =>
+                u.id === wo.assignedMechanicId
+                  ? { ...u, mechanicPoints: (u.mechanicPoints ?? 0) + mechRewardPts }
+                  : u
+              )
+            : prev.managedUsers,
         auditLogs: [
           {
             id: `aud-${Date.now()}`,
@@ -916,7 +1095,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
             actorRole: currentUser.role,
             targetCode: wo.workOrderNumber,
             detail: approved
-              ? `QA 2-Lapis lulus; tagihan ${invNumber} dikirim ke Kasir/POS.`
+              ? `QA 2-Lapis lulus; tagihan ${invNumber} dikirim ke Kasir/POS; +${mechRewardPts} poin mekanik.`
               : `QA ditolak: ${reworkReason || "Perlu perbaikan ulang mekanik"}.`,
           },
           ...prev.auditLogs,
@@ -1108,9 +1287,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
       };
       commitState((prev) => ({ ...prev, chatMessages: [...prev.chatMessages, userMsg] }));
 
-      if (state.chatHandedOverToStaff) {
-        return;
-      }
+      if (state.chatHandedOverToStaff) return;
 
       try {
         const res = await fetch("/api/chat/ai", {
@@ -1157,21 +1334,21 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
           id: `sys-${Date.now()}`,
           senderType: "system",
           senderName: "MOTOCRAFT System",
-          text: "Percakapan dialihkan ke Staf Teknis — Arief Nugroho (Service Advisor) bergabung dengan ringkasan konteks kendaraan.",
+          text: "Percakapan dialihkan ke Staf Teknis — Arief Gunawan (Service Advisor) bergabung dengan ringkasan konteks kendaraan.",
           timestamp: nowTimeWib(),
           read: true,
         },
         {
           id: `stf-${Date.now() + 1}`,
           senderType: "staff",
-          senderName: "Arief Nugroho (Service Advisor)",
-          text: "Selamat datang Pak Bagas, saya Arief dari tim teknis MOTOCRAFT. Saya sudah membaca konteks percakapan sebelumnya—ada foto/detail tambahan yang bisa saya bantu cek sekarang?",
+          senderName: "Arief Gunawan (Service Advisor)",
+          text: "Selamat datang Pak Bagas, saya Arief dari tim teknis Jati Motor Atelier. Saya sudah membaca konteks percakapan sebelumnya—ada detail tambahan yang bisa saya bantu cek sekarang?",
           timestamp: nowTimeWib(),
           read: true,
         },
       ],
     }));
-    pushToast("success", "Terhubung ke Staf Teknis", "Arief Nugroho telah mengambil alih percakapan.");
+    pushToast("success", "Terhubung ke Staf Teknis", "Arief Gunawan telah mengambil alih percakapan.");
   }, [commitState, pushToast]);
 
   const sendStaffReply = useCallback(
@@ -1200,7 +1377,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
   const adjustStock = useCallback(
     (productId: string, deltaPhysical: number, reason: string) => {
       if (!currentUser || !hasPermission(currentUser.role, "inventory.manage")) {
-        pushToast("error", "Akses ditolak (RBAC)", "Hanya Admin Gudang atau Owner yang dapat menyesuaikan stok.");
+        pushToast("error", "Akses ditolak (RBAC)", "Hanya Admin Operasional atau Owner yang dapat menyesuaikan stok.");
         return;
       }
       const p = state.products.find((x) => x.id === productId);
@@ -1245,12 +1422,181 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
     [currentUser, state.products, commitState, pushToast]
   );
 
+  const addCatalogProduct = useCallback(
+    (input: {
+      sku: string;
+      name: string;
+      brand: string;
+      category: string;
+      subcategory: string;
+      type: ProductItem["type"];
+      featuredForMake: ProductItem["featuredForMake"];
+      model: string;
+      price: number;
+      physicalStock: number;
+      description: string;
+    }) => {
+      if (!currentUser || !hasPermission(currentUser.role, "admin.catalog")) {
+        pushToast("error", "Akses ditolak (RBAC)", "Hanya Admin atau Owner yang berwenang menambah katalog produk.");
+        return;
+      }
+      const created: ProductItem = {
+        id: `prd-custom-${Date.now()}`,
+        sku: input.sku.toUpperCase(),
+        name: input.name,
+        brand: input.brand,
+        featuredForMake: input.featuredForMake,
+        category: input.category,
+        subcategory: input.subcategory || "Umum",
+        type: input.type,
+        price: input.price,
+        imageUrl: "/images/motocraft/part_brembo.jpg",
+        description: input.description,
+        specs: [`Produsen: ${input.brand}`, `Kompatibilitas utama: ${input.featuredForMake} ${input.model}`],
+        warrantyLabel: "Garansi Resmi Bengkel & Distributor",
+        warehouseBin: "RAK-ADM-01",
+        physicalStock: input.physicalStock,
+        reservedStock: 0,
+        allocatedStock: 0,
+        reorderLevel: 2,
+        safetyCritical: input.category === "Brake System" || input.category === "Wheel & Tire",
+        fitments: [
+          {
+            make: input.featuredForMake,
+            model: input.model,
+            yearFrom: 2021,
+            yearTo: 2025,
+            state: "Exact Fit",
+            reviewer: currentUser.fullName,
+            verifiedAt: "2026-12-28",
+          },
+        ],
+      };
+      commitState((prev) => ({
+        ...prev,
+        products: [created, ...prev.products],
+        auditLogs: [
+          {
+            id: `aud-${Date.now()}`,
+            timestamp: nowWibLabel(),
+            action: "CATALOG_PRODUCT_ADDED",
+            actorName: currentUser.fullName,
+            actorRole: currentUser.role,
+            targetCode: created.sku,
+            detail: `Menambahkan produk ${created.name} (${created.type}).`,
+          },
+          ...prev.auditLogs,
+        ],
+      }));
+      pushToast("success", "Produk ditambahkan ke katalog", `${created.sku} — ${created.name}`);
+    },
+    [currentUser, commitState, pushToast]
+  );
+
+  const addManagedUser = useCallback(
+    (input: {
+      fullName: string;
+      email: string;
+      phone: string;
+      role: UserAccount["role"];
+      department: string;
+      jobTitle: string;
+    }) => {
+      if (!currentUser || !hasPermission(currentUser.role, "admin.users")) {
+        pushToast("error", "Akses ditolak (RBAC)", "Hanya Admin atau Owner yang dapat menambahkan pengguna.");
+        return;
+      }
+      const newUser: UserAccount = {
+        id: `usr-${Date.now()}`,
+        fullName: input.fullName,
+        displayName: input.fullName,
+        email: input.email,
+        phone: input.phone,
+        address: "Jati Motor Atelier • Jakarta Selatan",
+        role: input.role,
+        department: input.department,
+        jobTitle: input.jobTitle,
+      };
+      commitState((prev) => ({
+        ...prev,
+        managedUsers: [...prev.managedUsers, newUser],
+        auditLogs: [
+          {
+            id: `aud-${Date.now()}`,
+            timestamp: nowWibLabel(),
+            action: "USER_CREATED",
+            actorName: currentUser.fullName,
+            actorRole: currentUser.role,
+            targetCode: newUser.email,
+            detail: `Menambahkan pengguna ${newUser.fullName} (role: ${newUser.role}).`,
+          },
+          ...prev.auditLogs,
+        ],
+      }));
+      pushToast("success", "Pengguna baru ditambahkan", `${newUser.fullName} (${newUser.role})`);
+    },
+    [currentUser, commitState, pushToast]
+  );
+
+  const addManagedArticle = useCallback(
+    (input: {
+      title: string;
+      category: string;
+      excerpt: string;
+      body: string;
+      safetyNote: string;
+    }) => {
+      if (!currentUser || !hasPermission(currentUser.role, "admin.articles")) {
+        pushToast("error", "Akses ditolak (RBAC)", "Hanya Admin atau Owner yang dapat mengelola artikel.");
+        return;
+      }
+      const slug = input.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "");
+      const art: DeepEditorialArticle = {
+        id: `art-${Date.now()}`,
+        slug: slug || `artikel-${Date.now()}`,
+        title: input.title,
+        category: input.category,
+        readingTime: "6 mnt baca",
+        publishedAt: "28 Des 2026",
+        editorName: currentUser.fullName,
+        coverImage: "/images/motocraft/workshop_garage.jpg",
+        excerpt: input.excerpt,
+        intro: [input.excerpt],
+        sections: [{ heading: "Pembahasan Teknis Utama", body: input.body }],
+        checklist: ["Lakukan inspeksi berkala sesuai buku panduan pabrikan model kendaraan Anda."],
+        safetyNote: input.safetyNote || "Konsultasikan gejala kritis secara langsung dengan teknisi bengkel.",
+        conclusion: "Perawatan terjadwal menjaga keamanan dan usia pakai komponen motor Anda.",
+      };
+      commitState((prev) => ({
+        ...prev,
+        managedArticles: [art, ...prev.managedArticles],
+        auditLogs: [
+          {
+            id: `aud-${Date.now()}`,
+            timestamp: nowWibLabel(),
+            action: "ARTICLE_PUBLISHED",
+            actorName: currentUser.fullName,
+            actorRole: currentUser.role,
+            targetCode: art.slug,
+            detail: `Menerbitkan artikel '${art.title}'.`,
+          },
+          ...prev.auditLogs,
+        ],
+      }));
+      pushToast("success", "Artikel baru diterbitkan", art.title);
+    },
+    [currentUser, commitState, pushToast]
+  );
+
   return (
     <MotocraftContext.Provider
       value={{
         ...state,
         currentUser,
-        accounts: USER_ACCOUNTS,
+        accounts: state.managedUsers,
         toasts,
         isOffline,
         pushToast,
@@ -1259,6 +1605,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         toggleTheme,
         signInAs,
         signOut,
+        updateCurrentProfile,
         addMotorcycle,
         updateOdometer,
         reserveProduct,
@@ -1270,6 +1617,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         respondEstimate,
         toggleSopStep,
         toggleWorkTimer,
+        updateMechanicDocumentation,
         submitWorkOrderToQa,
         reviewQa,
         processPaymentAndHandover,
@@ -1280,6 +1628,9 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         requestStaffHandover,
         sendStaffReply,
         adjustStock,
+        addCatalogProduct,
+        addManagedUser,
+        addManagedArticle,
       }}
     >
       {children}

@@ -3,16 +3,24 @@ import type { RoleCode } from "./types";
 export type Permission =
   | "customer.portal"
   | "mgmt.portal"
+  | "admin.users"
+  | "admin.catalog"
+  | "admin.articles"
+  | "admin.services"
   | "booking.verify"
   | "intake.custody"
   | "wo.assign_mechanic"
   | "wo.execute_assigned"
   | "wo.view_all"
+  | "mechanic.points"
   | "qa.approve_final"
   | "qa.edit"
+  | "qa.standards"
   | "inventory.manage"
   | "cashier.pos"
   | "cashier.refund"
+  | "cashier.reports"
+  | "owner.dashboard"
   | "owner.analytics"
   | "owner.rbac"
   | "owner.business_rules"
@@ -23,13 +31,17 @@ const ROLE_PERMISSIONS: Record<RoleCode, Permission[]> = {
   customer: ["customer.portal"],
   admin: [
     "mgmt.portal",
+    "admin.users",
+    "admin.catalog",
+    "admin.articles",
+    "admin.services",
     "booking.verify",
     "intake.custody",
     "wo.view_all",
     "inventory.manage",
     "audit.view",
   ],
-  mechanic: ["mgmt.portal", "wo.execute_assigned"],
+  mechanic: ["mgmt.portal", "wo.execute_assigned", "mechanic.points"],
   head_mechanic: [
     "mgmt.portal",
     "wo.view_all",
@@ -37,18 +49,32 @@ const ROLE_PERMISSIONS: Record<RoleCode, Permission[]> = {
     "wo.execute_assigned",
     "qa.approve_final",
     "qa.edit",
+    "qa.standards",
   ],
-  cashier: ["mgmt.portal", "wo.view_all", "cashier.pos", "cashier.refund"],
+  cashier: [
+    "mgmt.portal",
+    "wo.view_all",
+    "cashier.pos",
+    "cashier.refund",
+    "cashier.reports",
+  ],
   owner: [
     "mgmt.portal",
+    "admin.users",
+    "admin.catalog",
+    "admin.articles",
+    "admin.services",
     "booking.verify",
     "intake.custody",
     "wo.view_all",
     "wo.assign_mechanic",
     "qa.approve_final",
+    "qa.standards",
     "inventory.manage",
     "cashier.pos",
     "cashier.refund",
+    "cashier.reports",
+    "owner.dashboard",
     "owner.analytics",
     "owner.rbac",
     "owner.business_rules",
@@ -59,6 +85,18 @@ const ROLE_PERMISSIONS: Record<RoleCode, Permission[]> = {
 
 export function hasPermission(role: RoleCode, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
+}
+
+export function getRoleHomePath(role: RoleCode): string {
+  const routes: Record<RoleCode, string> = {
+    customer: "/portal",
+    admin: "/admin",
+    mechanic: "/mekanik",
+    head_mechanic: "/kepala-mekanik",
+    cashier: "/kasir",
+    owner: "/owner",
+  };
+  return routes[role];
 }
 
 export function getRoleLabel(role: RoleCode): string {
@@ -77,11 +115,12 @@ export const RBAC_MATRIX_ROWS: {
   label: string;
   permission: Permission;
 }[] = [
-  { label: "Verifikasi Booking & Check-In Fisik", permission: "intake.custody" },
-  { label: "Penugasan Mekanik (Berbasis Jam Kerja)", permission: "wo.assign_mechanic" },
-  { label: "Eksekusi Work Order & Digital SOP", permission: "wo.execute_assigned" },
-  { label: "Setujui / Tolak QA Akhir (2-Lapis)", permission: "qa.approve_final" },
-  { label: "Terima Pembayaran & Invoice LUNAS", permission: "cashier.pos" },
-  { label: "Kelola Stok Transaksional & PO", permission: "inventory.manage" },
-  { label: "Analitik Margin, RBAC & Aturan Bisnis", permission: "owner.rbac" },
+  { label: "Portal Garasi, Booking & Estimasi Milik Sendiri", permission: "customer.portal" },
+  { label: "Kelola Pengguna, Kendaraan, Katalog & Artikel (Admin)", permission: "admin.catalog" },
+  { label: "Verifikasi Booking & Check-In Fisik (Intake Custody)", permission: "intake.custody" },
+  { label: "Penugasan Mekanik & Monitor Beban Kerja Tim", permission: "wo.assign_mechanic" },
+  { label: "Eksekusi Work Order, Dokumentasi & Poin Mekanik", permission: "wo.execute_assigned" },
+  { label: "Inspeksi Quality Assurance (QA) & Persetujuan Teknis", permission: "qa.approve_final" },
+  { label: "Verifikasi Pembayaran, Invoice LUNAS & Laporan Kasir", permission: "cashier.pos" },
+  { label: "Analitik Bisnis, Margin, Kinerja Tim & Matriks RBAC", permission: "owner.analytics" },
 ];

@@ -16,6 +16,8 @@ export interface UserAccount {
   phone: string;
   address: string;
   role: RoleCode;
+  avatarUrl?: string;
+  originRegion?: string;
   jobTitle?: string;
   department?: string;
   certifications?: string[];
@@ -24,6 +26,34 @@ export interface UserAccount {
   estimatedHoursBooked?: number;
   maxShiftHours?: number;
   assignedBay?: string;
+  mechanicPoints?: number;
+}
+
+export interface StaffProfile {
+  id: string;
+  initials: string;
+  name: string;
+  role: string;
+  department: string;
+  originRegion: string;
+  photoUrl: string;
+  experience: string;
+  specialization: string;
+  bio: string;
+  competencies: string[];
+  trainingStandard: string;
+  isRepresentativePhoto: boolean;
+}
+
+export interface MechanicPointEntry {
+  id: string;
+  mechanicId: string;
+  date: string;
+  workOrderNumber: string;
+  bikeLabel: string;
+  qaFirstPass: boolean;
+  pointsEarned: number;
+  note: string;
 }
 
 export interface Motorcycle {
@@ -231,7 +261,8 @@ export interface ProductItem {
   brand: string;
   featuredForMake: "Ducati" | "BMW Motorrad" | "Kawasaki" | "Aprilia";
   category: string;
-  type: "Genuine OEM" | "Aftermarket";
+  subcategory: string;
+  type: "Genuine OEM" | "Aftermarket" | "Modifikasi";
   price: number;
   imageUrl: string;
   description: string;

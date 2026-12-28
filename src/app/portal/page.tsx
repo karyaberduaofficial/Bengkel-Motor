@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { QrCodeSvg } from "@/components/QrCodeSvg";
+import { RoleGuard } from "@/components/RoleGuard";
 import { useMotocraft } from "@/lib/store";
 import {
   APPENDIX_A_COMPLETION_MESSAGE,
@@ -59,6 +60,7 @@ function CustomerPortalInner() {
     theme,
     toggleTheme,
     signOut,
+    updateCurrentProfile,
     motorcycles,
     reminders,
     bookings,
@@ -82,6 +84,25 @@ function CustomerPortalInner() {
     requestStaffHandover,
   } = useMotocraft();
 
+  // Strict Data Ownership Scoping for Customer Portal (Requirement 10A)
+  const myMotorcycles = currentUser
+    ? motorcycles.filter((m) => m.ownerId === currentUser.id)
+    : [];
+  const myBookings = currentUser
+    ? bookings.filter((b) => b.customerId === currentUser.id)
+    : [];
+  const myWorkOrders = currentUser
+    ? workOrders.filter((w) => w.customerId === currentUser.id)
+    : [];
+  const myWarrantyClaims = currentUser
+    ? warrantyClaims.filter((c) => c.customerName === currentUser.fullName)
+    : [];
+
+  // Profile editable form state
+  const [profName, setProfName] = useState(currentUser?.fullName || "Bagas Pratama");
+  const [profPhone, setProfPhone] = useState(currentUser?.phone || "+62 812-8810-9810");
+  const [profAddress, setProfAddress] = useState(currentUser?.address || "Jakarta Selatan");
+
   // Add motorcycle mini-form state
   const [showAddBike, setShowAddBike] = useState(false);
   const [newBikeMake, setNewBikeMake] = useState<"Ducati" | "BMW Motorrad" | "Kawasaki" | "Aprilia">("Aprilia");
@@ -92,7 +113,7 @@ function CustomerPortalInner() {
   const [newBikeKm, setNewBikeKm] = useState(2500);
 
   // Booking form state (NO mechanic selection per PRD Core Business Rule #1!)
-  const [bkMotoId, setBkMotoId] = useState(motorcycles[0]?.id || "moto-1");
+  const [bkMotoId, setBkMotoId] = useState(myMotorcycles[0]?.id || "moto-1");
   const [bkServices, setBkServices] = useState<string[]>([
     "Servis Berkala 10.000 KM",
     "Inspeksi Sistem Rem Depan",
@@ -103,12 +124,12 @@ function CustomerPortalInner() {
   );
   const [bkDate, setBkDate] = useState("2026-12-30");
   const [bkSlot, setBkSlot] = useState("09:00 WIB");
-  const [bkProducts, setBkProducts] = useState<string[]>(["prd-5"]);
-  const [latestBookingId, setLatestBookingId] = useState<string>(bookings[0]?.id || "");
+  const [bkProducts, setBkProducts] = useState<string[]>([products[0]?.id || "prd-1"]);
+  const [latestBookingId, setLatestBookingId] = useState<string>(myBookings[0]?.id || "");
 
   // Warranty form state
   const [wrtInvoice, setWrtInvoice] = useState(
-    workOrders.find((w) => w.invoice?.paymentStatus === "Paid")?.invoice?.invoiceNumber ||
+    myWorkOrders.find((w) => w.invoice?.paymentStatus === "Paid")?.invoice?.invoiceNumber ||
       "INV-MC-2026-0315"
   );
   const [wrtSymptom, setWrtSymptom] = useState("");
@@ -117,10 +138,10 @@ function CustomerPortalInner() {
   const [chatInput, setChatInput] = useState("");
   const [sendingChat, setSendingChat] = useState(false);
 
-  const activeWorkOrder = workOrders[0];
+  const activeWorkOrder = myWorkOrders[0];
   const latestBooking =
-    bookings.find((b) => b.id === latestBookingId) ?? bookings[0];
-  const paidWorkOrders = workOrders.filter((w) => w.invoice?.paymentStatus === "Paid");
+    myBookings.find((b) => b.id === latestBookingId) ?? myBookings[0];
+  const paidWorkOrders = myWorkOrders.filter((w) => w.invoice?.paymentStatus === "Paid");
   const estTotals = activeWorkOrder
     ? calcEstimateTotals(
         activeWorkOrder.estimate.items,
@@ -203,12 +224,15 @@ function CustomerPortalInner() {
             })}
           </nav>
 
-          <div className="pt-3 border-t border-slate/60 space-y-1 text-xs">
+          <div className="pt-3 border-t border-[color:var(--mc-line)] space-y-1 text-xs">
             <Link href="/katalog" className="block px-3 py-2 rounded-md text-muted hover:text-ivory">
-              → Katalog Sparepart
+              → Katalog Sparepart &amp; Fitment
             </Link>
-            <Link href="/manajemen" className="block px-3 py-2 rounded-md text-bronze hover:underline font-semibold">
-              → Portal Manajemen Bengkel
+            <Link href="/kendaraan" className="block px-3 py-2 rounded-md text-muted hover:text-ivory">
+              → 48 Model Kendaraan
+            </Link>
+            <Link href="/masuk" className="block px-3 py-2 rounded-md text-bronze hover:underline font-semibold">
+              → Ganti Akun / Masuk
             </Link>
           </div>
         </div>
@@ -230,7 +254,7 @@ function CustomerPortalInner() {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 h-16 px-4 sm:px-8 border-b border-slate/60 bg-surface/95 backdrop-blur flex items-center justify-between gap-4">
+        <header className="mc-header px-4 sm:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <Link href="/" className="lg:hidden">
               <BrandLogo size={24} />
@@ -311,7 +335,7 @@ function CustomerPortalInner() {
                   <div>
                     <div className="mc-eyebrow">Garasi Saya (My Garage)</div>
                     <h2 className="font-display text-lg font-bold">
-                      {motorcycles.length} Motor Terdaftar
+                      {myMotorcycles.length} Motor Terdaftar Milik Anda
                     </h2>
                   </div>
                   <button
@@ -409,7 +433,7 @@ function CustomerPortalInner() {
                 ) : null}
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {motorcycles.map((bike) => (
+                  {myMotorcycles.map((bike) => (
                     <article key={bike.id} className="mc-panel overflow-hidden flex flex-col">
                       <div className="h-40 relative">
                         <img
@@ -580,7 +604,7 @@ function CustomerPortalInner() {
                       }}
                       className="mc-input"
                     >
-                      {motorcycles.map((m) => (
+                      {myMotorcycles.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.make} {m.model} {m.variant} ({m.plateNumber})
                         </option>
@@ -1170,8 +1194,8 @@ function CustomerPortalInner() {
                 </section>
 
                 <section className="mc-panel p-5 space-y-3">
-                  <div className="mc-eyebrow">Status Klaim Garansi ({warrantyClaims.length})</div>
-                  {warrantyClaims.map((c) => (
+                  <div className="mc-eyebrow">Status Klaim Garansi ({myWarrantyClaims.length})</div>
+                  {myWarrantyClaims.map((c) => (
                     <div key={c.id} className="mc-panel-subtle p-3.5 space-y-2 text-xs">
                       <div className="flex items-center justify-between">
                         <span className="font-mono font-bold">{c.claimNumber}</span>
@@ -1475,47 +1499,83 @@ function CustomerPortalInner() {
             </section>
           ) : null}
 
-          {/* TAB 7: PROFILE, THEME & PRIVACY/SECURITY (PRD 5.2 & 8.2) */}
+          {/* TAB 7: PROFILE, THEME & SECURITY */}
           {activeTab === "profil" ? (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <section className="mc-panel p-6 space-y-4">
-                <div className="mc-eyebrow">Profil Pelanggan</div>
-                <h2 className="font-display text-lg font-bold">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  updateCurrentProfile({
+                    fullName: profName,
+                    phone: profPhone,
+                    address: profAddress,
+                  });
+                }}
+                className="mc-panel p-6 space-y-4 text-xs"
+              >
+                <div className="mc-eyebrow">Kelola Profil Pribadi</div>
+                <h2 className="font-display text-lg font-bold text-ivory">
                   {currentUser?.fullName || "Bagas Pratama"}
                 </h2>
-                <div className="space-y-2.5 text-xs">
-                  <div className="flex justify-between py-2 border-b border-slate/40">
-                    <span className="text-muted">Email Terverifikasi</span>
-                    <strong className="font-mono">{currentUser?.email || "bagas.pratama@rider.id"}</strong>
-                  </div>
-                  <div className="flex justify-between py-2 border-b border-slate/40">
-                    <span className="text-muted">Telepon</span>
-                    <strong className="font-mono">{currentUser?.phone || "+62 812-8810-9810"}</strong>
-                  </div>
-                  <div className="flex justify-between py-2 border-b border-slate/40">
-                    <span className="text-muted">Alamat</span>
-                    <strong>{currentUser?.address || "Jakarta Selatan"}</strong>
-                  </div>
-                  <div className="flex justify-between py-2">
-                    <span className="text-muted">Preferensi Tema</span>
-                    <button type="button" onClick={toggleTheme} className="mc-btn-secondary py-1 px-3 text-xs">
-                      {theme === "dark" ? "Dark Mode (Default)" : "Light Mode"} — Ubah
-                    </button>
-                  </div>
+                <div>
+                  <label className="block font-semibold text-ivory mb-1">Email Akun</label>
+                  <input
+                    disabled
+                    value={currentUser?.email || "bagas.pratama@rider.id"}
+                    className="mc-input font-mono text-xs"
+                  />
                 </div>
-              </section>
+                <div>
+                  <label className="block font-semibold text-ivory mb-1">Nama Lengkap</label>
+                  <input
+                    required
+                    value={profName}
+                    onChange={(e) => setProfName(e.target.value)}
+                    className="mc-input text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-ivory mb-1">Nomor Telepon</label>
+                  <input
+                    required
+                    value={profPhone}
+                    onChange={(e) => setProfPhone(e.target.value)}
+                    className="mc-input font-mono text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-ivory mb-1">Alamat</label>
+                  <input
+                    required
+                    value={profAddress}
+                    onChange={(e) => setProfAddress(e.target.value)}
+                    className="mc-input text-xs"
+                  />
+                </div>
+                <button type="submit" className="mc-btn-primary h-10 px-5 text-xs">
+                  Simpan Perubahan Profil
+                </button>
+              </form>
 
               <section className="mc-panel p-6 space-y-4">
-                <div className="mc-eyebrow">Privasi (UU PDP) &amp; Keamanan Cache PWA</div>
+                <div className="mc-eyebrow">Preferensi Tema &amp; Keamanan Sesi PWA</div>
+                <div className="flex items-center justify-between py-2.5 border-b border-[color:var(--mc-line)] text-xs">
+                  <span className="text-muted">Mode Tampilan Aktif</span>
+                  <button type="button" onClick={toggleTheme} className="mc-btn-secondary h-9 px-3 text-xs">
+                    {theme === "dark" ? "Dark Mode" : "Light Mode"} — Ubah
+                  </button>
+                </div>
                 <p className="text-xs text-muted leading-relaxed">
-                  Riwayat servis dan invoice yang pernah Anda buka disimpan secara terbatas untuk akses offline read-only. Saat Anda keluar (Logout), seluruh cache data pengguna pada perangkat ini dibersihkan otomatis dari Service Worker.
+                  Data garasi, booking, estimasi, dan invoice pada portal ini dibatasi secara ketat
+                  hanya untuk akun Anda. Saat keluar, cache data pribadi pada perangkat akan
+                  dibersihkan otomatis.
                 </p>
                 <div className="flex flex-wrap gap-2.5">
-                  <Link href="/masuk" className="mc-btn-secondary text-xs">
-                    Ganti Akun / Role Portal
+                  <Link href="/masuk" className="mc-btn-secondary h-10 text-xs">
+                    Ganti Akun / Role
                   </Link>
-                  <button type="button" onClick={signOut} className="mc-btn-danger text-xs">
-                    <LogOut className="w-3.5 h-3.5" /> Keluar &amp; Hapus Cache Perangkat
+                  <button type="button" onClick={signOut} className="mc-btn-danger h-10 text-xs">
+                    <LogOut className="w-3.5 h-3.5" /> Keluar &amp; Bersihkan Cache
                   </button>
                 </div>
               </section>
@@ -1555,8 +1615,10 @@ function CustomerPortalInner() {
 
 export default function CustomerPortalPage() {
   return (
-    <Suspense fallback={<div className="p-10 text-xs text-muted">Memuat Portal Pelanggan...</div>}>
-      <CustomerPortalInner />
-    </Suspense>
+    <RoleGuard allowedRoles={["customer"]} resourceName="Portal Pelanggan">
+      <Suspense fallback={<div className="p-10 text-xs text-muted">Memuat Portal Pelanggan...</div>}>
+        <CustomerPortalInner />
+      </Suspense>
+    </RoleGuard>
   );
 }
