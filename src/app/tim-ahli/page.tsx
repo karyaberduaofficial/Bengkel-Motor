@@ -123,7 +123,7 @@ export default function TimAhliPage() {
               <div className="mc-eyebrow">
                 Struktur Tenaga Kerja Bengkel • {STAFF_DIRECTORY.length} Profil Terintegrasi
               </div>
-              <h1 className="font-display text-2xl sm:text-4xl font-bold text-ivory mt-1">
+              <h1 className="font-display text-2xl sm:text-4xl font-bold text-ivory mt-1 mc-text-reveal">
                 Tim Ahli Jati Motor Atelier (MOTOCRAFT)
               </h1>
               <p className="text-xs sm:text-sm text-muted max-w-3xl mt-2 leading-relaxed">

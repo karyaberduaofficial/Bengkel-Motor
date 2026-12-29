@@ -1,4 +1,6 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import {
   BatteryCharging,
   Cog,
@@ -59,7 +61,13 @@ function getCategoryIcon(category: string) {
  * Never shows an unrelated component photo pretending to be the product.
  */
 export function ProductVisual({ product, className = "", compact = false }: ProductVisualProps) {
-  const hasRealPhoto = Boolean(product.imageUrl && product.imageUrl.trim().length > 0);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [product.imageUrl]);
+
+  const hasRealPhoto = Boolean(product.imageUrl && product.imageUrl.trim().length > 0 && !imgFailed);
 
   if (hasRealPhoto) {
     return (
@@ -67,7 +75,8 @@ export function ProductVisual({ product, className = "", compact = false }: Prod
         src={product.imageUrl}
         alt={product.name}
         loading="lazy"
-        className={`w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04] ${className}`}
+        onError={() => setImgFailed(true)}
+        className={`w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.05] ${className}`}
       />
     );
   }

@@ -39,7 +39,7 @@ export default function MasukPage() {
         <section className="lg:col-span-6 mc-panel p-6 sm:p-8 space-y-5">
           <div>
             <div className="mc-eyebrow">Akses Akun &amp; Autentikasi Peran</div>
-            <h1 className="font-display text-2xl font-bold text-ivory mt-1">
+            <h1 className="font-display text-2xl font-bold text-ivory mt-1 mc-text-reveal">
               {mode === "login"
                 ? "Masuk ke Jati Motor Atelier (MOTOCRAFT)"
                 : "Daftar Akun Pelanggan Baru"}

@@ -126,7 +126,7 @@ function DetailingCatalogInner() {
                   Detailing &amp; Treatment Studio • Jati Motor Atelier (MOTOCRAFT)
                 </span>
               </div>
-              <h1 className="font-display text-2xl sm:text-4xl font-bold text-ivory leading-tight">
+              <h1 className="font-display text-2xl sm:text-4xl font-bold text-ivory leading-tight mc-text-reveal">
                 Layanan Cuci Motor, Detailing, Paint Correction, Ceramic Coating &amp; PPF
               </h1>
               <p className="text-xs sm:text-sm text-muted max-w-3xl leading-relaxed">

@@ -255,6 +255,82 @@ function dedupeCards(cards: ChatProductCard[]): ChatProductCard[] {
   return out;
 }
 
+function buildConsultativeExplanation(options: {
+  category: string | null;
+  categoryLabel: string;
+  bikeHeading: string;
+  contextInherited: boolean;
+  oemCount: number;
+  aftermarketCount: number;
+  oemNames: string[];
+  aftermarketBrands: string[];
+}): { preCardText: string; rationaleText: string } {
+  const {
+    category,
+    categoryLabel,
+    bikeHeading,
+    contextInherited,
+    oemCount,
+    aftermarketCount,
+    oemNames,
+    aftermarketBrands,
+  } = options;
+  const introPrefix = contextInherited
+    ? `Mengacu pada kendaraan yang sedang kita bahas (**${bikeHeading}**), `
+    : `Untuk **${bikeHeading}**, `;
+
+  const brandList =
+    aftermarketBrands.length > 0 ? aftermarketBrands.join(", ") : "merek aftermarket resmi";
+
+  if (category === "Exhaust System") {
+    return {
+      preCardText: `${introPrefix}pilihan knalpot **Genuine OEM** dan **Aftermarket** memiliki karakteristik serta tujuan pemakaian yang berbeda:\n\n• **Knalpot Genuine OEM:** Lebih cocok apabila Anda ingin mempertahankan karakter mesin standar bawaan pabrik, menjaga kesesuaian emisi dan kebisingan untuk pemakaian harian, serta memasang langsung tanpa perubahan setelan bahan bakar atau ECU.\n• **Knalpot Aftermarket & Performa:** Menawarkan variasi desain sport, bobot lebih ringan (material titanium atau serat karbon), serta karakter suara yang lebih bertenaga. Namun, Anda perlu memperhatikan kecocokan dudukan pipa (*slip-on* hanya mengganti tabung belakang sehingga lebih praktis, sedangkan *full system* mengganti pipa dari leher mesin sehingga membutuhkan penyetelan AFR/remap ECU), penggunaan peredam (*dB-killer*), serta ketentuan kebisingan dan legalitas jalan raya.\n\nJika Anda mengutamakan kenyamanan dan keaslian standar harian, **OEM** dapat menjadi pilihan utama. Jika menginginkan modifikasi bobot dan karakter suara, **Aftermarket** dapat dipertimbangkan selama produk benar-benar kompatibel dengan **${bikeHeading}**. Berikut perbandingan produk aktual dari katalog kami:`,
+      rationaleText: `**Alasan Pemilihan & Langkah Berikutnya:**\n${
+        oemCount > 0
+          ? `• **Opsi Genuine OEM (${oemNames[0] || "OEM"}):** Mempertahankan spesifikasi pabrik 100% dan bebas kendala regulasi kebisingan harian.\n`
+          : ""
+      }${
+        aftermarketCount > 0
+          ? `• **Opsi Aftermarket (${brandList}):** Seluruh model di atas telah diverifikasi cocok dengan titik dudukan **${bikeHeading}**—Anda dapat membandingkan material (karbon, titanium, nichrom), kisaran harga, dan ketersediaan stok aktual.\n`
+          : ""
+      }• **Arahan Lanjutan:** Klik **"Detail / Reservasi"** pada kartu untuk melihat spesifikasi lengkap, jadwalkan pemasangan presisi di bengkel, atau tekan **"Konsultasi Mekanik"** untuk berdiskusi mengenai karakter suara & kebutuhan kalibrasi ECU.`,
+    };
+  }
+
+  if (category === "Brake System") {
+    return {
+      preCardText: `${introPrefix}sistem pengereman merupakan komponen keselamatan kritis sehingga pemilihan antara **Genuine OEM** dan **Aftermarket** sebaiknya menyesuaikan gaya berkendara Anda:\n\n• **Genuine OEM:** Dirancang seimbang untuk pemakaian harian maupun jalan basah—respon tuas halus, awet terhadap piringan cakram, dan minim decit saat dingin.\n• **Aftermarket & Performa (misalnya kompon *sintered* atau master rem radial):** Memberikan daya gigit awal lebih kuat dan stabil saat pengereman berulang pada suhu tinggi (*anti-fade*). Perlu diperhatikan bahwa kampas performa tinggi umumnya memiliki tingkat keausan cakram sedikit lebih cepat dibanding kompon standar.\n\nBerikut opsi **${categoryLabel}** yang terverifikasi kompatibel untuk **${bikeHeading}** dari database katalog kami:`,
+      rationaleText: `**Alasan Pemilihan & Arahan Keselamatan:**\n• Pilih **OEM** untuk kenyamanan pengereman progresif harian; pilih **Aftermarket (${brandList})** jika menginginkan respon pengereman lebih tajam untuk touring cepat atau *track day*.\n• Setiap penggantian kampas rem sangat disarankan dibarengi pengecekan ketebalan cakram & titik didih minyak rem DOT 4 bersama mekanik kami.`,
+    };
+  }
+
+  if (category === "Suspension") {
+    return {
+      preCardText: `${introPrefix}pemilihan komponen **Suspensi** menentukan kestabilan motor saat menikung, mengerem, maupun melewati permukaan jalan tidak rata:\n\n• **Genuine OEM:** Menjaga geometri pabrik, tinggi jok, dan kompatibilitas penuh dengan fitur suspensi standar kendaraan Anda.\n• **Aftermarket (seperti Ohlins, K-Tech, atau SKF):** Memberikan penyetelan redaman (*preload*, kompresi, dan *rebound* — kecepatan balik shock) yang dapat disesuaikan dengan bobot pengendara. Pemasangan wajib disertai pengukuran *sag* (jarak turun suspensi saat dinaiki) agar keseimbangan depan-belakang tetap aman.\n\nBerikut pilihan **OEM** dan **Aftermarket** terverifikasi untuk **${bikeHeading}**:`,
+      rationaleText: `**Alasan Pemilihan & Langkah Berikutnya:**\n• Untuk peremajaan berkala (seal & oli fork), **OEM** atau seal rendah friksi menjaga respon tabung tetap halus; untuk peningkatan kestabilan menikung, suspensi adjustable **Aftermarket** memberi kontrol jauh lebih presisi.\n• Klik kartu untuk mengecek stok atau tekan **"Konsultasi Mekanik"** agar teknisi membantu menentukan tingkat kekerasan pegas (*spring rate*) sesuai bobot Anda.`,
+    };
+  }
+
+  if (category === "Engine, Oil & Filters" || category === "Air Filter & Intake") {
+    return {
+      preCardText: `${introPrefix}pemilihan **${categoryLabel}** berdampak langsung pada suhu kerja mesin, kebersihan ruang bakar, dan keawetan komponen internal:\n\n• **Genuine OEM:** Mematuhi viskositas oli dan efisiensi penyaringan debu standar pabrikan—pilihan paling aman untuk penggunaan harian di kondisi lalu lintas dan debu jalanan Indonesia.\n• **Aftermarket & Performa:** Oli full-synthetic berbasis *ester* menjaga ketahanan lapisan pelumas pada putaran mesin tinggi, sementara filter udara *high-flow* meningkatkan aliran udara dan dapat dicuci ulang (untuk tipe balap sangat terbuka, tetap perhatikan kondisi berdebu dan keseimbangan campuran udara-bahan bakar).\n\nBerikut pilihan **OEM** dan **Aftermarket** terverifikasi untuk **${bikeHeading}**:`,
+      rationaleText: `**Alasan Pemilihan & Langkah Berikutnya:**\n• Gunakan **OEM** untuk perawatan berkala sesuai buku manual, atau **Aftermarket (${brandList})** apabila motor sering dipacu pada RPM tinggi dan cuaca panas.\n• Anda dapat mengunci stok dari kartu di atas lalu lanjut ke **Booking Servis Berkala**.`,
+    };
+  }
+
+  if (category === "Chain & Sprocket") {
+    return {
+      preCardText: `${introPrefix}pemilihan **Rantai & Sprocket** memengaruhi kehalusan penyaluran tenaga serta keselamatan berkendara:\n\n• **Genuine OEM:** Menjaga rasio gir bawaan pabrik dan ketahanan pakai jangka panjang untuk harian maupun touring.\n• **Aftermarket (seperti D.I.D X-Ring / RK / Supersprox):** Mengurangi gesekan putaran berkat profil seal X-Ring yang menahan pelumas lebih lama. Apabila memilih konversi ukuran rantai lebih ramping (mis. pitch 520), perlu diperhatikan bahwa umur pakainya lebih singkat daripada 525 dan memerlukan penyetelan kekencangan rantai lebih rutin.\n\nBerikut pilihan **OEM** dan **Aftermarket** yang kompatibel untuk **${bikeHeading}**:`,
+      rationaleText: `**Alasan Pemilihan & Langkah Berikutnya:**\n• Pemasangan wajib memakai alat sambung *rivet link* terkalibrasi dan penyetelan jarak main rantai (*chain slack*) sesuai spesifikasi **${bikeHeading}**.\n• Klik **"Detail / Reservasi"** atau lanjutkan ke **Booking Pemasangan** di bengkel kami.`,
+    };
+  }
+
+  return {
+    preCardText: `${introPrefix}pemilihan antara komponen **Genuine OEM** dan **Aftermarket** pada kategori **${categoryLabel}** dapat disesuaikan dengan prioritas penggunaan Anda:\n\n• **Genuine OEM:** Menjamin kecocokan presisi 100% mengikuti standar bawaan pabrik tanpa ubahan tambahan, ideal untuk menjaga keaslian dan kenyamanan harian.\n• **Aftermarket & Modifikasi (${brandList}):** Memberikan pilihan material lebih ringan, ergonomi yang dapat diatur, atau peningkatan performa/tampilan selama seluruh dudukan dan kompatibilitas **${bikeHeading}** terverifikasi.\n\nBerikut perbandingan produk aktual dari katalog kami:`,
+    rationaleText: `**Alasan Pemilihan & Langkah Berikutnya:**\n• Bandingkan harga, stok aktual, dan spesifikasi tiap kartu **Opsi 1 (OEM)** dan **Opsi 2 (Aftermarket)** di atas sesuai prioritas harian atau performa Anda.\n• Klik **"Detail / Reservasi"** untuk melihat detail lengkap & mengunci stok, atau tekan **"Konsultasi Mekanik"** apabila ingin berdiskusi teknis pemasangan langsung.`,
+  };
+}
+
 function respondAndCache(idempotencyKey: string | undefined, payload: Record<string, unknown>) {
   if (idempotencyKey) {
     setCachedIdempotentAiReply(idempotencyKey, payload);
@@ -319,34 +395,36 @@ export async function POST(req: Request) {
       }
     }
 
-    // 1. SAFETY-CRITICAL SYMPTOMS — never fabricate diagnosis or safety guarantee
+    // 1. SAFETY-CRITICAL SYMPTOMS — immediate safe guidance + AUTOMATIC mechanic forwarding!
     const hitSafety = SAFETY_CRITICAL_PATTERNS.find((kw) => norm.includes(kw));
     if (hitSafety) {
       return respondAndCache(idempotencyKey, {
         safetyWarning:
           "Peringatan Keselamatan Kritis: Demi keselamatan Anda, hentikan penggunaan kendaraan apabila kendala memengaruhi pengereman, kemudi, kebocoran bahan bakar, atau panas mesin berlebih. AI Assistant tidak memberikan diagnosis mekanis pasti tanpa pemeriksaan fisik langsung.",
         reply:
-          "Terima kasih telah melaporkan gejala tersebut. Masalah ini membutuhkan penilaian langsung oleh **Mekanik Spesialis Jati Motor Atelier (MOTOCRAFT)**.\n\n• **Tindakan Aman Awal:** Hentikan pemakaian motor sementara dan hindari memaksa berkendara jauh.\n• **Eskalasi Mekanik:** Tekan tombol **Hubungkan ke Mekanik Spesialis** di bawah untuk meneruskan riwayat & foto/video Anda (estimasi respons mekanik aktif: ~5–15 menit pada jam operasional 08:30–17:30 WIB).",
+          "Terima kasih telah melaporkan gejala tersebut. Karena kendala ini menyangkut keselamatan kritis kendaraan, saya memberikan langkah aman awal sekaligus **meneruskan percakapan ini secara otomatis kepada Mekanik Spesialis Jati Motor Atelier (MOTOCRAFT)**.\n\n• **Langkah Aman Awal:** Hentikan pemakaian motor sementara, jangan memaksa perjalanan jauh, dan dokumentasikan foto/video singkat area yang bermasalah melalui ikon klip kertas.\n• **Status Mekanik:** Pesan Anda langsung masuk ke antrean prioritas mekanik aktif (target respons awal maksimal 5 detik dengan eskalasi otomatis bila petugas sedang bertugas di bay).",
         suggestHandover: true,
+        autoForwardToMechanic: true,
+        recommendedTargetMake: exactBike?.make || detectedMake || "Ducati",
         actions: [
-          { label: "Hubungkan ke Mekanik Spesialis", actionType: "handover" },
           { label: "Booking Inspeksi Fisik", href: "/portal?tab=booking", actionType: "booking" },
         ],
       });
     }
 
-    // 2. EXPLICIT REQUEST FOR HUMAN MECHANIC / STAFF HANDOVER
+    // 2. EXPLICIT REQUEST FOR HUMAN MECHANIC / STAFF HANDOVER — immediate acknowledgment + AUTO-FORWARD!
     if (
-      /\b(bicara dengan staf|hubungi staf|hubungi mekanik|minta staf|minta mekanik|operator|admin manusia|cs manusia|sambungkan ke staf|sambungkan ke mekanik|butuh mekanik langsung|tanya mekanik langsung)\b/.test(
+      /\b(bicara dengan staf|hubungi staf|hubungi mekanik|minta staf|minta mekanik|operator|admin manusia|cs manusia|sambungkan ke staf|sambungkan ke mekanik|butuh mekanik langsung|tanya mekanik|halo mekanik|tolong mekanik|cek mekanik|konsultasi mekanik)\b/.test(
         norm
       )
     ) {
       return respondAndCache(idempotencyKey, {
         reply:
-          "Tentu, saya segera meneruskan percakapan ini kepada **Mekanik Spesialis & Tim Teknis Jati Motor Atelier (MOTOCRAFT)**.\n\n• Seluruh riwayat pesan, konteks motor, dan lampiran Anda akan tersimpan utuh.\n• Estimasi respons mekanik aktif: **~5–15 menit** (Senin–Sabtu, 08:30–17:30 WIB). Jika mekanik yang dituju sedang bertugas di bay, sistem kami dapat mengalihkan percakapan ke mekanik aktif lainnya.",
+          "Baik, saya segera meneruskan pesan Anda secara langsung kepada **Mekanik Spesialis Jati Motor Atelier (MOTOCRAFT)**.\n\n• Seluruh riwayat percakapan, konteks motor, dan lampiran Anda otomatis tersimpan ke database dan langsung tampil di dashboard mekanik tanpa perlu refresh.\n• Target respons awal petugas aktif maksimal **5 detik**; apabila petugas awal belum merespons dalam 5 detik, sistem otomatis mengeskalasi percakapan ke mekanik aktif lainnya.",
         suggestHandover: true,
+        autoForwardToMechanic: true,
+        recommendedTargetMake: exactBike?.make || detectedMake || "Ducati",
         actions: [
-          { label: "Teruskan ke Mekanik Sekarang", actionType: "handover" },
           { label: "Jadwalkan Servis", href: "/portal?tab=booking", actionType: "booking" },
         ],
       });
@@ -698,11 +776,16 @@ export async function POST(req: Request) {
             : `Belum tersedia produk Aftermarket terverifikasi untuk ${catHeading} ${bikeHeading} saat ini.`
           : undefined;
 
-      const contextNote = contextInheritedFromHistory
-        ? `Mengacu pada motor yang Anda sebutkan sebelumnya (**${bikeHeading}**), `
-        : "";
-
-      const replyText = `${contextNote}berikut perbandingan rekomendasi **${catHeading}** untuk **${bikeHeading}** dari database katalog aktif Jati Motor Atelier (MOTOCRAFT), dipisahkan secara jelas antara **Opsi 1 — Genuine OEM** dan **Opsi 2 — Aftermarket & Performa**.\n\nKlik **"Detail / Reservasi"** langsung pada kartu di bawah untuk melihat spesifikasi, stok aktual, dan reservasi tanpa meninggalkan halaman live chat.`;
+      const { preCardText, rationaleText } = buildConsultativeExplanation({
+        category: matchedCat?.category ?? null,
+        categoryLabel: catHeading,
+        bikeHeading,
+        contextInherited: contextInheritedFromHistory,
+        oemCount: oemCards.length,
+        aftermarketCount: aftermarketCards.length,
+        oemNames: oemCards.map((c) => c.name),
+        aftermarketBrands: Array.from(new Set(aftermarketCards.map((c) => c.brand))),
+      });
 
       const actions: ChatActionLink[] = [];
       if (remainingAftermarketCount > 0) {
@@ -719,9 +802,10 @@ export async function POST(req: Request) {
       );
 
       return respondAndCache(idempotencyKey, {
-        reply: replyText,
+        reply: preCardText,
         recommendationId,
         recommendationTitle: recTitle,
+        recommendationRationale: rationaleText,
         oemProducts: oemCards,
         aftermarketProducts: aftermarketCards,
         oemEmptyNote,
@@ -770,10 +854,13 @@ export async function POST(req: Request) {
         : "Agar panduan lebih tepat, boleh infokan merek, model, dan tahun motor Anda?";
 
       return respondAndCache(idempotencyKey, {
-        reply: `Baik, saya catat keluhan pada ${bikeMention}. ${safeInitialTips}\n\n${nextQuestion}\n\n*Catatan: AI Assistant memberikan panduan awal secara cepat, namun kepastian diagnosis teknis memerlukan pemeriksaan langsung oleh Mekanik Spesialis kami (estimasi respons mekanik aktif ~5–15 menit pada jam operasional).*`,
+        reply: `Baik, saya catat keluhan pada **${bikeMention}**. ${safeInitialTips}\n\n${nextQuestion}\n\n• **Penerusan Otomatis ke Mekanik:** Karena gejala teknis memerlukan penilaian mekanik berpengalaman (AI Assistant tidak memberikan diagnosis pasti tanpa pemeriksaan fisik), percakapan ini langsung saya teruskan ke **Mekanik Spesialis ${
+          exactBike?.make || detectedMake || "aktif"
+        }** agar Anda segera dibantu (target respons awal maksimal 5 detik dengan eskalasi otomatis bila petugas sedang bertugas).`,
         suggestHandover: true,
+        autoForwardToMechanic: true,
+        recommendedTargetMake: exactBike?.make || detectedMake || "Ducati",
         actions: [
-          { label: "Teruskan ke Mekanik Spesialis", actionType: "handover" },
           { label: "Booking Inspeksi Bengkel", href: "/portal?tab=booking", actionType: "booking" },
         ],
       });

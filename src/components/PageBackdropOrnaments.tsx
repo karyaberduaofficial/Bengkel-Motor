@@ -43,9 +43,9 @@ export function PageBackdropOrnaments() {
       {/* Precision workshop blueprint coordinate grid */}
       <div className="mc-backdrop-grid absolute inset-0" />
 
-      {/* Soft ambient radial studio glows (bronze + atelier teal) */}
-      <div className="mc-backdrop-glow-top absolute -top-28 -right-24 w-[560px] h-[560px] rounded-full" />
-      <div className="mc-backdrop-glow-bottom absolute -bottom-32 -left-24 w-[520px] h-[520px] rounded-full" />
+      {/* Soft ambient radial studio glows (bronze + atelier teal) with subtle motion */}
+      <div className="mc-backdrop-glow-top mc-ambient-glow-drift absolute -top-28 -right-24 w-[560px] h-[560px] rounded-full" />
+      <div className="mc-backdrop-glow-bottom mc-ambient-glow-drift-rev absolute -bottom-32 -left-24 w-[520px] h-[520px] rounded-full" />
 
       {/* UPPER-RIGHT MOTIF: Vented Floating Brake Rotor / Precision Gear Schematic */}
       <svg
@@ -53,7 +53,7 @@ export function PageBackdropOrnaments() {
         height="440"
         viewBox="0 0 360 360"
         fill="none"
-        className={`mc-backdrop-motif absolute -top-24 -right-20 w-[260px] h-[260px] sm:w-[400px] sm:h-[400px] ${
+        className={`mc-backdrop-motif mc-rotor-float absolute -top-24 -right-20 w-[260px] h-[260px] sm:w-[400px] sm:h-[400px] ${
           variant === "auth" ? "opacity-90" : ""
         }`}
       >
@@ -90,7 +90,7 @@ export function PageBackdropOrnaments() {
         height="260"
         viewBox="0 0 420 260"
         fill="none"
-        className="mc-backdrop-motif absolute bottom-6 -left-14 w-[240px] sm:w-[390px]"
+        className="mc-backdrop-motif mc-telemetry-pulse absolute bottom-6 -left-14 w-[240px] sm:w-[390px]"
       >
         <path
           d="M0 192 L118 192 L176 134 L388 134"
@@ -120,7 +120,7 @@ export function PageBackdropOrnaments() {
         height="220"
         viewBox="0 0 460 220"
         fill="none"
-        className={`mc-backdrop-silhouette absolute bottom-4 right-4 w-[260px] sm:w-[400px] lg:w-[460px] ${
+        className={`mc-backdrop-silhouette mc-silhouette-glide absolute bottom-4 right-4 w-[260px] sm:w-[400px] lg:w-[460px] ${
           variant === "catalog" ? "hidden sm:block" : ""
         }`}
       >

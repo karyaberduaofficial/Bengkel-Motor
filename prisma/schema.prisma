@@ -316,3 +316,67 @@ model AuditLog {
   metadata   String?
   createdAt  DateTime @default(now())
 }
+
+model ChatConversation {
+  id                String                    @id
+  customerId        String                    @map("customer_id")
+  customerName      String                    @map("customer_name")
+  vehicleContext    String                    @map("vehicle_context")
+  status            String                    @default("bot")
+  assignedStaffId   String?                   @map("assigned_staff_id")
+  assignedStaffName String?                   @map("assigned_staff_name")
+  targetMake        String?                   @map("target_make")
+  unansweredSince   DateTime?                 @map("unanswered_since")
+  escalationCount   Int                       @default(0) @map("escalation_count")
+  escalatedFromIds  String[]                  @default([]) @map("escalated_from_ids")
+  lastEscalatedAt   DateTime?                 @map("last_escalated_at")
+  staffViewingBy    String?                   @map("staff_viewing_by")
+  staffViewingAt    DateTime?                 @map("staff_viewing_at")
+  unreadForStaff    Int                       @default(0) @map("unread_for_staff")
+  unreadForCustomer Int                       @default(0) @map("unread_for_customer")
+  updatedAt         DateTime                  @default(now()) @map("updated_at")
+  messages          ChatMessageRecord[]
+  notifications     StaffNotificationRecord[]
+
+  @@index([customerId])
+  @@index([assignedStaffId, status, updatedAt])
+  @@map("mc_chat_conversations")
+}
+
+model ChatMessageRecord {
+  id              String           @id
+  conversationId  String           @map("conversation_id")
+  conversation    ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId        String           @map("sender_id")
+  senderType      String           @map("sender_type")
+  senderName      String           @map("sender_name")
+  senderRoleLabel String?          @map("sender_role_label")
+  text            String
+  payloadJson     Json?            @map("payload_json")
+  deliveryStatus  String           @default("delivered") @map("delivery_status")
+  isRead          Boolean          @default(false) @map("is_read")
+  timestampLabel  String           @map("timestamp_label")
+  createdAt       DateTime         @default(now()) @map("created_at")
+
+  @@index([conversationId, createdAt])
+  @@map("mc_chat_messages")
+}
+
+model StaffNotificationRecord {
+  id             String           @id
+  conversationId String           @map("conversation_id")
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  targetStaffId  String?          @map("target_staff_id")
+  type           String
+  customerId     String           @map("customer_id")
+  customerName   String           @map("customer_name")
+  vehicleContext String           @map("vehicle_context")
+  preview        String
+  targetRoute    String           @map("target_route")
+  isRead         Boolean          @default(false) @map("is_read")
+  createdAtLabel String           @map("created_at_label")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  @@index([targetStaffId, isRead, createdAt])
+  @@map("mc_staff_notifications")
+}

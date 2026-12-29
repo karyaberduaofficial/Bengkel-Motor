@@ -243,7 +243,7 @@ function CustomerPortalInner() {
               <BrandLogo size={24} />
             </Link>
             <div className="min-w-0">
-              <h1 className="font-display font-bold text-base sm:text-lg truncate">
+              <h1 className="font-display font-bold text-base sm:text-lg truncate mc-text-reveal">
                 {NAV_ITEMS.find((n) => n.id === activeTab)?.label}
               </h1>
               <div className="text-[11px] text-muted hidden sm:block">
@@ -272,6 +272,7 @@ function CustomerPortalInner() {
         </header>
 
         <main id="main-content" className="p-4 sm:p-7 max-w-7xl w-full mx-auto space-y-6 mc-page-enter">
+          <div key={activeTab} className="mc-tab-panel-enter space-y-6">
           {/* TAB 1: DASHBOARD, MY GARAGE & SERVICE REMINDERS (Screen 05) */}
           {activeTab === "dashboard" ? (
             <div className="space-y-6">
@@ -1442,6 +1443,7 @@ function CustomerPortalInner() {
               </section>
             </div>
           ) : null}
+          </div>
         </main>
       </div>
 

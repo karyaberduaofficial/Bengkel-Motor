@@ -57,7 +57,7 @@ export default function HomePage() {
                 <span className="mc-eyebrow">Jati Motor Atelier (MOTOCRAFT) • Big Bike Studio</span>
               </div>
 
-              <h1 className="font-display text-4xl sm:text-5xl xl:text-[52px] font-bold leading-[1.04] tracking-tight text-ivory">
+              <h1 className="font-display text-4xl sm:text-5xl xl:text-[52px] font-bold leading-[1.04] tracking-tight text-ivory mc-text-reveal">
                 ENGINEERED FOR
                 <span className="block text-bronze mt-1">PERFORMANCE.</span>
                 <span className="block text-2xl sm:text-3xl font-semibold text-ivory/90 mt-2">

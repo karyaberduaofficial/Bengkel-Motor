@@ -1,16 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { Clock, Mail, MapPin, Pause, Phone, Play } from "lucide-react";
+import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 
 export function PublicFooter() {
-  const [motionPaused, setMotionPaused] = useState(false);
-
   return (
     <footer className="no-print relative overflow-hidden border-t border-[color:var(--mc-line)] bg-surface mt-16">
-      {/* Subtle Rotating Motorcycle Wheel & Interlocking Mechanical Gear Accent (Light & Dark balanced) */}
+      {/* Subtle Rotating Motorcycle Wheel & Interlocking Mechanical Gear Accent (Auto-run, honors prefers-reduced-motion) */}
       <div
         aria-hidden="true"
         className="pointer-events-none select-none absolute -right-10 -bottom-14 sm:-right-6 sm:-bottom-12 opacity-[0.12] dark:opacity-[0.1] text-bronze"
@@ -20,9 +18,7 @@ export function PublicFooter() {
           height="250"
           viewBox="0 0 220 220"
           fill="none"
-          className={`w-40 h-40 sm:w-60 sm:h-60 mc-gear-spin-slow ${
-            motionPaused ? "mc-gear-paused" : ""
-          }`}
+          className="w-40 h-40 sm:w-60 sm:h-60 mc-gear-spin-slow"
         >
           {/* Outer Motorcycle Rim & Gear Teeth */}
           <circle cx="110" cy="110" r="94" stroke="currentColor" strokeWidth="5" strokeDasharray="11 9" />
@@ -55,7 +51,7 @@ export function PublicFooter() {
           height="112"
           viewBox="0 0 120 120"
           fill="none"
-          className={`mc-gear-spin-reverse ${motionPaused ? "mc-gear-paused" : ""}`}
+          className="mc-gear-spin-reverse"
         >
           <circle cx="60" cy="60" r="46" stroke="currentColor" strokeWidth="8" strokeDasharray="9 8" />
           <circle cx="60" cy="60" r="31" stroke="currentColor" strokeWidth="2.5" />
@@ -175,25 +171,14 @@ export function PublicFooter() {
         </div>
       </div>
 
-      {/* Bottom Copyright & Motion Accessibility Control */}
+      {/* Bottom Copyright */}
       <div className="relative z-10 border-t border-[color:var(--mc-line)] py-4 px-4 sm:px-8 lg:px-10 max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3 text-[11.5px] text-muted">
         <span>
           © {new Date().getFullYear()}{" "}
           <strong className="text-ivory">Jati Motor Atelier (MOTOCRAFT)</strong>. Seluruh hak cipta
           dilindungi.
         </span>
-        <div className="flex items-center gap-3">
-          <span>Aplikasi PWA MOTOCRAFT • Karya Berdua Official</span>
-          <button
-            type="button"
-            onClick={() => setMotionPaused((v) => !v)}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[color:var(--mc-line)] text-[10.5px] text-muted hover:text-ivory hover:border-bronze transition-colors"
-            aria-label={motionPaused ? "Jalankan animasi roda latar" : "Hentikan animasi roda latar"}
-          >
-            {motionPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
-            <span>{motionPaused ? "Putar Roda" : "Jeda Roda"}</span>
-          </button>
-        </div>
+        <span>Aplikasi PWA MOTOCRAFT • Karya Berdua Official</span>
       </div>
     </footer>
   );

@@ -43,7 +43,7 @@ function PanduanInner() {
           <div className="mc-eyebrow">
             {managedArticles.length} Artikel Teknis Mendalam • Jati Motor Atelier (MOTOCRAFT)
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ivory mt-1">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ivory mt-1 mc-text-reveal">
             Artikel &amp; Panduan Perawatan Motor Premium
           </h1>
           <p className="text-xs sm:text-sm text-muted mt-1 max-w-2xl">

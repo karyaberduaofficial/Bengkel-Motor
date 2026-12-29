@@ -30,6 +30,7 @@ import type {
   AuditLogEntry,
   BookingRecord,
   ChatAttachment,
+  ChatConversationSummary,
   ChatMessage,
   ChatSessionStatus,
   DetailingServiceItem,
@@ -137,6 +138,12 @@ interface MotocraftContextValue extends PersistedState {
   currentUser: UserAccount | null;
   accounts: UserAccount[];
   serviceHistory: ServiceHistoryRecord[];
+  chatConversations: ChatConversationSummary[];
+  activeConversationId: string;
+  activeConversation: ChatConversationSummary | null;
+  chatDbBacked: boolean;
+  setActiveConversationId: (id: string) => void;
+  syncChatFromServer: () => Promise<void>;
   toasts: ToastItem[];
   isOffline: boolean;
   pushToast: (tone: ToastItem["tone"], title: string, detail?: string) => void;
@@ -193,11 +200,11 @@ interface MotocraftContextValue extends PersistedState {
   redeemReward: (rewardId: string) => void;
   sendCustomerChat: (text: string, attachments?: ChatAttachment[]) => Promise<void>;
   retryCustomerChatMessage: (messageId: string) => Promise<void>;
-  requestStaffHandover: (reason?: string) => void;
-  claimStaffChat: () => void;
-  escalateStaffChat: (targetStaffId: string) => void;
-  resolveStaffChat: () => void;
-  sendStaffReply: (text: string, attachments?: ChatAttachment[]) => void;
+  requestStaffHandover: (reason?: string, targetStaffId?: string, targetMake?: string) => Promise<void>;
+  claimStaffChat: (conversationId?: string) => Promise<void>;
+  escalateStaffChat: (targetStaffId: string, conversationId?: string) => Promise<void>;
+  resolveStaffChat: (conversationId?: string) => Promise<void>;
+  sendStaffReply: (text: string, attachments?: ChatAttachment[], conversationId?: string) => Promise<void>;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   adjustStock: (productId: string, deltaPhysical: number, reason: string) => void;
@@ -240,11 +247,106 @@ const MotocraftContext = createContext<MotocraftContextValue | null>(null);
 
 export function MotocraftProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(getDefaultState);
+  const [chatConversations, setChatConversations] = useState<ChatConversationSummary[]>([]);
+  const [activeConversationId, setActiveConversationIdState] = useState<string>("conv-usr-cust-1");
+  const [chatDbBacked, setChatDbBacked] = useState<boolean>(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [isOffline, setIsOffline] = useState(false);
   const hydratedRef = useRef(false);
   const channelRef = useRef<BroadcastChannel | null>(null);
   const chatInFlightRef = useRef<boolean>(false);
+  const activeConvIdRef = useRef<string>("conv-usr-cust-1");
+  const syncInFlightRef = useRef<boolean>(false);
+
+  const applyServerChatSnapshot = useCallback(
+    (
+      conversations: ChatConversationSummary[],
+      notifications: StaffNotification[],
+      dbBacked: boolean,
+      preferredConvId?: string
+    ) => {
+      setChatDbBacked(dbBacked);
+      setChatConversations(conversations);
+      if (conversations.length === 0) return;
+
+      const wantedId = preferredConvId || activeConvIdRef.current;
+      const chosen =
+        conversations.find((c) => c.id === wantedId) ??
+        conversations[0];
+      activeConvIdRef.current = chosen.id;
+      setActiveConversationIdState(chosen.id);
+
+      setState((prev) => {
+        // Preserve any locally queued failed messages not yet synced to DB
+        const dbIds = new Set(chosen.messages.map((m) => m.id));
+        const pendingFailed = prev.chatMessages.filter(
+          (m) => m.deliveryStatus === "failed" && !dbIds.has(m.id)
+        );
+        const mergedMessages = [...chosen.messages, ...pendingFailed];
+        const next: PersistedState = {
+          ...prev,
+          chatMessages: mergedMessages,
+          chatStatus: chosen.status,
+          chatHandedOverToStaff:
+            chosen.status === "waiting_staff" || chosen.status === "in_progress",
+          chatAssignedStaff: chosen.assignedStaffName,
+          staffNotifications: notifications.length > 0 || prev.currentUserId !== "usr-cust-1"
+            ? notifications
+            : prev.staffNotifications,
+          lastSync: nowWibLabel(),
+        };
+        if (hydratedRef.current) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          } catch {
+            // ignore quota
+          }
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  const syncChatFromServer = useCallback(async () => {
+    if (syncInFlightRef.current) return;
+    syncInFlightRef.current = true;
+    try {
+      const res = await fetch("/api/chat/conversations", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.conversations)) {
+        applyServerChatSnapshot(
+          data.conversations as ChatConversationSummary[],
+          Array.isArray(data.notifications) ? (data.notifications as StaffNotification[]) : [],
+          Boolean(data.dbBacked)
+        );
+      }
+    } catch {
+      // Graceful offline fallback
+    } finally {
+      syncInFlightRef.current = false;
+    }
+  }, [applyServerChatSnapshot]);
+
+  const setActiveConversationId = useCallback(
+    (id: string) => {
+      activeConvIdRef.current = id;
+      setActiveConversationIdState(id);
+      const chosen = chatConversations.find((c) => c.id === id);
+      if (chosen) {
+        setState((prev) => ({
+          ...prev,
+          chatMessages: chosen.messages,
+          chatStatus: chosen.status,
+          chatHandedOverToStaff:
+            chosen.status === "waiting_staff" || chosen.status === "in_progress",
+          chatAssignedStaff: chosen.assignedStaffName,
+        }));
+      }
+    },
+    [chatConversations]
+  );
 
   const pushToast = useCallback((tone: ToastItem["tone"], title: string, detail?: string) => {
     const id = `t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -301,9 +403,14 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
       // ignore storage errors
     }
     hydratedRef.current = true;
-    void syncServerSessionCookie(initialUid);
+    void syncServerSessionCookie(initialUid).then(() => {
+      void syncChatFromServer();
+    });
 
-    const handleOnline = () => setIsOffline(false);
+    const handleOnline = () => {
+      setIsOffline(false);
+      void syncChatFromServer();
+    };
     const handleOffline = () => setIsOffline(true);
     setIsOffline(!navigator.onLine);
     window.addEventListener("online", handleOnline);
@@ -315,79 +422,44 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
       ch.onmessage = (evt) => {
         if (evt.data?.type === "STATE_SYNC" && evt.data.payload) {
           setState(evt.data.payload);
+        } else if (evt.data?.type === "CHAT_REFRESH") {
+          void syncChatFromServer();
         }
       };
     }
 
-    // Real-time Server-Sent Events subscription for instant Customer <-> Mechanic/Staff chat delivery
+    // Real-time Server-Sent Events subscription (bridges both local pub/sub & cross-lambda Postgres updates)
     let sse: EventSource | null = null;
     if (typeof EventSource !== "undefined") {
       try {
         sse = new EventSource("/api/chat/stream");
-        sse.addEventListener("message", (ev) => {
-          try {
-            const payload = JSON.parse((ev as MessageEvent).data) as {
-              message?: ChatMessage;
-              status?: ChatSessionStatus;
-              assignedStaffName?: string | null;
-            };
-            if (!payload.message) return;
-            const incoming = payload.message;
-            setState((prev) => {
-              if (prev.chatMessages.some((m) => m.id === incoming.id)) return prev;
-              const nextMessages = [...prev.chatMessages, incoming];
-              const nextState: PersistedState = {
-                ...prev,
-                chatMessages: nextMessages,
-                chatStatus: payload.status ?? prev.chatStatus,
-                chatAssignedStaff:
-                  payload.assignedStaffName !== undefined
-                    ? payload.assignedStaffName
-                    : prev.chatAssignedStaff,
-                lastSync: nowWibLabel(),
-              };
-              try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
-              } catch {
-                // ignore
-              }
-              return nextState;
-            });
-          } catch {
-            // ignore malformed event
-          }
-        });
-
-        sse.addEventListener("meta", (ev) => {
-          try {
-            const payload = JSON.parse((ev as MessageEvent).data) as {
-              status?: ChatSessionStatus;
-              assignedStaffName?: string | null;
-            };
-            setState((prev) => ({
-              ...prev,
-              chatStatus: payload.status ?? prev.chatStatus,
-              chatAssignedStaff:
-                payload.assignedStaffName !== undefined
-                  ? payload.assignedStaffName
-                  : prev.chatAssignedStaff,
-            }));
-          } catch {
-            // ignore
-          }
-        });
+        const onLiveUpdate = () => {
+          void syncChatFromServer();
+        };
+        sse.addEventListener("connected", onLiveUpdate);
+        sse.addEventListener("message", onLiveUpdate);
+        sse.addEventListener("meta", onLiveUpdate);
+        sse.addEventListener("sync", onLiveUpdate);
       } catch {
-        // graceful fallback to BroadcastChannel + local state
+        // graceful fallback to resilient interval below
       }
     }
+
+    // Resilient background sync every 3s while tab is visible (guarantees delivery even across serverless instances or dropped SSE)
+    const fallbackSyncInterval = setInterval(() => {
+      if (document.visibilityState === "visible" && navigator.onLine) {
+        void syncChatFromServer();
+      }
+    }, 3000);
 
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
+      clearInterval(fallbackSyncInterval);
       channelRef.current?.close();
       sse?.close();
     };
-  }, []);
+  }, [syncChatFromServer]);
 
   const commitState = useCallback((updater: (prev: PersistedState) => PersistedState) => {
     setState((prev) => {
@@ -428,7 +500,13 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
     (userId: string) => {
       const acc = state.managedUsers.find((u) => u.id === userId);
       if (!acc) return;
-      void syncServerSessionCookie(acc.id);
+      void syncServerSessionCookie(acc.id).then(() => {
+        if (acc.role === "customer") {
+          activeConvIdRef.current = `conv-${acc.id}`;
+          setActiveConversationIdState(`conv-${acc.id}`);
+        }
+        void syncChatFromServer();
+      });
       commitState((prev) => ({
         ...prev,
         currentUserId: acc.id,
@@ -447,7 +525,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
       }));
       pushToast("success", `Masuk sebagai ${acc.fullName}`, acc.jobTitle || "Akun Pelanggan MOTOCRAFT");
     },
-    [state.managedUsers, commitState, pushToast]
+    [state.managedUsers, commitState, pushToast, syncChatFromServer]
   );
 
   const signOut = useCallback(() => {
@@ -1646,6 +1724,67 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
     [state.loyaltyPoints, commitState, pushToast]
   );
 
+  const requestStaffHandover = useCallback(
+    async (reason?: string, targetStaffId?: string, targetMake?: string) => {
+      const customerName = currentUser?.fullName ?? "Bagas Pratama";
+      const customerId = currentUser?.id ?? "usr-cust-1";
+      const convId = `conv-${customerId}`;
+      const lastCustomerMsg =
+        [...state.chatMessages].reverse().find((m) => m.senderType === "customer")?.text ||
+        reason ||
+        "Pelanggan meminta konsultasi langsung dengan mekanik spesialis.";
+
+      try {
+        const res = await fetch("/api/chat/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "request_mechanic",
+            conversationId: convId,
+            customerId,
+            customerName,
+            targetStaffId: targetStaffId ?? null,
+            targetMake: targetMake ?? "Ducati",
+            reason: lastCustomerMsg.slice(0, 140),
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.conversation) {
+            channelRef.current?.postMessage({ type: "CHAT_REFRESH" });
+            await syncChatFromServer();
+          }
+          pushToast(
+            "success",
+            `Diteruskan ke ${data.assignedStaffName || "Mekanik Aktif"}`,
+            "Notifikasi real-time terkirim ke dashboard mekanik (target respons awal <= 5 detik)."
+          );
+          return;
+        }
+      } catch {
+        // Offline fallback below
+      }
+
+      const sysMsg: ChatMessage = {
+        id: `sys-${Date.now()}`,
+        conversationId: convId,
+        senderType: "system",
+        senderName: "Jati Motor Atelier (MOTOCRAFT)",
+        text: `Percakapan diteruskan ke antrean mekanik spesialis (Status: Menunggu Petugas). Pesan akan tersinkron otomatis saat koneksi stabil.`,
+        timestamp: nowTimeWib(),
+        deliveryStatus: "delivered",
+        read: true,
+      };
+      commitState((prev) => ({
+        ...prev,
+        chatHandedOverToStaff: true,
+        chatStatus: "waiting_staff",
+        chatMessages: [...prev.chatMessages, sysMsg],
+      }));
+    },
+    [currentUser, state.chatMessages, commitState, pushToast, syncChatFromServer]
+  );
+
   const sendCustomerChat = useCallback(
     async (text: string, attachments: ChatAttachment[] = []) => {
       const trimmed = text.trim();
@@ -1653,6 +1792,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
       chatInFlightRef.current = true;
       const customerName = currentUser?.fullName ?? "Bagas Pratama";
       const customerId = currentUser?.id ?? "usr-cust-1";
+      const convId = `conv-${customerId}`;
       const displayText =
         trimmed ||
         `Mengirim ${attachments.length} lampiran (${attachments.map((a) => a.fileName).join(", ")})`;
@@ -1661,6 +1801,8 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
       const userMsgId = `msg-${idempotencyKey}`;
       const userMsg: ChatMessage = {
         id: userMsgId,
+        conversationId: convId,
+        senderId: customerId,
         senderType: "customer",
         senderName: customerName,
         senderRoleLabel: "Pelanggan",
@@ -1676,56 +1818,59 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         state.chatStatus === "in_progress" ||
         state.chatHandedOverToStaff;
 
+      // Optimistic local append with status "sending"
       commitState((prev) => ({
         ...prev,
         chatMessages: [...prev.chatMessages, userMsg],
-        staffNotifications: isWithStaff
-          ? [
-              {
-                id: `notif-${Date.now()}`,
-                type: "chat_customer_message",
-                customerId,
-                customerName,
-                vehicleContext: "Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392",
-                preview: displayText.slice(0, 110),
-                createdAt: nowWibLabel(),
-                read: false,
-                targetRoute: "/mekanik?tab=chat",
-              },
-              ...prev.staffNotifications,
-            ]
-          : prev.staffNotifications,
       }));
 
-      if (isWithStaff) {
-        const deliveredMsg: ChatMessage = { ...userMsg, deliveryStatus: "delivered" };
-        void fetch("/api/chat/messages", {
+      // Step 1: Always persist customer's message to Postgres first!
+      try {
+        const persistRes = await fetch("/api/chat/messages", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            action: "message",
-            status: state.chatStatus,
-            message: deliveredMsg,
+            action: "send_customer",
+            conversationId: convId,
+            customerId,
+            customerName,
+            status: isWithStaff ? state.chatStatus : "bot",
+            message: { ...userMsg, deliveryStatus: "delivered" },
           }),
-        }).catch(() => {});
-
+        });
+        if (!persistRes.ok) throw new Error("Persist customer message failed");
+        channelRef.current?.postMessage({ type: "CHAT_REFRESH" });
+      } catch {
         commitState((prev) => ({
           ...prev,
           chatMessages: prev.chatMessages.map((m) =>
-            m.id === userMsgId ? { ...m, deliveryStatus: "delivered" } : m
+            m.id === userMsgId
+              ? { ...m, deliveryStatus: "failed" as const, failedRetryPayload: displayText }
+              : m
           ),
         }));
+        pushToast(
+          "error",
+          "Pesan tertunda (koneksi terganggu)",
+          "Pesan tersimpan lokal — tekan 'Coba Kirim Ulang' atau tunggu koneksi tersambung."
+        );
         chatInFlightRef.current = false;
         return;
       }
 
+      if (isWithStaff) {
+        await syncChatFromServer();
+        chatInFlightRef.current = false;
+        return;
+      }
+
+      // Step 2: Obtain AI Assistant consultative explanation & product cards
       try {
         const recentHistory = state.chatMessages.slice(-12).map((m) => ({
           senderType: m.senderType,
           text: m.text,
         }));
 
-        // Collect every product ID already shown in this conversation to prevent duplicate cards
         const seenProductIds = Array.from(
           new Set(
             state.chatMessages.flatMap((m) => [
@@ -1759,6 +1904,8 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
 
         const aiMsg: ChatMessage = {
           id: `msg-ai-${idempotencyKey}`,
+          conversationId: convId,
+          senderId: "ai-assistant",
           senderType: "ai",
           senderName: "AI Assistant — Jati Motor Atelier (MOTOCRAFT)",
           senderRoleLabel: "AI Assistant",
@@ -1766,6 +1913,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
           safetyWarning: data.safetyWarning,
           recommendationId: recId,
           recommendationTitle: data.recommendationTitle,
+          recommendationRationale: data.recommendationRationale,
           oemProducts: rawOem,
           aftermarketProducts: rawAftermarket,
           oemEmptyNote: data.oemEmptyNote,
@@ -1783,8 +1931,20 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
           read: true,
         };
 
+        // Persist AI reply to Postgres so Mechanics see the full thread and refresh never loses it!
+        await fetch("/api/chat/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "send_ai",
+            conversationId: convId,
+            customerId,
+            customerName,
+            message: aiMsg,
+          }),
+        }).catch(() => {});
+
         commitState((prev) => {
-          // Strict frontend deduplication guard: never insert the same AI message ID or recommendationId twice
           if (
             prev.chatMessages.some(
               (m) => m.id === aiMsg.id || (recId && m.recommendationId === recId)
@@ -1802,6 +1962,26 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
             ],
           };
         });
+
+        // Requirement 1B: If customer asked a mechanic directly or reported a technical fault,
+        // automatically forward to specialist mechanic right after giving safe initial AI guidance!
+        if (data.autoForwardToMechanic) {
+          await fetch("/api/chat/messages", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "request_mechanic",
+              conversationId: convId,
+              customerId,
+              customerName,
+              targetMake: data.recommendedTargetMake || "Ducati",
+              reason: displayText.slice(0, 140),
+            }),
+          }).catch(() => {});
+          channelRef.current?.postMessage({ type: "CHAT_REFRESH" });
+        }
+
+        await syncChatFromServer();
       } catch {
         commitState((prev) => ({
           ...prev,
@@ -1827,350 +2007,133 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
       state.chatMessages,
       commitState,
       pushToast,
+      syncChatFromServer,
     ]
   );
 
   const retryCustomerChatMessage = useCallback(
     async (messageId: string) => {
-      if (chatInFlightRef.current) return;
       const target = state.chatMessages.find((m) => m.id === messageId);
       if (!target) return;
-      chatInFlightRef.current = true;
       const retryText = target.failedRetryPayload || target.text;
+      // Remove failed local placeholder before cleanly resending through the full DB pipeline
       commitState((prev) => ({
         ...prev,
-        chatMessages: prev.chatMessages.map((m) =>
-          m.id === messageId ? { ...m, deliveryStatus: "sending" as const } : m
-        ),
+        chatMessages: prev.chatMessages.filter((m) => m.id !== messageId),
       }));
+      await sendCustomerChat(retryText, target.attachments ?? []);
+    },
+    [state.chatMessages, commitState, sendCustomerChat]
+  );
+
+  const claimStaffChat = useCallback(
+    async (conversationId?: string) => {
+      const targetConvId = conversationId || activeConvIdRef.current || "conv-usr-cust-1";
       try {
-        const seenProductIds = Array.from(
-          new Set(
-            state.chatMessages.flatMap((m) => [
-              ...(m.oemProducts ?? []).map((p) => p.id),
-              ...(m.aftermarketProducts ?? []).map((p) => p.id),
-              ...(m.products ?? []).map((p) => p.id),
-            ])
-          )
-        );
-        const res = await fetch("/api/chat/ai", {
+        const res = await fetch("/api/chat/messages", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            message: retryText,
-            vehicleContext: "Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392",
-            turnCount: state.chatMessages.filter((m) => m.senderType === "customer").length,
-            idempotencyKey: `retry-${messageId}`,
-            seenProductIds,
-            history: state.chatMessages.slice(-12).map((m) => ({
-              senderType: m.senderType,
-              text: m.text,
-            })),
+            action: "claim",
+            conversationId: targetConvId,
           }),
         });
-        if (!res.ok) throw new Error("Retry failed");
-        const data = await res.json();
-        const rawOem = Array.isArray(data.oemProducts) ? data.oemProducts : undefined;
-        const rawAftermarket = Array.isArray(data.aftermarketProducts)
-          ? data.aftermarketProducts
-          : undefined;
-        const aiMsg: ChatMessage = {
-          id: `msg-ai-retry-${messageId}`,
-          senderType: "ai",
-          senderName: "AI Assistant — Jati Motor Atelier (MOTOCRAFT)",
-          senderRoleLabel: "AI Assistant",
-          text: data.reply,
-          safetyWarning: data.safetyWarning,
-          recommendationId: data.recommendationId,
-          recommendationTitle: data.recommendationTitle,
-          oemProducts: rawOem,
-          aftermarketProducts: rawAftermarket,
-          oemEmptyNote: data.oemEmptyNote,
-          aftermarketEmptyNote: data.aftermarketEmptyNote,
-          products:
-            !rawOem && !rawAftermarket && Array.isArray(data.products)
-              ? data.products
-              : undefined,
-          detailingServices: Array.isArray(data.detailingServices)
-            ? data.detailingServices
-            : undefined,
-          actions: Array.isArray(data.actions) ? data.actions : undefined,
-          timestamp: nowTimeWib(),
-          deliveryStatus: "read",
-          read: true,
-        };
-        commitState((prev) => {
-          if (prev.chatMessages.some((m) => m.id === aiMsg.id)) return prev;
-          return {
-            ...prev,
-            chatMessages: [
-              ...prev.chatMessages.map((m) =>
-                m.id === messageId
-                  ? { ...m, deliveryStatus: "read" as const, read: true, failedRetryPayload: undefined }
-                  : m
-              ),
-              aiMsg,
-            ],
-          };
-        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          pushToast("error", "Gagal mengambil alih percakapan", err.error || "Periksa sesi login staf Anda.");
+          return;
+        }
+        channelRef.current?.postMessage({ type: "CHAT_REFRESH" });
+        await syncChatFromServer();
+        pushToast(
+          "success",
+          "Percakapan sedang Anda tangani",
+          "Pelanggan langsung melihat status Sedang Ditangani dan pesan sebelumnya ditandai dibaca."
+        );
       } catch {
-        commitState((prev) => ({
-          ...prev,
-          chatMessages: prev.chatMessages.map((m) =>
-            m.id === messageId ? { ...m, deliveryStatus: "failed" as const } : m
-          ),
-        }));
-      } finally {
-        chatInFlightRef.current = false;
+        pushToast("error", "Koneksi terganggu", "Gagal menghubungi server chat.");
       }
     },
-    [state.chatMessages, commitState]
+    [pushToast, syncChatFromServer]
   );
-
-  const requestStaffHandover = useCallback(
-    (reason?: string) => {
-      const customerName = currentUser?.fullName ?? "Bagas Pratama";
-      const customerId = currentUser?.id ?? "usr-cust-1";
-      const lastCustomerMsg =
-        [...state.chatMessages].reverse().find((m) => m.senderType === "customer")?.text ||
-        reason ||
-        "Pelanggan meminta konsultasi langsung dengan mekanik spesialis.";
-
-      const sysMsg: ChatMessage = {
-        id: `sys-${Date.now()}`,
-        senderType: "system",
-        senderName: "Jati Motor Atelier (MOTOCRAFT)",
-        text: `Percakapan & seluruh riwayat Anda telah diteruskan ke Mekanik Spesialis & Tim Teknis (Status: Menunggu Mekanik • Estimasi respons ~5–15 menit pada jam operasional 08:30–17:30 WIB). Notifikasi real-time telah dikirim ke dashboard Mekanik, Kepala Mekanik, dan Admin.`,
-        timestamp: nowTimeWib(),
-        read: true,
-      };
-
-      void fetch("/api/chat/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "handover",
-          status: "waiting_staff",
-          assignedStaffId: null,
-          assignedStaffName: null,
-          message: sysMsg,
-        }),
-      }).catch(() => {});
-
-      commitState((prev) => ({
-        ...prev,
-        chatHandedOverToStaff: true,
-        chatStatus: "waiting_staff",
-        chatAssignedStaff: null,
-        staffNotifications: [
-          {
-            id: `notif-${Date.now()}`,
-            type: "chat_handover",
-            customerId,
-            customerName,
-            vehicleContext: "Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392",
-            preview: `Permintaan konsultasi mekanik: "${lastCustomerMsg.slice(0, 95)}"`,
-            createdAt: nowWibLabel(),
-            read: false,
-            targetRoute: "/mekanik?tab=chat",
-          },
-          ...prev.staffNotifications,
-        ],
-        chatMessages: [...prev.chatMessages, sysMsg],
-        auditLogs: [
-          {
-            id: `aud-${Date.now()}`,
-            timestamp: nowWibLabel(),
-            action: "CHAT_HANDOVER_REQUESTED",
-            actorName: customerName,
-            actorRole: currentUser?.role ?? "customer",
-            targetCode: "LIVE-CHAT",
-            detail: `Penerusan percakapan ke mekanik/staf beserta konteks kendaraan (${lastCustomerMsg.slice(0, 60)}).`,
-          },
-          ...prev.auditLogs,
-        ],
-      }));
-      pushToast(
-        "success",
-        "Percakapan diteruskan ke Mekanik & Staf",
-        "Notifikasi real-time telah dikirim ke dashboard Mekanik & Admin."
-      );
-    },
-    [currentUser, state.chatMessages, commitState, pushToast]
-  );
-
-  const claimStaffChat = useCallback(() => {
-    const staffName = currentUser?.fullName ?? "Dimas Saputra";
-    const roleTag =
-      currentUser?.role === "mechanic"
-        ? "Mekanik Spesialis"
-        : currentUser?.role === "head_mechanic"
-        ? "Kepala Mekanik"
-        : "Admin Operasional";
-    const sysMsg: ChatMessage = {
-      id: `sys-claim-${Date.now()}`,
-      senderType: "system",
-      senderName: "Jati Motor Atelier (MOTOCRAFT)",
-      text: `${staffName} (${roleTag}) telah mengambil alih percakapan (Status: Sedang Ditangani). AI Assistant otomatis dijeda agar jawaban tidak bertabrakan.`,
-      timestamp: nowTimeWib(),
-      read: true,
-    };
-
-    void fetch("/api/chat/messages", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "claim",
-        status: "in_progress",
-        assignedStaffId: currentUser?.id ?? null,
-        assignedStaffName: `${staffName} (${roleTag})`,
-        message: sysMsg,
-      }),
-    }).catch(() => {});
-
-    commitState((prev) => ({
-      ...prev,
-      chatHandedOverToStaff: true,
-      chatStatus: "in_progress",
-      chatAssignedStaff: `${staffName} (${roleTag})`,
-      staffNotifications: prev.staffNotifications.map((n) => ({ ...n, read: true })),
-      chatMessages: [...prev.chatMessages.map((m) => ({ ...m, read: true })), sysMsg],
-    }));
-    pushToast(
-      "success",
-      "Percakapan sedang Anda tangani",
-      "AI otomatis dijeda selama Anda berinteraksi dengan pelanggan."
-    );
-  }, [currentUser, commitState, pushToast]);
 
   const escalateStaffChat = useCallback(
-    (targetStaffId: string) => {
+    async (targetStaffId: string, conversationId?: string) => {
+      const targetConvId = conversationId || activeConvIdRef.current || "conv-usr-cust-1";
       const target = state.managedUsers.find((u) => u.id === targetStaffId);
       if (!target) return;
-      const fromName = currentUser?.fullName ?? "Tim Bengkel";
-      const targetRoleLabel =
-        target.role === "mechanic"
-          ? `Mekanik ${target.specialtyMake || "Spesialis"}`
-          : target.role === "head_mechanic"
-          ? "Kepala Mekanik"
-          : "Staf Aktif";
-      const assignedLabel = `${target.fullName} (${targetRoleLabel})`;
-
-      const sysMsg: ChatMessage = {
-        id: `sys-esc-${Date.now()}`,
-        senderType: "system",
-        senderName: "Jati Motor Atelier (MOTOCRAFT)",
-        text: `Percakapan dialihkan / dieskalasi oleh ${fromName} kepada ${assignedLabel} yang sedang aktif agar pelanggan memperoleh jawaban teknis lebih cepat.`,
-        timestamp: nowTimeWib(),
-        read: true,
-      };
-
-      void fetch("/api/chat/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "escalate",
-          status: "in_progress",
-          assignedStaffId: target.id,
-          assignedStaffName: assignedLabel,
-          message: sysMsg,
-        }),
-      }).catch(() => {});
-
-      commitState((prev) => ({
-        ...prev,
-        chatHandedOverToStaff: true,
-        chatStatus: "in_progress",
-        chatAssignedStaff: assignedLabel,
-        staffNotifications: [
-          {
-            id: `notif-esc-${Date.now()}`,
-            type: "chat_handover",
-            customerId: "usr-cust-1",
-            customerName: "Bagas Pratama",
-            vehicleContext: "Ducati Panigale V4 S (B 4821 KRX) • Eskalasi Chat",
-            preview: `Dialihkan dari ${fromName} ke ${target.fullName}`,
-            createdAt: nowWibLabel(),
-            read: false,
-            targetRoute: target.role === "mechanic" ? "/mekanik?tab=chat" : "/admin?tab=chat",
-          },
-          ...prev.staffNotifications,
-        ],
-        chatMessages: [...prev.chatMessages, sysMsg],
-        auditLogs: [
-          {
-            id: `aud-${Date.now()}`,
-            timestamp: nowWibLabel(),
-            action: "CHAT_ESCALATED",
-            actorName: fromName,
-            actorRole: currentUser?.role ?? "mechanic",
-            targetCode: "LIVE-CHAT",
-            detail: `Eskalasi percakapan pelanggan ke ${assignedLabel}.`,
-          },
-          ...prev.auditLogs,
-        ],
-      }));
-
-      pushToast(
-        "success",
-        `Percakapan dialihkan ke ${target.fullName}`,
-        "Notifikasi real-time telah diteruskan ke mekanik/staf aktif tujuan."
-      );
+      try {
+        const res = await fetch("/api/chat/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "escalate",
+            conversationId: targetConvId,
+            targetStaffId,
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          pushToast("error", "Gagal mengalihkan percakapan", err.error || "Coba lagi.");
+          return;
+        }
+        channelRef.current?.postMessage({ type: "CHAT_REFRESH" });
+        await syncChatFromServer();
+        pushToast(
+          "success",
+          `Percakapan dialihkan ke ${target.fullName}`,
+          "Notifikasi real-time telah diteruskan ke mekanik/staf aktif tujuan."
+        );
+      } catch {
+        pushToast("error", "Koneksi terganggu", "Gagal mengalihkan percakapan.");
+      }
     },
-    [state.managedUsers, currentUser, commitState, pushToast]
+    [state.managedUsers, pushToast, syncChatFromServer]
   );
 
-  const resolveStaffChat = useCallback(() => {
-    const staffName = currentUser?.fullName ?? "Siti Rahmawati";
-    const sysMsg: ChatMessage = {
-      id: `sys-res-${Date.now()}`,
-      senderType: "system",
-      senderName: "Jati Motor Atelier (MOTOCRAFT)",
-      text: `Sesi konsultasi staf ditandai Selesai oleh ${staffName}. Riwayat percakapan tetap tersimpan, dan AI Assistant siap membantu kembali secara instan kapan saja.`,
-      timestamp: nowTimeWib(),
-      read: true,
-    };
-
-    void fetch("/api/chat/messages", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "resolve",
-        status: "bot",
-        assignedStaffId: null,
-        assignedStaffName: null,
-        message: sysMsg,
-      }),
-    }).catch(() => {});
-
-    commitState((prev) => ({
-      ...prev,
-      chatHandedOverToStaff: false,
-      chatStatus: "resolved",
-      chatAssignedStaff: null,
-      staffNotifications: prev.staffNotifications.map((n) => ({ ...n, read: true })),
-      chatMessages: [...prev.chatMessages, sysMsg],
-    }));
-    pushToast("success", "Percakapan ditandai Selesai", "Pelanggan dapat melihat riwayat atau memulai konsultasi baru.");
-  }, [currentUser, commitState, pushToast]);
+  const resolveStaffChat = useCallback(
+    async (conversationId?: string) => {
+      const targetConvId = conversationId || activeConvIdRef.current || "conv-usr-cust-1";
+      try {
+        const res = await fetch("/api/chat/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "resolve",
+            conversationId: targetConvId,
+          }),
+        });
+        if (!res.ok) return;
+        channelRef.current?.postMessage({ type: "CHAT_REFRESH" });
+        await syncChatFromServer();
+        pushToast("success", "Percakapan ditandai Selesai", "Riwayat tetap tersimpan aman di database.");
+      } catch {
+        pushToast("error", "Koneksi terganggu", "Gagal menandai percakapan selesai.");
+      }
+    },
+    [pushToast, syncChatFromServer]
+  );
 
   const sendStaffReply = useCallback(
-    (text: string, attachments: ChatAttachment[] = []) => {
+    async (text: string, attachments: ChatAttachment[] = [], conversationId?: string) => {
       const trimmed = text.trim();
       if (!trimmed && attachments.length === 0) return;
+      const targetConvId = conversationId || activeConvIdRef.current || "conv-usr-cust-1";
       const staffName = currentUser?.fullName ?? "Dimas Saputra";
       const roleLabel =
         currentUser?.role === "mechanic"
           ? `Mekanik ${currentUser.specialtyMake || "Spesialis"}`
           : currentUser?.role === "head_mechanic"
           ? "Kepala Mekanik"
-          : "Staf Operasional";
+          : "Admin Operasional";
       const displayText =
         trimmed ||
         `Mengirim ${attachments.length} lampiran dokumentasi (${attachments.map((a) => a.fileName).join(", ")})`;
 
       const staffMsg: ChatMessage = {
-        id: `stf-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        id: `stf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        conversationId: targetConvId,
+        senderId: currentUser?.id,
         senderType: "staff",
         senderName: staffName,
         senderRoleLabel: roleLabel,
@@ -2181,32 +2144,37 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         read: true,
       };
 
-      void fetch("/api/chat/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "message",
-          status: "in_progress",
-          assignedStaffId: currentUser?.id ?? null,
-          assignedStaffName: `${staffName} (${roleLabel})`,
-          message: staffMsg,
-        }),
-      }).catch(() => {});
-
-      commitState((prev) => ({
-        ...prev,
-        chatHandedOverToStaff: true,
-        chatStatus: "in_progress",
-        chatAssignedStaff: `${staffName} (${roleLabel})`,
-        staffNotifications: prev.staffNotifications.map((n) => ({ ...n, read: true })),
-        chatMessages: [...prev.chatMessages.map((m) => ({ ...m, read: true })), staffMsg],
-      }));
+      try {
+        const res = await fetch("/api/chat/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "send_staff",
+            conversationId: targetConvId,
+            message: staffMsg,
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          pushToast("error", "Gagal mengirim balasan", err.error || "Periksa hak akses staf Anda.");
+          return;
+        }
+        channelRef.current?.postMessage({ type: "CHAT_REFRESH" });
+        await syncChatFromServer();
+      } catch {
+        pushToast("error", "Koneksi terganggu", "Balasan gagal tersimpan ke database. Silakan coba kembali.");
+      }
     },
-    [currentUser, commitState]
+    [currentUser, pushToast, syncChatFromServer]
   );
 
   const markNotificationRead = useCallback(
     (id: string) => {
+      void fetch("/api/chat/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "mark_notifications_read", notificationId: id }),
+      }).catch(() => {});
       commitState((prev) => ({
         ...prev,
         staffNotifications: prev.staffNotifications.map((n) =>
@@ -2218,6 +2186,11 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
   );
 
   const markAllNotificationsRead = useCallback(() => {
+    void fetch("/api/chat/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "mark_notifications_read" }),
+    }).catch(() => {});
     commitState((prev) => ({
       ...prev,
       staffNotifications: prev.staffNotifications.map((n) => ({ ...n, read: true })),
@@ -2561,6 +2534,11 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
     [currentUser, commitState, pushToast]
   );
 
+  const activeConversation =
+    chatConversations.find((c) => c.id === activeConversationId) ??
+    chatConversations[0] ??
+    null;
+
   return (
     <MotocraftContext.Provider
       value={{
@@ -2568,6 +2546,12 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         currentUser,
         accounts: state.managedUsers,
         serviceHistory,
+        chatConversations,
+        activeConversationId,
+        activeConversation,
+        chatDbBacked,
+        setActiveConversationId,
+        syncChatFromServer,
         toasts,
         isOffline,
         pushToast,

@@ -1,8 +1,9 @@
 import type { ChatMessage, ChatSessionStatus } from "@/lib/types";
 
 export interface ChatBusEvent {
-  type: "message" | "meta" | "notification" | "connected";
+  type: "message" | "meta" | "notification" | "connected" | "sync";
   timestamp: string;
+  conversationId?: string;
   message?: ChatMessage;
   status?: ChatSessionStatus;
   assignedStaffId?: string | null;

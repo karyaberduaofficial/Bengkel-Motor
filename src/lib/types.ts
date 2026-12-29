@@ -475,7 +475,9 @@ export type ChatSessionStatus = "bot" | "waiting_staff" | "in_progress" | "resol
 
 export interface StaffNotification {
   id: string;
-  type: "chat_handover" | "chat_customer_message";
+  conversationId?: string;
+  targetStaffId?: string | null;
+  type: "chat_handover" | "chat_customer_message" | "chat_escalated";
   customerId: string;
   customerName: string;
   vehicleContext: string;
@@ -485,8 +487,28 @@ export interface StaffNotification {
   targetRoute: string;
 }
 
+export interface ChatConversationSummary {
+  id: string;
+  customerId: string;
+  customerName: string;
+  vehicleContext: string;
+  status: ChatSessionStatus;
+  assignedStaffId: string | null;
+  assignedStaffName: string | null;
+  targetMake: string | null;
+  unansweredSince: string | null;
+  escalationCount: number;
+  staffViewingBy: string | null;
+  unreadForStaff: number;
+  unreadForCustomer: number;
+  updatedAt: string;
+  messages: ChatMessage[];
+}
+
 export interface ChatMessage {
   id: string;
+  conversationId?: string;
+  senderId?: string;
   senderType: "customer" | "ai" | "staff" | "system";
   senderName: string;
   senderRoleLabel?: string;
@@ -494,6 +516,7 @@ export interface ChatMessage {
   safetyWarning?: string;
   recommendationId?: string;
   recommendationTitle?: string;
+  recommendationRationale?: string;
   oemProducts?: ChatProductCard[];
   aftermarketProducts?: ChatProductCard[];
   oemEmptyNote?: string;

@@ -71,6 +71,7 @@ function CatalogInner() {
   );
   const [sortBy, setSortBy] = useState<"relevance" | "price_asc" | "price_desc">("relevance");
   const [onlyInStock, setOnlyInStock] = useState<boolean>(false);
+  const [onlyWithPhoto, setOnlyWithPhoto] = useState<boolean>(false);
   const [onlyMatchingMake, setOnlyMatchingMake] = useState<boolean>(false);
   const [page, setPage] = useState<number>(1);
   const [activeProduct, setActiveProduct] = useState<ProductItem | null>(null);
@@ -114,7 +115,7 @@ function CatalogInner() {
   // Reset pagination when filters change
   useEffect(() => {
     setPage(1);
-  }, [selectedCategory, selectedMake, selectedModel, selectedYear, partType, selectedBrand, query, sortBy, onlyInStock, onlyMatchingMake]);
+  }, [selectedCategory, selectedMake, selectedModel, selectedYear, partType, selectedBrand, query, sortBy, onlyInStock, onlyWithPhoto, onlyMatchingMake]);
 
   const brandOptions = useMemo(() => {
     return ["Semua Produsen", ...Array.from(new Set(products.map((p) => p.brand))).sort()];
@@ -201,6 +202,7 @@ function CatalogInner() {
       if (partType !== "Semua" && p.type !== partType) return false;
       if (selectedBrand !== "Semua Produsen" && p.brand !== selectedBrand) return false;
       if (onlyInStock && getAvailableStock(p) <= 0) return false;
+      if (onlyWithPhoto && (!p.imageUrl || !p.imageUrl.trim())) return false;
       if (onlyMatchingMake && selectedMake !== "Semua Merek") {
         const fit = resolveFitment(p);
         if (!fit || fit.state === "Not Compatible") return false;
@@ -234,6 +236,7 @@ function CatalogInner() {
     partType,
     selectedBrand,
     onlyInStock,
+    onlyWithPhoto,
     onlyMatchingMake,
     selectedMake,
     selectedModel,
@@ -256,6 +259,7 @@ function CatalogInner() {
     setSelectedBrand("Semua Produsen");
     setQuery("");
     setOnlyInStock(false);
+    setOnlyWithPhoto(false);
     setOnlyMatchingMake(false);
     setSortBy("relevance");
     setPage(1);
@@ -272,7 +276,7 @@ function CatalogInner() {
           <div className="mc-eyebrow">
             Jati Motor Atelier (MOTOCRAFT) • {products.length} Spare Part Terverifikasi • 12 Kategori
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ivory mt-1">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ivory mt-1 mc-text-reveal">
             Katalog Sparepart &amp; Cek Kompatibilitas Motor
           </h1>
           <p className="text-xs sm:text-sm text-muted mt-1 max-w-3xl">
@@ -683,6 +687,15 @@ function CatalogInner() {
               />
               <span>Tersedia saja</span>
             </label>
+            <label className="inline-flex items-center gap-2 text-ivory font-medium cursor-pointer">
+              <input
+                type="checkbox"
+                checked={onlyWithPhoto}
+                onChange={(e) => setOnlyWithPhoto(e.target.checked)}
+                className="w-4 h-4 accent-[#855e28]"
+              />
+              <span>Foto produk resmi</span>
+            </label>
             <span className="text-muted font-mono">
               Menampilkan <strong className="text-ivory">{filteredProducts.length}</strong> produk
             </span>
@@ -698,8 +711,8 @@ function CatalogInner() {
             Tidak ada sparepart yang cocok dengan filter saat ini
           </h2>
           <p className="text-xs text-muted max-w-md mx-auto">
-            Coba ubah kategori dropdown, jenis produk, atau reset filter untuk menampilkan seluruh
-            336 produk katalog terverifikasi.
+            Coba ubah kategori dropdown, jenis produk, atau reset filter untuk menampilkan seluruh{" "}
+            {products.length} produk katalog terverifikasi.
           </p>
           <button type="button" onClick={resetAllFilters} className="mc-btn-primary text-xs">
             Reset Semua Filter
@@ -708,7 +721,7 @@ function CatalogInner() {
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {paginatedProducts.map((p) => {
+            {paginatedProducts.map((p, idx) => {
               const avail = getAvailableStock(p);
               const fit = resolveFitment(p);
               const fitBadgeClass =
@@ -723,10 +736,23 @@ function CatalogInner() {
               const stockLabel =
                 avail <= 0 ? "Stok Habis" : avail <= p.reorderLevel ? `Terbatas (${avail})` : `Tersedia (${avail})`;
 
+              const staggerClass =
+                idx % 6 === 0
+                  ? ""
+                  : idx % 6 === 1
+                  ? "mc-stagger-1"
+                  : idx % 6 === 2
+                  ? "mc-stagger-2"
+                  : idx % 6 === 3
+                  ? "mc-stagger-3"
+                  : idx % 6 === 4
+                  ? "mc-stagger-4"
+                  : "mc-stagger-5";
+
               return (
                 <article
                   key={p.id}
-                  className="group mc-panel mc-card-interactive overflow-hidden flex flex-col h-full"
+                  className={`group mc-panel mc-card-interactive mc-card-enter ${staggerClass} overflow-hidden flex flex-col h-full`}
                 >
                   {/* Uniform 4:3 Accurate HD Image or Technical Spec Placeholder */}
                   <div className="relative aspect-[4/3] w-full bg-obsidian border-b border-[color:var(--mc-line)] overflow-hidden">

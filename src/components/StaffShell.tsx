@@ -165,7 +165,7 @@ export function StaffShell({
               <BrandLogo size={22} />
             </Link>
             <div className="min-w-0">
-              <h1 className="font-display font-bold text-base sm:text-lg text-ivory truncate">
+              <h1 className="font-display font-bold text-base sm:text-lg text-ivory truncate mc-text-reveal">
                 {activeLabel}
               </h1>
               <div className="text-[11px] text-muted hidden sm:block truncate">
@@ -290,7 +290,9 @@ export function StaffShell({
         </div>
 
         <main id="main-content" className="p-4 sm:p-7 max-w-7xl w-full mx-auto space-y-6 flex-1 mc-page-enter">
-          {children}
+          <div key={activeTab} className="mc-tab-panel-enter space-y-6">
+            {children}
+          </div>
         </main>
       </div>
     </div>

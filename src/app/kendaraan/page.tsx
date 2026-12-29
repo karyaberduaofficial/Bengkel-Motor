@@ -47,7 +47,7 @@ export default function KendaraanPage() {
             <div className="mc-eyebrow">
               Jati Motor Atelier (MOTOCRAFT) • {VEHICLE_MODELS.length} Model Produksi Asli
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-ivory mt-1">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-ivory mt-1 mc-text-reveal">
               Katalog Model Kendaraan &amp; Spesifikasi Pabrikan
             </h1>
             <p className="text-xs sm:text-sm text-muted mt-1.5 max-w-3xl">

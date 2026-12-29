@@ -570,6 +570,7 @@ const BLUEPRINTS: CategoryBluePrint[] = [
 export const UNIQUE_SKU_PHOTO_MAP: Record<string, string> = {
   // EXHAUST SYSTEM — 100% authentic brand-matched unique exhaust photos (zero wrong-brand logos!)
   "EX-OEM-01-DUC": "/images/motocraft/part_ex_ducati_oem.jpg", // Ducati Genuine OEM Silencer
+  "EX-OEM-04-BMW": "/images/motocraft/part_ex_bmw_s1000rr_oem.jpg", // BMW Motorrad Genuine Titanium Rear Silencer
   "EX-OEM-11-KAW": "/images/motocraft/part_ex_oem_stainless.jpg", // Kawasaki Genuine Ninja ZX-4RR OEM Silencer
   "EX-AFT-11-AKR": "/images/motocraft/part_ex_akrapovic_carbon.jpg", // Akrapovic Carbon Slip-On ZX-4RR (authentic Akrapovic)
   "EX-AFT-12-YOS": "/images/motocraft/part_ex_yoshimura_carbon.jpg", // Yoshimura AT2 Carbon Slip-On ZX-4RR (authentic Yoshimura)
@@ -591,28 +592,39 @@ export const UNIQUE_SKU_PHOTO_MAP: Record<string, string> = {
   "BR-AFT-08-MOT": "/images/motocraft/part_brake_fluid.jpg", // Motul RBF 660 Brake Fluid
   "BR-OEM-01-DUC": "/images/motocraft/part_brk_brembo_p4.jpg", // Ducati Genuine Brembo Stylema Pad Set
   "BR-OEM-02-DUC": "/images/motocraft/part_disc_rotor.jpg", // Ducati Genuine 330mm Semi-Floating Rotor
+  "BR-OEM-04-BMW": "/images/motocraft/part_bmw_s1000rr_detail1.jpg", // BMW Genuine Front Sintered Brake Pads (S 1000 RR)
+  "BR-OEM-05-BMW": "/images/motocraft/part_brk_front_rotor_cu.jpg", // BMW Genuine 305 mm Front Brake Rotor + ABS Ring
   "BR-OEM-09-APR": "/images/motocraft/part_brk_aprilia_disc.jpg", // Aprilia Genuine Stylema Pad Set
   "BR-OEM-10-APR": "/images/motocraft/part_brk_rear_assembly.jpg", // Aprilia Genuine 220mm Rear Brake Disc
   "BR-MOD-01-DUC": "/images/motocraft/part_monobloc.jpg", // Brembo GP4-MS Billet Monobloc Kit
+  "BR-MOD-03-BMW": "/images/motocraft/part_brk_bmw_brembo.jpg", // Brembo Radial Brake Kit BMW S 1000 RR
   "BR-MOD-05-KAW": "/images/motocraft/part_brk_brembo_disc.jpg", // Brembo SuperSport 330mm Rotor ZX-10R
   "BR-AFT-11-BRE": "/images/motocraft/part_brk_brembo_black.jpg", // Brembo SA Sintered Front Brake Pads ZX-4RR
 
-  // SUSPENSION — distinct Ohlins shock, fork & damper photos
+  // SUSPENSION — distinct Ohlins shock, fork, race shock & steering damper photos
+  "SU-OEM-02-DUC": "/images/motocraft/part_sus_elec_damper.jpg", // Ducati Genuine Ohlins Electronic Steering Damper
   "SU-AFT-01-OHL": "/images/motocraft/part_sus_ohlins_yellow.jpg", // Ohlins TTX GP Rear Shock ZX-10R
+  "SU-AFT-03-K-T": "/images/motocraft/part_sus_race_shock.jpg", // K-Tech DDS Pro Rear Shock ZX-6R
   "SU-AFT-05-OHL": "/images/motocraft/part_damper.jpg", // Ohlins SD 008 Steering Damper
   "SU-MOD-01-DUC": "/images/motocraft/part_fork.jpg", // Ohlins FGRT 214 Front Fork V4
+  "SU-MOD-02-DUC": "/images/motocraft/part_sus_ducati_rear.jpg", // Ohlins TTX GP DU 468 Rear Shock Panigale V2
+  "SU-MOD-08-APR": "/images/motocraft/part_sus_side_damper.jpg", // Matris SDR Titanium-Cylinder Steering Damper
   "SU-OEM-08-KAW": "/images/motocraft/part_shock.jpg", // Kawasaki Genuine Ohlins Rear Shock Z900 SE
 
   // HANDLEBAR, REARSET & BODYWORK — distinct real photos
   "HS-OEM-03-DUC": "/images/motocraft/part_handlebar.jpg", // Ducati Genuine Tapered Handlebar
+  "HS-AFT-03-LSL": "/images/motocraft/part_hs_fatbar.jpg", // LSL X01 Fatbar Tapered Handlebar 28.6mm
+  "FR-OEM-01-DUC": "/images/motocraft/part_fr_cnc_footpeg.jpg", // Ducati Genuine Rider Footpeg & Heel Guard Set
   "FR-MOD-06-KAW": "/images/motocraft/part_rearset.jpg", // BabyFace Performance Step Kit Gold ZX-4RR
   "BK-MOD-01-DUC": "/images/motocraft/ducati_wing.jpg", // Ducati Performance Matte Carbon Winglet Kit
   "BK-AFT-05-FUL": "/images/motocraft/part_carbon.jpg", // Fullsix Autoclave Carbon Front Fender
   "BK-OEM-01-DUC": "/images/motocraft/part_fairing.jpg", // Ducati Genuine Upper Side Fairing Panel
 
   // WHEEL, TIRE, LIGHTING, AIR FILTER, ENGINE, CHAIN & PROTECTION — 100% distinct real photos
+  "WT-OEM-02-DUC": "/images/motocraft/part_whl_abs_sensor.jpg", // Ducati Genuine Front Wheel Bearing & ABS Sensor Assembly
   "WT-AFT-01-PIR": "/images/motocraft/part_tire.jpg", // Pirelli Diablo Supercorsa
   "WT-MOD-01-DUC": "/images/motocraft/part_wheel.jpg", // Forged Wheel Upgrade
+  "WT-MOD-07-APR": "/images/motocraft/part_whl_aprilia_forged.jpg", // OZ Racing Gass RS-A Forged Wheel Set RSV4
   "WT-OEM-04-BMW": "/images/motocraft/part_whl_abs_hub.jpg", // BMW Genuine Front Wheel Hub & ABS Ring
   "LE-OEM-01-DUC": "/images/motocraft/part_headlight.jpg", // Ducati Genuine LED Headlight
   "LE-AFT-01-YUA": "/images/motocraft/part_battery.jpg", // Yuasa AGM Battery
@@ -624,6 +636,7 @@ export const UNIQUE_SKU_PHOTO_MAP: Record<string, string> = {
   "EN-OEM-07-KAW": "/images/motocraft/part_oilfilter.jpg", // Kawasaki Genuine Spin-On Oil Filter (ZX-10R)
   "EN-OEM-02-DUC": "/images/motocraft/part_engine_block.jpg", // Ducati Engine Component
   "CS-AFT-01-D.I": "/images/motocraft/part_chain.jpg", // D.I.D 525 ZVM-X2 Gold X-Ring Chain
+  "CS-AFT-06-REN": "/images/motocraft/part_chn_alu_sprocket.jpg", // Renthal Ultralight 7075-T6 Hard Anodized Rear 43T
   "CS-OEM-07-KAW": "/images/motocraft/part_chn_macro_gold.jpg", // Kawasaki Genuine Drive Chain
   "CS-MOD-05-KAW": "/images/motocraft/part_chn_rear_sprocket.jpg", // Rear Sprocket Kit
   "PR-OEM-01-DUC": "/images/motocraft/part_radiator.jpg", // Ducati Genuine Water & Oil Cooler Mesh Guard

@@ -80,6 +80,11 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
     detailingServices,
     motorcycles,
     workshopSettings,
+    chatConversations,
+    activeConversationId,
+    activeConversation,
+    chatDbBacked,
+    setActiveConversationId,
     chatMessages,
     chatStatus,
     chatAssignedStaff,
@@ -96,10 +101,14 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
   } = useMotocraft();
 
   const [escalateTargetId, setEscalateTargetId] = useState<string>("");
+  const [selectedMechanicId, setSelectedMechanicId] = useState<string>("");
   const activeMechanics = accounts.filter(
     (a) =>
       (a.role === "mechanic" || a.role === "head_mechanic" || a.role === "admin") &&
       a.id !== currentUser?.id
+  );
+  const specialistMechanics = accounts.filter(
+    (a) => a.role === "mechanic" || a.role === "head_mechanic"
   );
 
   const [input, setInput] = useState("");
@@ -257,7 +266,9 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
     setUploadError(null);
 
     if (mode === "staff") {
-      sendStaffReply(textToSend, filesToSend);
+      setSending(true);
+      await sendStaffReply(textToSend, filesToSend, activeConversationId);
+      setSending(false);
     } else {
       setSending(true);
       await sendCustomerChat(textToSend, filesToSend);
@@ -287,7 +298,7 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
               {!compact ? (
                 <h2 className="font-display font-bold text-base text-ivory">
                   {mode === "staff"
-                    ? "Inbox Live Chat Pelanggan — Bagas Pratama"
+                    ? `Inbox Live Chat Pelanggan — ${activeConversation?.customerName || "Bagas Pratama"}`
                     : "Live Chat Jati Motor Atelier (MOTOCRAFT)"}
                 </h2>
               ) : null}
@@ -298,6 +309,11 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
                 <Clock className="w-3 h-3" />
                 {statusMeta.label}
               </span>
+              {chatDbBacked ? (
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-graphite text-[color:var(--mc-teal-text)] border border-[color:var(--mc-teal)]/30">
+                  DB Live Sync ✓
+                </span>
+              ) : null}
               {mode === "staff" && unreadCustomerCount > 0 ? (
                 <span
                   className="px-2 py-0.5 rounded-md text-[10.5px] font-bold"
@@ -312,7 +328,12 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
             </div>
             {!compact ? (
               <div className="font-mono text-[11px] text-muted mt-0.5 truncate">
-                Konteks Kendaraan: Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392
+                Konteks Kendaraan:{" "}
+                {activeConversation?.vehicleContext ||
+                  "Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392"}
+                {activeConversation?.escalationCount
+                  ? ` • Eskalasi #${activeConversation.escalationCount}`
+                  : ""}
               </div>
             ) : null}
           </div>
@@ -322,22 +343,44 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
               chatStatus === "waiting_staff" || chatStatus === "in_progress" ? (
                 <span className="text-[11px] font-semibold text-bronze px-2.5 py-1 rounded border border-bronze/40 bg-bronze/10">
                   {chatStatus === "waiting_staff"
-                    ? "Antrean Staf ✓"
-                    : "Terhubung Staf ✓"}
+                    ? `Menunggu ${chatAssignedStaff || "Mekanik"} (SLA 5 dtk)`
+                    : `Ditangani • ${chatAssignedStaff || "Mekanik"}`}
                 </span>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => requestStaffHandover()}
-                  className="mc-btn-primary h-8 px-3 text-[11px]"
-                >
-                  <Users className="w-3.5 h-3.5" /> Hubungi Staf
-                </button>
+                <div className="flex items-center gap-1.5">
+                  {!compact ? (
+                    <select
+                      aria-label="Pilih mekanik tujuan (opsional)"
+                      value={selectedMechanicId}
+                      onChange={(e) => setSelectedMechanicId(e.target.value)}
+                      className="mc-input h-8 min-h-0 py-0.5 px-2 text-[11px] w-40"
+                    >
+                      <option value="">Mekanik Otomatis</option>
+                      {specialistMechanics.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.fullName} ({m.specialtyMake || "QA"})
+                        </option>
+                      ))}
+                    </select>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void requestStaffHandover(
+                        "Pelanggan meminta konsultasi langsung dengan mekanik.",
+                        selectedMechanicId || undefined
+                      )
+                    }
+                    className="mc-btn-primary h-8 px-3 text-[11px]"
+                  >
+                    <Users className="w-3.5 h-3.5" /> Tanya Mekanik
+                  </button>
+                </div>
               )
             ) : chatStatus !== "in_progress" ? (
               <button
                 type="button"
-                onClick={claimStaffChat}
+                onClick={() => void claimStaffChat(activeConversationId)}
                 className="mc-btn-primary h-9 px-3.5 text-xs"
               >
                 <UserCheck className="w-3.5 h-3.5" /> Tangani Percakapan
@@ -364,7 +407,7 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
                       disabled={!escalateTargetId}
                       onClick={() => {
                         if (!escalateTargetId) return;
-                        escalateStaffChat(escalateTargetId);
+                        void escalateStaffChat(escalateTargetId, activeConversationId);
                         setEscalateTargetId("");
                       }}
                       className="mc-btn-secondary h-9 px-2.5 text-[11px]"
@@ -375,7 +418,7 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
                 ) : null}
                 <button
                   type="button"
-                  onClick={resolveStaffChat}
+                  onClick={() => void resolveStaffChat(activeConversationId)}
                   className="mc-btn-secondary h-9 px-3.5 text-xs"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 text-[color:var(--mc-teal-text)]" /> Tandai
@@ -386,20 +429,57 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
           </div>
         </div>
 
-        {/* Transparent Waiting Queue Banner */}
+        {/* Staff Multi-Customer Queue Selector (strict per-customer thread isolation!) */}
+        {mode === "staff" && chatConversations.length > 0 ? (
+          <div className="px-3.5 py-2 border-b border-[color:var(--mc-line)] bg-obsidian/50 flex items-center gap-2 overflow-x-auto">
+            <span className="text-[10.5px] font-bold uppercase text-muted shrink-0">
+              Antrean ({chatConversations.length}):
+            </span>
+            {chatConversations.map((conv) => {
+              const isSelected = conv.id === activeConversationId;
+              const needsReply = Boolean(conv.unansweredSince);
+              return (
+                <button
+                  key={conv.id}
+                  type="button"
+                  onClick={() => setActiveConversationId(conv.id)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap border transition-colors inline-flex items-center gap-1.5 ${
+                    isSelected
+                      ? "bg-bronze/20 border-bronze text-ivory"
+                      : "bg-surface border-[color:var(--mc-line)] text-muted hover:text-ivory"
+                  }`}
+                >
+                  <span>{conv.customerName}</span>
+                  {conv.unreadForStaff > 0 || needsReply ? (
+                    <span className="px-1.5 py-0.2 rounded-full bg-[color:var(--mc-red)] text-white font-mono text-[9.5px]">
+                      {conv.unreadForStaff || "!"}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {/* Transparent Waiting Queue & 5-Second SLA Status Banner */}
         {mode === "customer" && chatStatus === "waiting_staff" ? (
           <div
-            className="px-3.5 py-2 border-b border-[color:var(--mc-line)] text-[11.5px] flex items-center justify-between gap-2"
+            className="px-3.5 py-2 border-b border-[color:var(--mc-line)] text-[11.5px] flex flex-wrap items-center justify-between gap-2"
             style={{
               backgroundColor: "var(--mc-amber-bg)",
               color: "var(--mc-amber-text)",
             }}
           >
             <span className="font-semibold">
-              Menunggu respons staf Jati Motor Atelier (MOTOCRAFT). Riwayat &amp; lampiran Anda
-              tersimpan aman.
+              Pesan telah masuk ke antrean {chatAssignedStaff || "Mekanik Aktif"}. Target respons
+              awal maksimal 5 detik — apabila petugas belum tersedia, sistem otomatis mengeskalasi
+              ke mekanik aktif berikutnya.
             </span>
-            <span className="font-mono text-[10.5px] shrink-0">Antrean #1</span>
+            <span className="font-mono text-[10.5px] shrink-0">
+              {activeConversation?.escalationCount
+                ? `Eskalasi Aktif #${activeConversation.escalationCount}`
+                : "Antrean Prioritas #1"}
+            </span>
           </div>
         ) : null}
 
@@ -424,7 +504,7 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
             return (
               <div
                 key={m.id}
-                className={`flex flex-col ${isOwnBubble ? "items-end" : "items-start"} mc-fade-in`}
+                className={`flex flex-col ${isOwnBubble ? "items-end" : "items-start"} mc-chat-bubble-in`}
               >
                 <div className="flex items-center gap-1.5 text-[10.5px] text-muted mb-1">
                   {m.senderType === "ai" ? (
@@ -678,6 +758,13 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
                           </div>
                         )}
                       </div>
+
+                      {/* Step 4 of Consultative AI Flow: Post-Card Selection Rationale & Next Guidance */}
+                      {m.recommendationRationale ? (
+                        <div className="rounded-lg border border-bronze/35 bg-bronze/5 px-3 py-2.5 text-[11.5px] leading-relaxed text-ivory whitespace-pre-line">
+                          {renderFormattedChatText(m.recommendationRationale)}
+                        </div>
+                      ) : null}
                     </div>
                   ) : m.products && m.products.length > 0 ? (
                     <div
