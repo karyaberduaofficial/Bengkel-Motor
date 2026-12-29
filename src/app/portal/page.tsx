@@ -9,7 +9,9 @@ import {
   BookOpen,
   Calendar,
   CheckCircle2,
+  Droplets,
   FileText,
+  History,
   Home,
   LogOut,
   MessageSquare,
@@ -22,6 +24,7 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { LiveChatPanel } from "@/components/LiveChatPanel";
+import { ServiceHistoryPanel } from "@/components/ServiceHistoryPanel";
 import { QrCodeSvg } from "@/components/QrCodeSvg";
 import { RoleGuard } from "@/components/RoleGuard";
 import { useMotocraft } from "@/lib/store";
@@ -37,6 +40,7 @@ type PortalTab =
   | "dashboard"
   | "booking"
   | "tracking"
+  | "history"
   | "passport"
   | "loyalty"
   | "chat"
@@ -144,6 +148,7 @@ function CustomerPortalInner() {
     { id: "dashboard", label: "Dashboard & Garasi", icon: <Home className="w-4 h-4" /> },
     { id: "booking", label: "Booking & QR Check-In", icon: <Calendar className="w-4 h-4" /> },
     { id: "tracking", label: "Tracking & Estimasi", icon: <Activity className="w-4 h-4" /> },
+    { id: "history", label: "Riwayat Servis", icon: <History className="w-4 h-4" /> },
     { id: "passport", label: "Passport, Garansi & PDF", icon: <BookOpen className="w-4 h-4" /> },
     { id: "loyalty", label: "Loyalty & Rewards", icon: <Award className="w-4 h-4" /> },
     { id: "chat", label: "Live Chat & AI", icon: <MessageSquare className="w-4 h-4" /> },
@@ -168,7 +173,7 @@ function CustomerPortalInner() {
   };
 
   return (
-    <div className="min-h-screen flex bg-obsidian text-ivory pb-20 lg:pb-0">
+    <div className="min-h-screen flex bg-transparent text-ivory pb-20 lg:pb-0">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-64 shrink-0 border-r border-slate/60 bg-surface flex-col justify-between p-4 sticky top-0 h-screen">
         <div className="space-y-4">
@@ -266,7 +271,7 @@ function CustomerPortalInner() {
           </div>
         </header>
 
-        <main id="main-content" className="p-4 sm:p-7 max-w-7xl w-full mx-auto space-y-6">
+        <main id="main-content" className="p-4 sm:p-7 max-w-7xl w-full mx-auto space-y-6 mc-page-enter">
           {/* TAB 1: DASHBOARD, MY GARAGE & SERVICE REMINDERS (Screen 05) */}
           {activeTab === "dashboard" ? (
             <div className="space-y-6">
@@ -1344,6 +1349,18 @@ function CustomerPortalInner() {
           ) : null}
 
           {/* TAB 7: PROFILE, THEME & SECURITY */}
+            {/* TAB: PROFIL & KEAMANAN */}
+          {activeTab === "history" ? (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Link href="/layanan" className="mc-btn-secondary h-9 px-3.5 text-xs">
+                  <Droplets className="w-3.5 h-3.5 text-bronze" /> Booking Layanan Detailing &amp; Treatment
+                </Link>
+              </div>
+              <ServiceHistoryPanel mode="customer" />
+            </div>
+          ) : null}
+
           {activeTab === "profil" ? (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <form

@@ -20,6 +20,9 @@ export interface UserAccount {
   originRegion?: string;
   jobTitle?: string;
   department?: string;
+  staffCategory?: "mechanic" | "detailing" | "operations";
+  specialtyMake?: "Ducati" | "BMW Motorrad" | "Kawasaki" | "Aprilia" | "Multi-Brand";
+  availabilityStatus?: "Tersedia" | "Sedang Bertugas" | "Siaga QA";
   certifications?: string[];
   experienceYears?: number;
   specializations?: string[];
@@ -31,10 +34,15 @@ export interface UserAccount {
 
 export interface StaffProfile {
   id: string;
+  userId?: string;
   initials: string;
   name: string;
   role: string;
   department: string;
+  staffCategory: "mechanic" | "detailing" | "operations";
+  specialtyMake?: "Ducati" | "BMW Motorrad" | "Kawasaki" | "Aprilia";
+  treatmentSpecialty?: string;
+  availabilityStatus: "Tersedia" | "Sedang Bertugas" | "Siaga QA";
   originRegion: string;
   photoUrl: string;
   experience: string;
@@ -43,6 +51,86 @@ export interface StaffProfile {
   competencies: string[];
   trainingStandard: string;
   isRepresentativePhoto: boolean;
+}
+
+export interface DetailingServiceItem {
+  id: string;
+  slug: string;
+  name: string;
+  category:
+    | "Pencucian & Dekontaminasi"
+    | "Detailing & Engine Bay"
+    | "Koreksi Cat & Poles"
+    | "Proteksi Coating & PPF"
+    | "Carbon & Eksterior";
+  description: string;
+  highlights: string[];
+  imageUrl: string;
+  vehicleTypes: string[];
+  estimatedDuration: string;
+  estimatedMinutes: number;
+  priceMin: number;
+  priceMax?: number;
+  priceMode: "range" | "starting_from";
+  priceNote: string;
+  assignedStaffIds: string[];
+  terms: string[];
+  warrantyLabel?: string;
+}
+
+export interface WorkshopSettings {
+  brandName: string;
+  whatsappNumber: string;
+  whatsappDefaultMessage: string;
+  staffChatOnline: boolean;
+  workshopHours: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+export interface ChatDetailingCard {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  imageUrl: string;
+  priceMin: number;
+  priceMax?: number;
+  priceMode: "range" | "starting_from";
+  estimatedDuration: string;
+  summary: string;
+}
+
+export interface ServiceHistoryRecord {
+  id: string;
+  workOrderId: string;
+  workOrderNumber: string;
+  invoiceNumber?: string;
+  dateTimeLabel: string;
+  customerId: string;
+  customerName: string;
+  motorcycleId: string;
+  bikeLabel: string;
+  plateNumber: string;
+  make: string;
+  model: string;
+  serviceCategory: "Servis Mekanikal" | "Detailing & Treatment";
+  serviceTypeLabel: string;
+  initialComplaint: string;
+  mechanicFindings: string;
+  repairActions: string;
+  sparePartsUsed: { name: string; sku?: string; qty: number; unitPrice: number }[];
+  handledByStaffName: string;
+  handledByRoleLabel: string;
+  durationMinutes: number;
+  totalCost: number;
+  workStatus: string;
+  paymentStatus: "Unpaid" | "Pending" | "Paid" | "Partially Refunded" | "Refunded" | "Voided";
+  beforeAfterPhotos: { label: string; url: string; timestamp: string }[];
+  qaResult: "Pending" | "Submitted" | "Approved" | "Rejected (Rework)";
+  qaOfficerName?: string;
+  qaNotes?: string;
+  warrantyStatus: string;
 }
 
 export interface MechanicPointEntry {
@@ -133,6 +221,8 @@ export interface BookingRecord {
   scheduledDate: string;
   slotTime: string;
   bayName: string;
+  serviceCategory?: "Servis Mekanikal" | "Detailing & Treatment";
+  detailingServiceId?: string;
   status: BookingStatus;
   reservedParts: PartReservation[];
   intakeCustody?: {
@@ -168,10 +258,15 @@ export interface WorkOrder {
   plateNumber: string;
   odometerKm: number;
   bayName: string;
+  serviceCategory?: "Servis Mekanikal" | "Detailing & Treatment";
+  serviceTypeLabel?: string;
+  detailingServiceName?: string;
+  treatmentDetails?: string[];
   assignedMechanicId?: string;
   assignedMechanicName?: string;
   assignedByHead?: string;
   estimatedHours: number;
+  createdAtLabel?: string;
   complaint: string;
   /** 1..10 corresponding to PRD Section 5.5 */
   stageIndex: number;
@@ -214,6 +309,11 @@ export type PaymentMethod =
 export interface InvoiceRecord {
   invoiceNumber: string;
   workOrderNumber: string;
+  invoiceCategory?: "Servis Mekanikal & Spare Part" | "Layanan Detailing & Treatment";
+  serviceName?: string;
+  treatmentDetails?: string[];
+  estimatedDurationLabel?: string;
+  actualDurationLabel?: string;
   customerId: string;
   customerName: string;
   bikeLabel: string;
@@ -391,9 +491,12 @@ export interface ChatMessage {
   text: string;
   safetyWarning?: string;
   products?: ChatProductCard[];
+  detailingServices?: ChatDetailingCard[];
   actions?: ChatActionLink[];
   attachments?: ChatAttachment[];
   timestamp: string;
+  deliveryStatus?: "sending" | "sent" | "delivered" | "read" | "failed";
+  failedRetryPayload?: string;
   read: boolean;
 }
 

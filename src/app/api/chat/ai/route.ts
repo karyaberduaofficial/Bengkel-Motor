@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { FULL_CATALOG_PRODUCTS } from "@/data/catalog-products";
+import { INITIAL_DETAILING_SERVICES } from "@/data/detailing-services";
 import { VEHICLE_MODELS } from "@/data/vehicle-models";
-import { getAvailableStock } from "@/lib/format";
-import type { ChatActionLink, ChatProductCard } from "@/lib/types";
+import { formatIdr, getAvailableStock } from "@/lib/format";
+import type { ChatActionLink, ChatDetailingCard, ChatProductCard } from "@/lib/types";
 
 const ChatRequestSchema = z.object({
   message: z.string().min(1).max(1500),
@@ -32,6 +33,10 @@ function collapseRepeats(text: string): string {
   return text.replace(/(.)\1{1,}/g, "$1");
 }
 
+function compactKey(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
 function toProductCard(p: (typeof FULL_CATALOG_PRODUCTS)[number]): ChatProductCard {
   const firstFit = p.fitments[0];
   return {
@@ -49,6 +54,21 @@ function toProductCard(p: (typeof FULL_CATALOG_PRODUCTS)[number]): ChatProductCa
     compatibleSummary: firstFit
       ? `${firstFit.make} ${firstFit.model} (${firstFit.yearFrom}–${firstFit.yearTo})`
       : p.featuredForMake,
+  };
+}
+
+function toDetailingCard(s: (typeof INITIAL_DETAILING_SERVICES)[number]): ChatDetailingCard {
+  return {
+    id: s.id,
+    slug: s.slug,
+    name: s.name,
+    category: s.category,
+    imageUrl: s.imageUrl,
+    priceMin: s.priceMin,
+    priceMax: s.priceMax,
+    priceMode: s.priceMode,
+    estimatedDuration: s.estimatedDuration,
+    summary: s.highlights[0] || s.description,
   };
 }
 
@@ -77,11 +97,31 @@ const SAFETY_CRITICAL_PATTERNS = [
 ];
 
 const DEFAULT_QUICK_REPLIES: ChatActionLink[] = [
-  { label: "Cari Spare Part", actionType: "quick_reply", prompt: "Rekomendasi kampas rem dan oli mesin" },
+  { label: "Knalpot ZX-10R", actionType: "quick_reply", prompt: "Saya mencari knalpot aftermarket untuk Kawasaki Ninja ZX-10R" },
+  { label: "Layanan Detailing", actionType: "quick_reply", prompt: "Info layanan ceramic coating dan detailing motor" },
   { label: "Cek Kompatibilitas", href: "/katalog", actionType: "checker" },
-  { label: "Jadwalkan Servis", href: "/portal?tab=booking", actionType: "booking" },
   { label: "Hubungi Staf", actionType: "handover" },
 ];
+
+function detectExactVehicleModel(norm: string) {
+  const normCompact = compactKey(norm);
+  // Sort longest model names first so "Ninja ZX-10RR" matches before "Ninja ZX-10R"
+  const sorted = [...VEHICLE_MODELS].sort((a, b) => b.model.length - a.model.length);
+  for (const v of sorted) {
+    const modelNorm = normalizeText(v.model);
+    const modelComp = compactKey(v.model);
+    // Also match common shorthand like "zx10r" -> "ninjazx10r", "s1000rr" -> "s1000rr"
+    const shortComp = modelComp.replace(/^ninja/, "");
+    if (
+      norm.includes(modelNorm) ||
+      normCompact.includes(modelComp) ||
+      (shortComp.length >= 4 && normCompact.includes(shortComp))
+    ) {
+      return v;
+    }
+  }
+  return null;
+}
 
 export async function POST(req: Request) {
   try {
@@ -99,14 +139,14 @@ export async function POST(req: Request) {
       .map((h) => h.text.toLowerCase())
       .join(" ");
 
-    // 1. SAFETY-CRITICAL SYMPTOMS — highest priority (never diagnose remotely, advise safe stop + staff handover)
+    // 1. SAFETY-CRITICAL SYMPTOMS — never give remote mechanical guarantee
     const hitSafety = SAFETY_CRITICAL_PATTERNS.find((kw) => norm.includes(kw));
     if (hitSafety) {
       return NextResponse.json({
         safetyWarning:
-          "Peringatan Keselamatan Kritis: Demi keselamatan Anda, hentikan penggunaan kendaraan apabila kendala memengaruhi pengereman, kemudi, kebocoran bahan bakar, atau panas mesin berlebih. Sistem chat tidak dapat memberikan diagnosis mekanis pasti maupun jaminan aman berkendara tanpa pemeriksaan fisik langsung.",
+          "Peringatan Keselamatan Kritis: Demi keselamatan Anda, hentikan penggunaan kendaraan apabila kendala memengaruhi pengereman, kemudi, kebocoran bahan bakar, atau panas mesin berlebih. Asisten chat tidak dapat memberikan diagnosis mekanis pasti tanpa pemeriksaan fisik langsung.",
         reply:
-          "Terima kasih telah menyampaikan kondisi kendaraan Anda secara detail. Karena gejala ini menyangkut sistem keselamatan kritis, langkah paling aman adalah melakukan inspeksi fisik bersama teknisi kami di Jati Motor Atelier (MOTOCRAFT). Jika memungkinkan, Anda juga dapat melampirkan foto atau video singkat gejala melalui tombol lampiran di bawah agar staf teknis kami segera meninjaunya.",
+          "Terima kasih telah menyampaikan kondisi motor Anda. Karena gejala ini menyangkut aspek keselamatan kritis, mohon jadwalkan inspeksi fisik bersama teknisi kami di Jati Motor Atelier (MOTOCRAFT) atau teruskan langsung ke staf teknis kami. Anda dapat melampirkan foto atau video singkat gejala melalui ikon klip kertas di bawah.",
         suggestHandover: true,
         actions: [
           { label: "Hubungkan ke Staf Teknis", actionType: "handover" },
@@ -123,7 +163,7 @@ export async function POST(req: Request) {
     ) {
       return NextResponse.json({
         reply:
-          "Tentu, saya siap menyambungkan Anda dengan tim teknis Jati Motor Atelier (MOTOCRAFT). Riwayat percakapan dan konteks kendaraan Anda akan diteruskan secara utuh agar staf kami dapat langsung membantu tanpa Anda perlu mengulang dari awal. Tekan tombol di bawah untuk meneruskan percakapan sekarang.",
+          "Tentu, saya siap meneruskan percakapan ini kepada tim teknis Jati Motor Atelier (MOTOCRAFT). Seluruh riwayat pesan, lampiran, dan konteks motor Anda akan terbawa utuh agar staf kami dapat langsung membantu.",
         suggestHandover: true,
         actions: [
           { label: "Teruskan Percakapan ke Staf", actionType: "handover" },
@@ -132,31 +172,31 @@ export async function POST(req: Request) {
       });
     }
 
-    // 3. GREETINGS, SMALL TALK, GRATITUDE & FAREWELLS (Point 2A — varied natural humanist responses)
-    const isFarewell = /\b(sampai jumpa|dadah|bye|selamat tinggal|pamit)\b/.test(norm);
-    if (isFarewell) {
+    // 3. GREETINGS, SMALL TALK, GRATITUDE & FAREWELLS
+    if (/\b(sampai jumpa|dadah|bye|selamat tinggal|pamit)\b/.test(norm)) {
       const farewells = [
-        "Sampai jumpa kembali! Terima kasih telah menghubungi Jati Motor Atelier (MOTOCRAFT). Pastikan selalu berkendara dengan aman—kami siap membantu kapan pun motor Anda membutuhkan perawatan.",
-        "Baik, sampai bertemu lagi di Jati Motor Atelier (MOTOCRAFT)! Semoga perjalanan Anda lancar dan aman selalu. Jika ada pertanyaan lanjutan nanti, silakan sapa kami kembali di sini.",
+        "Sampai jumpa kembali! Terima kasih telah menghubungi Jati Motor Atelier (MOTOCRAFT). Pastikan selalu berkendara dengan aman—kami siap membantu kapan pun motor Anda membutuhkan servis, spare part, atau detailing.",
+        "Baik, sampai bertemu lagi di Jati Motor Atelier (MOTOCRAFT)! Semoga perjalanan Anda aman dan nyaman selalu.",
       ];
       return NextResponse.json({
         reply: farewells[turn % farewells.length],
         suggestHandover: false,
         actions: [
-          { label: "Lihat Katalog Spare Part", href: "/katalog", actionType: "catalog" },
-          { label: "Booking Servis", href: "/portal?tab=booking", actionType: "booking" },
+          { label: "Katalog Spare Part", href: "/katalog", actionType: "catalog" },
+          { label: "Layanan Detailing", href: "/layanan", actionType: "catalog" },
         ],
       });
     }
 
-    const isThanks =
+    if (
       /\b(terima kasih|terimakasih|makasih|makasi|thank|thanks|thx|trims|trimakasih|tengkyu)\b/.test(
         collapsed
-      ) && norm.split(" ").length <= 7;
-    if (isThanks) {
+      ) &&
+      norm.split(" ").length <= 7
+    ) {
       const thanksReplies = [
-        "Sama-sama! Senang bisa membantu Anda di Jati Motor Atelier (MOTOCRAFT). Apakah masih ada hal lain terkait servis, kecocokan spare part, atau jadwal kunjungan yang ingin Anda tanyakan?",
-        "Dengan senang hati! Jika nanti Anda butuh cek kompatibilitas part, estimasi layanan, atau ingin berbicara langsung dengan staf teknis kami, tinggal balas di sini ya.",
+        "Sama-sama! Senang bisa membantu Anda di Jati Motor Atelier (MOTOCRAFT). Apakah ada hal lain terkait spare part, detailing & treatment, atau jadwal booking yang ingin Anda tanyakan?",
+        "Dengan senang hati! Jika butuh cek kompatibilitas part, booking detailing, atau diskusi langsung dengan staf teknis kami, silakan lanjutkan di sini.",
       ];
       return NextResponse.json({
         reply: thanksReplies[turn % thanksReplies.length],
@@ -165,11 +205,10 @@ export async function POST(req: Request) {
       });
     }
 
-    const isHowAreYou = /\b(apa kabar|gimana kabar|kabar baik|how are you)\b/.test(norm);
-    if (isHowAreYou) {
+    if (/\b(apa kabar|gimana kabar|kabar baik|how are you)\b/.test(norm)) {
       return NextResponse.json({
         reply:
-          "Kabar baik, terima kasih sudah bertanya! Tim Jati Motor Atelier (MOTOCRAFT) hari ini siap melayani penuh di 4 service bay. Bagaimana kondisi motor Anda hari ini—apakah ada jadwal servis berkala, pencarian spare part, atau keluhan yang ingin didiskusikan?",
+          "Kabar baik, terima kasih sudah bertanya! Tim bengkel & Detailing Studio Jati Motor Atelier (MOTOCRAFT) hari ini siap melayani penuh. Bagaimana kondisi motor Anda hari ini?",
         suggestHandover: false,
         actions: DEFAULT_QUICK_REPLIES,
       });
@@ -189,12 +228,13 @@ export async function POST(req: Request) {
       else if (norm.includes("sore")) timePrefix = "Selamat sore!";
       else if (norm.includes("malam")) timePrefix = "Selamat malam!";
       else if (norm.includes("permisi")) timePrefix = "Halo, silakan!";
-      else if (norm.includes("assalamualaikum")) timePrefix = "Waalaikumsalam warahmatullahi wabarakatuh!";
+      else if (norm.includes("assalamualaikum"))
+        timePrefix = "Waalaikumsalam warahmatullahi wabarakatuh!";
 
       const greetingVariants = [
-        `${timePrefix} Selamat datang di Jati Motor Atelier (MOTOCRAFT). Ada yang bisa kami bantu hari ini? Apakah Anda ingin berkonsultasi mengenai servis motor, pencarian spare part OEM/aftermarket, cek kompatibilitas kendaraan, atau jadwal booking?`,
-        `${timePrefix} Senang menyapa Anda di Jati Motor Atelier (MOTOCRAFT). Silakan ceritakan kebutuhan motor Anda hari ini—mulai dari perawatan berkala, pengecekan kecocokan suku cadang untuk Ducati/BMW/Kawasaki/Aprilia, hingga konsultasi langsung dengan staf teknis kami.`,
-        `${timePrefix} Terima kasih telah menghubungi Jati Motor Atelier (MOTOCRAFT). Anda dapat langsung menanyakan spare part tertentu, keluhan berkendara, estimasi layanan, atau memilih topik cepat di bawah ini.`,
+        `${timePrefix} Selamat datang di Jati Motor Atelier (MOTOCRAFT). Ada yang bisa kami bantu hari ini? Anda dapat menanyakan rekomendasi spare part sesuai model motor, layanan cuci & detailing/coating, jadwal servis, atau berbicara langsung dengan staf kami.`,
+        `${timePrefix} Senang menyapa Anda di Jati Motor Atelier (MOTOCRAFT). Silakan sebutkan jenis motor dan kebutuhan Anda (misalnya knalpot aftermarket Kawasaki Ninja ZX-10R atau paket Ceramic Coating), saya akan langsung tampilkan katalog yang cocok di sini.`,
+        `${timePrefix} Terima kasih telah menghubungi Jati Motor Atelier (MOTOCRAFT). Pilih topik cepat di bawah ini atau langsung ketik kebutuhan servis, spare part, maupun treatment motor Anda.`,
       ];
 
       return NextResponse.json({
@@ -204,9 +244,68 @@ export async function POST(req: Request) {
       });
     }
 
-    // 4. SPARE PART & CATALOG QUERIES WITH REAL HD PRODUCT CARDS (Point 2B)
+    // 4. DETAILING, WASH & TREATMENT QUERIES -> RETURN REAL INTERACTIVE DETAILING CARDS (Point 10C)
+    const isDetailingQuery =
+      /\b(cuci|wash|detailing|coating|ceramic|ppf|paint protection|paint correction|poles|polishing|deep clean|deep cleaning|carbon treatment|engine detailing|treatment|salon motor|kilap)\b/.test(
+        norm
+      );
+
+    if (isDetailingQuery) {
+      const scored = INITIAL_DETAILING_SERVICES.map((svc) => {
+        const hay = `${svc.name} ${svc.category} ${svc.description} ${svc.highlights.join(" ")}`.toLowerCase();
+        let score = 0;
+        if (norm.includes("cuci") || norm.includes("wash")) {
+          if (svc.slug.includes("wash") || svc.slug.includes("deep")) score += 8;
+        }
+        if (norm.includes("ceramic") || norm.includes("coating")) {
+          if (svc.slug.includes("ceramic")) score += 10;
+        }
+        if (norm.includes("ppf") || norm.includes("paint protection")) {
+          if (svc.slug.includes("ppf")) score += 10;
+        }
+        if (norm.includes("paint correction") || norm.includes("baret") || norm.includes("swirl")) {
+          if (svc.slug.includes("paint-correction")) score += 10;
+        }
+        if (norm.includes("poles") || norm.includes("polish")) {
+          if (svc.slug.includes("polish") || svc.slug.includes("paint-correction")) score += 9;
+        }
+        if (norm.includes("carbon")) {
+          if (svc.slug.includes("carbon")) score += 10;
+        }
+        if (norm.includes("engine") || norm.includes("mesin")) {
+          if (svc.slug.includes("engine")) score += 10;
+        }
+        if (norm.includes("track") || norm.includes("sirkuit")) {
+          if (svc.slug.includes("track")) score += 10;
+        }
+        for (const tk of norm.split(" ").filter((t) => t.length >= 3)) {
+          if (hay.includes(tk)) score += 2;
+        }
+        return { svc, score };
+      }).sort((a, b) => b.score - a.score);
+
+      const picks = scored.slice(0, 3).map((x) => x.svc);
+      const cards = picks.map(toDetailingCard);
+      const lead = picks[0];
+      const leadPrice =
+        lead.priceMode === "starting_from"
+          ? `mulai dari ${formatIdr(lead.priceMin)}`
+          : `${formatIdr(lead.priceMin)}–${formatIdr(lead.priceMax || lead.priceMin)}`;
+
+      return NextResponse.json({
+        reply: `Berikut rekomendasi layanan resmi dari **Detailing & Treatment Studio Jati Motor Atelier (MOTOCRAFT)** yang ditangani oleh 4 spesialis detailing khusus kami.\n\nSalah satu pilihan relevan adalah **${lead.name}** (${leadPrice}, estimasi ${lead.estimatedDuration}). Klik **"Lihat Detail / Booking"** langsung pada kartu di bawah tanpa meninggalkan ruang chat ini — harga final selalu dikonfirmasi sebelum pengerjaan dimulai.`,
+        detailingServices: cards,
+        suggestHandover: false,
+        actions: [
+          { label: "Buka Semua 11 Layanan Detailing", href: "/layanan", actionType: "catalog" },
+          { label: "Konsultasi dengan Staf Detailing", actionType: "handover" },
+        ],
+      });
+    }
+
+    // 5. SPARE PART & COMPATIBILITY QUERIES WITH STRICT VEHICLE MATCHING (Point 10B & 10C)
     const categoryKeywords: { terms: string[]; category: string; label: string }[] = [
-      { terms: ["knalpot", "exhaust", "muffler", "silencer", "akrapovic", "sc-project", "termignoni", "yoshimura"], category: "Exhaust System", label: "Exhaust System" },
+      { terms: ["knalpot", "exhaust", "muffler", "silencer", "akrapovic", "sc-project", "termignoni", "yoshimura", "arrow", "leovince"], category: "Exhaust System", label: "Exhaust System" },
       { terms: ["rem", "kampas", "kaliper", "cakram", "rotor", "brembo", "brake", "master rem"], category: "Brake System", label: "Brake System" },
       { terms: ["shock", "suspensi", "fork", "ohlins", "suspension", "per"], category: "Suspension", label: "Suspension" },
       { terms: ["stang", "setang", "handlebar", "clip-on", "damper", "steering", "kemudi"], category: "Handlebar & Steering", label: "Handlebar & Steering" },
@@ -220,19 +319,21 @@ export async function POST(req: Request) {
       { terms: ["slider", "guard", "pelindung", "radiator guard", "gb racing", "crash"], category: "Protection Accessories", label: "Protection Accessories" },
     ];
 
+    const exactBike = detectExactVehicleModel(norm);
     const detectedMakes = ["Ducati", "BMW Motorrad", "Kawasaki", "Aprilia"].filter((mk) => {
       const short = mk === "BMW Motorrad" ? "bmw" : mk.toLowerCase();
       return norm.includes(short);
     });
-    const detectedMake = detectedMakes[0];
+    const detectedMake = exactBike?.make || detectedMakes[0];
 
-    const detectedType = norm.includes("oem") || norm.includes("asli pabrik")
-      ? "Genuine OEM"
-      : norm.includes("modif") || norm.includes("racing") || norm.includes("upgrade")
-      ? "Modifikasi"
-      : norm.includes("aftermarket")
-      ? "Aftermarket"
-      : undefined;
+    const detectedType =
+      norm.includes("oem") || norm.includes("asli pabrik")
+        ? "Genuine OEM"
+        : norm.includes("modif") || norm.includes("racing") || norm.includes("upgrade")
+        ? "Modifikasi"
+        : norm.includes("aftermarket")
+        ? "Aftermarket"
+        : undefined;
 
     const matchedCat = categoryKeywords.find((c) => c.terms.some((t) => norm.includes(t)));
     const directProductIntent =
@@ -244,31 +345,84 @@ export async function POST(req: Request) {
       if (matchedCat) {
         candidates = candidates.filter((p) => p.category === matchedCat.category);
       }
-      if (detectedMake) {
-        const byMake = candidates.filter(
-          (p) => p.featuredForMake === detectedMake || p.fitments.some((f) => f.make === detectedMake)
+
+      // STRICT COMPATIBILITY RULE (Point 10C): NEVER show incompatible parts when a bike/make is specified!
+      if (exactBike) {
+        const exactModelMatches = candidates.filter((p) =>
+          p.fitments.some(
+            (f) =>
+              f.make === exactBike.make &&
+              f.model.toLowerCase() === exactBike.model.toLowerCase()
+          )
         );
-        if (byMake.length > 0) candidates = byMake;
-      }
-      if (detectedType) {
-        const byType = candidates.filter((p) => p.type === detectedType);
-        if (byType.length > 0) candidates = byType;
+        if (exactModelMatches.length > 0) {
+          candidates = exactModelMatches;
+        } else {
+          // If exact model has 0 matches in that exact sub-filter, restrict strictly to same manufacturer & explain honestly
+          const sameMake = candidates.filter(
+            (p) =>
+              p.featuredForMake === exactBike.make ||
+              p.fitments.some((f) => f.make === exactBike.make)
+          );
+          if (sameMake.length === 0) {
+            return NextResponse.json({
+              reply: `Saat ini belum ditemukan produk terverifikasi di kategori **${
+                matchedCat?.label || "tersebut"
+              }** yang memiliki data kompatibilitas langsung untuk **${exactBike.make} ${
+                exactBike.model
+              }**. Demi keamanan, saya tidak menampilkan produk yang tidak kompatibel. Anda dapat menghubungi staf teknis kami untuk pengecekan fitment atau pemesanan khusus.`,
+              suggestHandover: true,
+              actions: [
+                {
+                  label: `Buka Checker ${exactBike.model}`,
+                  href: `/katalog?make=${encodeURIComponent(exactBike.make)}&model=${encodeURIComponent(exactBike.model)}`,
+                  actionType: "checker",
+                },
+                { label: "Tanya Staf Fitment", actionType: "handover" },
+              ],
+            });
+          }
+          candidates = sameMake;
+        }
+      } else if (detectedMake) {
+        candidates = candidates.filter(
+          (p) =>
+            p.featuredForMake === detectedMake ||
+            p.fitments.some((f) => f.make === detectedMake)
+        );
       }
 
-      // Score by keyword relevance in name / brand / sku / model
+      if (detectedType) {
+        const byType = candidates.filter((p) => p.type === detectedType);
+        if (byType.length > 0) {
+          candidates = byType;
+        } else if (detectedType === "Aftermarket") {
+          // Include performance Modifikasi for that exact bike if aftermarket specific model had 1 item
+          const alt = candidates.filter((p) => p.type === "Aftermarket" || p.type === "Modifikasi");
+          if (alt.length > 0) candidates = alt;
+        }
+      }
+
       const tokens = norm.split(" ").filter((t) => t.length >= 3);
       const scored = candidates
         .map((p) => {
-          const hay = `${p.name} ${p.brand} ${p.sku} ${p.subcategory} ${p.fitments.map((f) => f.model).join(" ")}`.toLowerCase();
-          const score = tokens.reduce((acc, tk) => (hay.includes(tk) ? acc + 2 : acc), 0);
+          const hay = `${p.name} ${p.brand} ${p.sku} ${p.subcategory} ${p.fitments
+            .map((f) => `${f.make} ${f.model}`)
+            .join(" ")}`.toLowerCase();
+          let score = tokens.reduce((acc, tk) => (hay.includes(tk) ? acc + 2 : acc), 0);
+          if (
+            exactBike &&
+            p.fitments.some((f) => f.model.toLowerCase() === exactBike.model.toLowerCase())
+          ) {
+            score += 10;
+          }
           return { p, score };
         })
         .sort((a, b) => b.score - a.score);
 
-      // Pick diverse types (e.g., OEM + Aftermarket + Modifikasi) when no single type forced
       const picks: (typeof FULL_CATALOG_PRODUCTS)[number][] = [];
       if (!detectedType) {
-        for (const t of ["Genuine OEM", "Aftermarket", "Modifikasi"] as const) {
+        for (const t of ["Aftermarket", "Genuine OEM", "Modifikasi"] as const) {
           const hit = scored.find((s) => s.p.type === t && !picks.includes(s.p));
           if (hit) picks.push(hit.p);
         }
@@ -280,80 +434,82 @@ export async function POST(req: Request) {
 
       const cards = picks.slice(0, 3).map(toProductCard);
       const catText = matchedCat ? `kategori **${matchedCat.label}**` : "katalog resmi kami";
-      const makePrompt = detectedMake
-        ? ` untuk pabrikan **${detectedMake}**`
+      const bikeText = exactBike
+        ? ` yang terverifikasi kompatibel untuk **${exactBike.make} ${exactBike.model}**`
+        : detectedMake
+        ? ` khusus pabrikan **${detectedMake}**`
         : "";
-      const followUp = detectedMake
-        ? "Apakah Anda ingin saya bantu cek kecocokan untuk model & tahun produksi tertentu, atau langsung menjadwalkan pemasangan di bengkel?"
-        : "Boleh infokan merek, model, dan tahun motor Anda (mis. Ducati Panigale V4 2023 atau Kawasaki ZX-10R 2024) agar saya pastikan kompatibilitasnya 100% akurat?";
+      const typeLabel = detectedType ? ` (${detectedType})` : "";
 
-      const catalogLink = matchedCat
-        ? `/katalog?category=${encodeURIComponent(matchedCat.category)}${detectedMake ? `&make=${encodeURIComponent(detectedMake)}` : ""}`
-        : `/katalog${detectedMake ? `?make=${encodeURIComponent(detectedMake)}` : ""}`;
+      const catalogLink = `/katalog?${new URLSearchParams({
+        ...(matchedCat ? { category: matchedCat.category } : {}),
+        ...(detectedMake ? { make: detectedMake } : {}),
+        ...(exactBike ? { model: exactBike.model } : {}),
+        ...(detectedType ? { type: detectedType } : {}),
+      }).toString()}`;
 
       return NextResponse.json({
-        reply: `Berikut pilihan produk terverifikasi dari ${catText}${makePrompt} yang tersedia di Jati Motor Atelier (MOTOCRAFT) beserta informasi harga, stok aktual, dan kompatibilitasnya:\n\n${followUp}`,
+        reply: `Berikut rekomendasi produk${typeLabel} dari ${catText}${bikeText} berdasarkan data katalog & stok aktual Jati Motor Atelier (MOTOCRAFT). Klik **"Detail / Reservasi"** langsung pada kartu di bawah untuk melihat spesifikasi lengkap atau mengunci stok tanpa meninggalkan ruang chat ini.`,
         products: cards,
         suggestHandover: false,
         actions: [
           { label: "Buka Katalog Terfilter", href: catalogLink, actionType: "catalog" },
-          { label: "Cek Kompatibilitas Motor", href: "/katalog", actionType: "checker" },
           { label: "Booking Pemasangan", href: "/portal?tab=booking", actionType: "booking" },
           { label: "Konsultasi dengan Staf", actionType: "handover" },
         ],
       });
     }
 
-    // 5. VEHICLE MODEL / COMPATIBILITY QUESTIONS
-    const matchedBike = VEHICLE_MODELS.find(
-      (v) =>
-        norm.includes(v.model.toLowerCase()) ||
-        (detectedMake && norm.includes("kompatibilitas"))
-    );
-    if (matchedBike || norm.includes("kompatibilitas") || norm.includes("cocok")) {
-      if (matchedBike) {
+    // 6. VEHICLE MODEL / COMPATIBILITY QUESTIONS
+    if (exactBike || norm.includes("kompatibilitas") || norm.includes("cocok")) {
+      if (exactBike) {
         return NextResponse.json({
-          reply: `Kami mendukung penuh perawatan dan penyediaan spare part untuk **${matchedBike.make} ${matchedBike.model} (${matchedBike.yearFrom}–${matchedBike.yearTo}, ${matchedBike.engineCc} cc)**.\n\n• Rekomendasi oli pabrikan: ${matchedBike.basicSpecs.recommendedOil}\n• Rem depan standar: ${matchedBike.basicSpecs.frontBrake}\n• Ukuran ban standar: ${matchedBike.basicSpecs.tireFrontRear}\n\nAnda dapat langsung membuka Motorcycle Compatibility Checker untuk melihat seluruh part OEM, aftermarket, dan modifikasi yang terverifikasi untuk model ini.`,
+          reply: `Kami mendukung penuh perawatan, detailing, dan penyediaan spare part untuk **${exactBike.make} ${exactBike.model} (${exactBike.yearFrom}–${exactBike.yearTo}, ${exactBike.engineCc} cc)**.\n\n• Rekomendasi oli: ${exactBike.basicSpecs.recommendedOil}\n• Rem depan standar: ${exactBike.basicSpecs.frontBrake}\n• Ukuran ban standar: ${exactBike.basicSpecs.tireFrontRear}\n\nAnda bisa menanyakan spare part tertentu (mis. kampas rem, knalpot, suspensi) di sini atau membuka Motorcycle Compatibility Checker.`,
           suggestHandover: false,
           actions: [
             {
-              label: `Cek Part ${matchedBike.model}`,
-              href: `/katalog?make=${encodeURIComponent(matchedBike.make)}&model=${encodeURIComponent(matchedBike.model)}`,
+              label: `Cek Part ${exactBike.model}`,
+              href: `/katalog?make=${encodeURIComponent(exactBike.make)}&model=${encodeURIComponent(exactBike.model)}`,
               actionType: "checker",
             },
-            { label: "Booking Servis", href: "/portal?tab=booking", actionType: "booking" },
+            { label: "Layanan Detailing", href: "/layanan", actionType: "catalog" },
           ],
         });
       }
       return NextResponse.json({
         reply:
-          "Database Jati Motor Atelier (MOTOCRAFT) mencakup 48 model produksi asli dari Ducati, BMW Motorrad, Kawasaki, dan Aprilia. Sebutkan nama model dan tahun produksi motor Anda (atau buka halaman Katalog & Kompatibilitas), dan saya akan bantu menyaring part yang benar-benar cocok secara spesifikasi.",
+          "Database Jati Motor Atelier (MOTOCRAFT) memuat 48 model produksi asli dari Ducati, BMW Motorrad, Kawasaki, dan Aprilia. Sebutkan nama model motor Anda agar saya menyaring part yang benar-benar cocok.",
         suggestHandover: false,
         actions: [
           { label: "Buka Compatibility Checker", href: "/katalog", actionType: "checker" },
-          { label: "Lihat 48 Model Kendaraan", href: "/kendaraan", actionType: "catalog" },
+          { label: "Lihat 48 Model Motor", href: "/kendaraan", actionType: "catalog" },
         ],
       });
     }
 
-    // 6. MULTI-TURN SYMPTOM & MAINTENANCE CONSULTATION (Point 2C — empathetic + 1 clarifying question)
-    if (/\b(keluhan|bergetar|bunyi|berdecit|susah hidup|susah starter|brebet|keras|rembes|oleng|servis rutin|perawatan)\b/.test(norm)) {
+    // 7. MULTI-TURN SYMPTOM & MAINTENANCE CONSULTATION
+    if (
+      /\b(keluhan|bergetar|bunyi|berdecit|susah hidup|susah starter|brebet|keras|rembes|oleng|servis rutin|perawatan)\b/.test(
+        norm
+      )
+    ) {
       const knowsBike =
-        Boolean(detectedMake) ||
+        Boolean(exactBike || detectedMake) ||
         /\b(panigale|zx-10r|zx10r|s1000rr|rsv4|multistrada|monster|z900|rs660)\b/.test(historyText);
 
-      const safeInitialTips = norm.includes("starter") || norm.includes("hidup")
-        ? "Sebagai pemeriksaan awal yang aman, periksa apakah tegangan aki tidak drop (lampu instrumen redup saat tombol starter ditekan), posisi side-stand switch, serta kill switch."
-        : norm.includes("rembes") || norm.includes("keras")
-        ? "Sebagai pemeriksaan awal yang aman, amati apakah terdapat bekas oli pada tabung fork atau sekitar seal shock dan pastikan tidak menetes ke piringan rem."
-        : "Sebagai langkah awal yang aman, catat kapan gejala muncul (saat kecepatan rendah, pengereman, atau suhu mesin panas) serta pastikan tekanan ban dan level cairan berada di batas wajar.";
+      const safeInitialTips =
+        norm.includes("starter") || norm.includes("hidup")
+          ? "Sebagai pemeriksaan awal yang aman, periksa apakah tegangan aki drop saat tombol starter ditekan, posisi side-stand switch, dan kill switch."
+          : norm.includes("rembes") || norm.includes("keras")
+          ? "Sebagai pemeriksaan awal yang aman, amati apakah ada bekas oli pada tabung fork atau sekitar seal shock dan pastikan tidak menetes ke piringan cakram."
+          : "Sebagai langkah awal yang aman, catat kapan gejala muncul (kecepatan rendah, pengereman, atau suhu panas) serta periksa tekanan ban dan level cairan.";
 
       const nextQuestion = knowsBike
-        ? "Apakah gejala tersebut muncul terus-menerus atau hanya pada kondisi tertentu (misalnya saat mesin panas atau pengereman)? Anda juga bisa mengirim foto/video singkat melalui ikon klip kertas di bawah."
-        : "Agar saya dapat memberikan panduan yang lebih tepat, boleh infokan merek, model, dan tahun motor Anda saat ini?";
+        ? "Apakah gejala muncul terus-menerus atau pada kondisi tertentu? Anda juga bisa melampirkan foto/video singkat lewat ikon klip kertas agar staf teknis kami dapat membantu."
+        : "Agar saya dapat membantu lebih terarah, boleh infokan merek, model, dan tahun produksi motor Anda?";
 
       return NextResponse.json({
-        reply: `Baik, saya catat keluhan pada motor Anda. ${safeInitialTips}\n\n${nextQuestion}\n\n*Catatan: Untuk kepastian diagnosis mekanis, pemeriksaan fisik langsung oleh teknisi bengkel tetap diperlukan.*`,
+        reply: `Baik, saya catat keluhan motor Anda. ${safeInitialTips}\n\n${nextQuestion}\n\n*Catatan: Untuk kepastian diagnosis mekanis, pemeriksaan fisik langsung oleh mekanik tetap diperlukan.*`,
         suggestHandover: true,
         actions: [
           { label: "Booking Inspeksi Bengkel", href: "/portal?tab=booking", actionType: "booking" },
@@ -362,15 +518,26 @@ export async function POST(req: Request) {
       });
     }
 
-    // 7. WORKSHOP POLICIES: WARRANTY, BOOKING, MECHANIC ASSIGNMENT, HOURS, LOYALTY
+    // 8. POLICIES: WARRANTY, MECHANIC ASSIGNMENT, HOURS, LOYALTY, SERVICE HISTORY
     if (norm.includes("garansi") || norm.includes("warranty")) {
       return NextResponse.json({
         reply:
-          "Jati Motor Atelier (MOTOCRAFT) memberikan **Garansi Pengerjaan 3×24 Jam** (72 jam sejak serah terima kendaraan) yang tertaut langsung ke Work Order dan Invoice resmi. Apabila muncul kendala terkait hasil pekerjaan dalam masa garansi, Anda dapat mengajukan klaim di Digital Service Passport dan Kepala Mekanik akan menerbitkan Warranty Work Order terpisah tanpa mengubah invoice asli.",
+          "Jati Motor Atelier (MOTOCRAFT) memberikan **Garansi Pengerjaan 3×24 Jam** (72 jam sejak serah terima) yang tertaut ke Work Order & Invoice resmi, serta garansi khusus untuk layanan Ceramic Coating & PPF. Pengajuan klaim dapat dilakukan dari Digital Service Passport.",
         suggestHandover: false,
         actions: [
-          { label: "Buka Passport & Garansi", href: "/portal?tab=passport", actionType: "booking" },
+          { label: "Buka Riwayat & Garansi", href: "/portal?tab=history", actionType: "booking" },
           { label: "Hubungi Staf", actionType: "handover" },
+        ],
+      });
+    }
+
+    if (norm.includes("riwayat") || norm.includes("history") || norm.includes("invoice")) {
+      return NextResponse.json({
+        reply:
+          "Seluruh riwayat servis mekanikal maupun detailing kendaraan Anda (termasuk temuan mekanik, foto dokumentasi sebelum/sesudah, hasil QA Kepala Mekanik, status pembayaran, dan PDF Invoice resmi) tersimpan permanen pada menu **Riwayat Servis Kendaraan** di Portal Pelanggan.",
+        suggestHandover: false,
+        actions: [
+          { label: "Buka Riwayat Servis Saya", href: "/portal?tab=history", actionType: "booking" },
         ],
       });
     }
@@ -378,10 +545,10 @@ export async function POST(req: Request) {
     if (norm.includes("pilih mekanik") || norm.includes("mekanik")) {
       return NextResponse.json({
         reply:
-          "Di Jati Motor Atelier (MOTOCRAFT), pelanggan tidak memilih mekanik secara manual demi menjaga kualitas dan pemerataan beban kerja. Kepala Mekanik menugaskan teknisi spesialis sesuai merek motor (Ducati, BMW Motorrad, Kawasaki, Aprilia) dan kapasitas shift, kemudian setiap pekerjaan wajib lulus **QA 2-Lapis** sebelum kendaraan diserahkan.",
+          "Jati Motor Atelier (MOTOCRAFT) memiliki **12 mekanik spesialis pabrikan** (3 Ducati, 3 BMW Motorrad, 3 Kawasaki, 3 Aprilia) serta **4 spesialis Detailing & Treatment**. Penugasan diatur secara internal oleh Kepala Mekanik demi pemerataan beban kerja dan ketepatan kompetensi, lalu seluruh pekerjaan wajib lulus **QA 2-Lapis**.",
         suggestHandover: false,
         actions: [
-          { label: "Kenali Tim Ahli Kami", href: "/tim-ahli", actionType: "catalog" },
+          { label: "Kenali 21 Tim Ahli Kami", href: "/tim-ahli", actionType: "catalog" },
           { label: "Booking Servis", href: "/portal?tab=booking", actionType: "booking" },
         ],
       });
@@ -390,11 +557,11 @@ export async function POST(req: Request) {
     if (/\b(booking|jadwal|jam buka|operasional|alamat|lokasi|slot|servis|service|biaya|estimasi)\b/.test(norm)) {
       return NextResponse.json({
         reply:
-          "**Informasi Layanan & Jam Operasional Jati Motor Atelier (MOTOCRAFT):**\n• Jadwal: Senin–Sabtu, 08:30–17:30 WIB (4 Service Bay standar pabrikan)\n• Lokasi: Jl. Kemang Selatan Raya No. 88, Jakarta Selatan\n• Prosedur Transparan: Setiap pekerjaan tambahan wajib melalui persetujuan estimasi pelanggan terlebih dahulu sebelum dikerjakan.\n\nApakah Anda ingin langsung menjadwalkan slot kedatangan untuk motor Anda?",
+          "**Layanan & Operasional Jati Motor Atelier (MOTOCRAFT):**\n• Jam buka: Senin–Sabtu, 08:30–17:30 WIB (4 Service Bay + Detailing Studio)\n• Lokasi: Jl. Kemang Selatan Raya No. 88, Jakarta Selatan\n• Transparansi Harga: Estimasi & harga final selalu dikonfirmasi dan disetujui pelanggan sebelum pengerjaan dimulai.\n\nApakah Anda ingin menjadwalkan servis mekanikal atau perawatan detailing?",
         suggestHandover: false,
         actions: [
-          { label: "Buat Booking Servis", href: "/portal?tab=booking", actionType: "booking" },
-          { label: "Lihat Katalog Spare Part", href: "/katalog", actionType: "catalog" },
+          { label: "Booking Servis Mekanikal", href: "/portal?tab=booking", actionType: "booking" },
+          { label: "Katalog Detailing & Treatment", href: "/layanan", actionType: "catalog" },
           { label: "Bicara dengan Staf", actionType: "handover" },
         ],
       });
@@ -403,7 +570,7 @@ export async function POST(req: Request) {
     if (/\b(poin|loyalty|member|voucher|reward)\b/.test(norm)) {
       return NextResponse.json({
         reply:
-          "Program Membership **Jati Motor Atelier (MOTOCRAFT)** terdiri dari tier Bronze, Silver, dan Gold. Poin tercatat otomatis setelah pembayaran invoice terverifikasi LUNAS dan dapat ditukar menjadi voucher diskon jasa, oli premium, inspeksi pra-touring, hingga detailing.",
+          "Program Membership **Jati Motor Atelier (MOTOCRAFT)** terdiri dari tier Bronze, Silver, dan Gold. Poin tercatat otomatis setelah pembayaran invoice terverifikasi LUNAS dan dapat ditukar voucher jasa, oli, maupun detailing.",
         suggestHandover: false,
         actions: [
           { label: "Buka Loyalty & Rewards", href: "/portal?tab=loyalty", actionType: "booking" },
@@ -411,16 +578,12 @@ export async function POST(req: Request) {
       });
     }
 
-    // 8. HELPFUL HUMANIST FALLBACK WITH CLARIFICATION + DIRECT STAFF HANDOVER
+    // 9. HONEST CLARIFICATION + STAFF HANDOVER
     return NextResponse.json({
       reply:
-        "Terima kasih atas pesan Anda. Agar saya dapat memberikan informasi yang akurat tanpa berspekulasi mengenai harga, stok, atau diagnosis teknis, boleh jelaskan sedikit lebih spesifik apakah ini terkait **pencarian spare part**, **booking servis**, **kompatibilitas motor**, atau **keluhan teknis**? Jika Anda ingin berdiskusi langsung dengan tim bengkel, saya dapat meneruskan percakapan ini ke staf Jati Motor Atelier (MOTOCRAFT) sekarang.",
+        "Terima kasih atas pesan Anda. Agar jawaban tetap akurat berdasarkan data bengkel kami tanpa mengarang harga atau spesifikasi, boleh infokan apakah Anda sedang mencari **spare part** (sebutkan model motornya), **layanan cuci/detailing/coating**, **jadwal servis**, atau ingin **berbicara langsung dengan staf**?",
       suggestHandover: true,
-      actions: [
-        { label: "Cari Spare Part", actionType: "quick_reply", prompt: "Tampilkan pilihan kampas rem dan oli mesin" },
-        { label: "Booking Servis", href: "/portal?tab=booking", actionType: "booking" },
-        { label: "Hubungkan ke Staf Sekarang", actionType: "handover" },
-      ],
+      actions: DEFAULT_QUICK_REPLIES,
     });
   } catch {
     return NextResponse.json({ error: "Gagal memproses pesan chat." }, { status: 500 });

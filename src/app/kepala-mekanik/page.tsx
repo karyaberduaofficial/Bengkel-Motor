@@ -35,8 +35,15 @@ function HeadMechanicInner() {
     workOrders.find((w) => w.qa.status === "Submitted")?.id ?? workOrders[0]?.id ?? ""
   );
   const [reworkNote, setReworkNote] = useState("");
+  const [teamFilter, setTeamFilter] = useState<string>("Semua Tim");
 
   const mechanics = accounts.filter((a) => a.role === "mechanic");
+  const filteredTeam =
+    teamFilter === "Semua Tim"
+      ? mechanics
+      : teamFilter === "Detailing Studio"
+      ? mechanics.filter((m) => m.staffCategory === "detailing")
+      : mechanics.filter((m) => m.specialtyMake === teamFilter);
   const selectedWo = workOrders.find((w) => w.id === selectedWoId) ?? workOrders[0];
   const qaPendingCount = workOrders.filter(
     (w) => w.qa.status === "Submitted" || w.qa.status === "Pending"
@@ -124,14 +131,27 @@ function HeadMechanicInner() {
                       aria-label={`Tugaskan mekanik untuk ${w.workOrderNumber}`}
                       value={w.assignedMechanicId || ""}
                       onChange={(e) => e.target.value && assignMechanic(w.id, e.target.value)}
-                      className="mc-input w-auto min-w-[200px] text-xs"
+                      className="mc-input w-auto min-w-[230px] text-xs"
                     >
-                      <option value="">Pilih Mekanik...</option>
-                      {mechanics.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.fullName} ({m.estimatedHoursBooked ?? 3}/{m.maxShiftHours ?? 8} jam)
-                        </option>
-                      ))}
+                      <option value="">Pilih Teknisi / Spesialis...</option>
+                      <optgroup label="Mekanik Spesialis Pabrikan (12)">
+                        {mechanics
+                          .filter((m) => m.staffCategory !== "detailing")
+                          .map((m) => (
+                            <option key={m.id} value={m.id}>
+                              [{m.specialtyMake || "Big Bike"}] {m.fullName} ({m.estimatedHoursBooked ?? 3}/{m.maxShiftHours ?? 8}j)
+                            </option>
+                          ))}
+                      </optgroup>
+                      <optgroup label="Spesialis Detailing & Treatment (4)">
+                        {mechanics
+                          .filter((m) => m.staffCategory === "detailing")
+                          .map((m) => (
+                            <option key={m.id} value={m.id}>
+                              [Detailing] {m.fullName} ({m.estimatedHoursBooked ?? 2}/{m.maxShiftHours ?? 8}j)
+                            </option>
+                          ))}
+                      </optgroup>
                     </select>
                     <button
                       type="button"
@@ -151,10 +171,29 @@ function HeadMechanicInner() {
         </div>
       ) : null}
 
-      {/* TAB 2: TEAM WORKLOAD MONITOR */}
+      {/* TAB 2: TEAM WORKLOAD MONITOR (12 Manufacturer Mechanics + 4 Detailing Specialists) */}
       {activeTab === "workload" ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {mechanics.map((m) => {
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-1.5">
+            {["Semua Tim", "Ducati", "BMW Motorrad", "Kawasaki", "Aprilia", "Detailing Studio"].map(
+              (f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setTeamFilter(f)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                    teamFilter === f
+                      ? "bg-bronze text-[color:var(--mc-bronze-fg)]"
+                      : "bg-surface text-muted hover:text-ivory border border-[color:var(--mc-line)]"
+                  }`}
+                >
+                  {f}
+                </button>
+              )
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filteredTeam.map((m) => {
             const hrs = m.estimatedHoursBooked ?? 3;
             const max = m.maxShiftHours ?? 8;
             const pct = Math.min(100, Math.round((hrs / max) * 100));
@@ -221,6 +260,7 @@ function HeadMechanicInner() {
               </article>
             );
           })}
+          </div>
         </div>
       ) : null}
 

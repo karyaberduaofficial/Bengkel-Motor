@@ -255,7 +255,7 @@ function CatalogInner() {
   return (
     <main
       id="main-content"
-      className="max-w-[1440px] mx-auto px-4 sm:px-8 py-8 flex-1 w-full space-y-6"
+      className="max-w-[1440px] mx-auto px-4 sm:px-8 py-8 flex-1 w-full space-y-6 mc-page-enter"
     >
       {/* Page Heading */}
       <div className="flex flex-wrap items-end justify-between gap-4">

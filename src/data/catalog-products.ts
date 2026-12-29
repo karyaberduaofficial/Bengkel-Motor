@@ -547,66 +547,102 @@ const BLUEPRINTS: CategoryBluePrint[] = [
 function resolveAccurateProductImage(
   category: CatalogCategory,
   sub: string,
-  name: string
+  name: string,
+  type: ProductItem["type"] = "Aftermarket"
 ): string {
   const hay = `${sub} ${name}`.toLowerCase();
 
   switch (category) {
     case "Exhaust System":
-      if (/(silencer|slip-on|muffler|full system|exhaust system|4uscite|evolution|cr-t|dakar|sonora|grid-o|dual-outlet)/.test(hay)) {
-        return "/images/motocraft/part_exhaust.jpg";
+      if (/(akrapovic|titanium|slip-on|silencer|muffler)/.test(hay)) {
+        return type === "Genuine OEM"
+          ? "/images/motocraft/part_exhaust.jpg"
+          : "/images/motocraft/part_exhaust_akrapovic.jpg";
       }
-      return "";
+      if (/(full system|4uscite|dual|header|collector|evolution|cr-t)/.test(hay)) {
+        return "/images/motocraft/part_exhaust_dual.jpg";
+      }
+      return "/images/motocraft/part_exhaust.jpg";
+
     case "Brake System":
-      if (/(rotor|disc|cakram)/.test(hay)) return "/images/motocraft/part_disc_rotor.jpg";
-      if (/(pad|kampas)/.test(hay)) return "/images/motocraft/part_monobloc.jpg";
-      if (/(caliper|kaliper|gp4|stylema|m50)/.test(hay)) return "/images/motocraft/part_brembo.jpg";
-      return "";
+      if (/(fluid|minyak rem|dot 4|rbf)/.test(hay)) return "/images/motocraft/part_brake_fluid.jpg";
+      if (/(master cylinder|master upgrade|rcs|corsa corta|thumb brake|accossato|galespeed)/.test(hay)) {
+        return "/images/motocraft/part_master_cylinder.jpg";
+      }
+      if (/(rotor|disc|cakram|t-drive)/.test(hay)) return "/images/motocraft/part_disc_rotor.jpg";
+      if (/(pad|kampas|sinter|z04|rjl|ebc|sbs)/.test(hay)) return "/images/motocraft/part_brake_pads.jpg";
+      if (/(caliper|kaliper|gp4|stylema|m50)/.test(hay)) {
+        return type === "Modifikasi"
+          ? "/images/motocraft/part_monobloc.jpg"
+          : "/images/motocraft/part_brembo.jpg";
+      }
+      if (/(duct|cooling|carbon)/.test(hay)) return "/images/motocraft/part_carbon.jpg";
+      return "/images/motocraft/part_brembo.jpg";
+
     case "Suspension":
-      if (/(fork|cartridge|seal|spring depan|front)/.test(hay)) return "/images/motocraft/part_fork.jpg";
-      if (/(shock|ttx|monoshock|rear|preload)/.test(hay)) return "/images/motocraft/part_shock.jpg";
-      return "";
+      if (/(damper|stabilizer)/.test(hay)) return "/images/motocraft/part_damper.jpg";
+      if (/(fork|cartridge|seal|bushing|fgrt|fkr|nix|misano|showa|marzocchi)/.test(hay)) {
+        return "/images/motocraft/part_fork.jpg";
+      }
+      return "/images/motocraft/part_shock.jpg";
+
     case "Handlebar & Steering":
       if (/(damper|stabilizer)/.test(hay)) return "/images/motocraft/part_damper.jpg";
-      return "";
+      if (/(lever|tuas|switch|guard|throttle|grip|bar-end)/.test(hay)) {
+        return "/images/motocraft/part_master_cylinder.jpg";
+      }
+      return "/images/motocraft/part_handlebar.jpg";
+
     case "Footstep & Rearset":
-      return "";
+      return "/images/motocraft/part_rearset.jpg";
+
     case "Body Kit & Fairing":
       if (/(wing|winglet|aero)/.test(hay)) return "/images/motocraft/ducati_wing.jpg";
-      if (/(fairing|body kit|belly pan|cowl)/.test(hay)) return "/images/motocraft/part_fairing.jpg";
-      return "";
+      if (/(carbon|karbon|fullsix|ilmberger|rpm carbon|a-tech)/.test(hay)) {
+        return "/images/motocraft/part_carbon.jpg";
+      }
+      return "/images/motocraft/part_fairing.jpg";
+
     case "Wheel & Tire":
       if (/(tire|ban|supercorsa|rosso|power|road|slick|diablo|battlax|karoo|tkc)/.test(hay)) {
         return "/images/motocraft/part_tire.jpg";
       }
-      if (/(wheel|velg|rim|forged|marchesini|oz|bst)/.test(hay)) {
-        return "/images/motocraft/part_wheel.jpg";
-      }
-      return "";
+      return "/images/motocraft/part_wheel.jpg";
+
     case "Lighting & Electrical":
+      if (/(battery|aki|baterai|yuasa|lithium|agm|shorai|bs battery)/.test(hay)) {
+        return "/images/motocraft/part_battery.jpg";
+      }
       if (/(spark|busi|iridium)/.test(hay)) return "/images/motocraft/part_sparkplug.jpg";
-      if (/(headlight|headlamp|lampu utama|projector|led headlight)/.test(hay)) {
+      if (/(headlight|headlamp|lampu|led|tail|signal|fog|auxiliary|projector)/.test(hay)) {
         return "/images/motocraft/part_headlight.jpg";
       }
-      return "";
+      return "/images/motocraft/part_battery.jpg";
+
     case "Air Filter & Intake":
-      return "";
+      if (/(carbon|ram-air|duct)/.test(hay)) return "/images/motocraft/part_carbon.jpg";
+      return "/images/motocraft/part_air_filter.jpg";
+
     case "Engine, Oil & Filters":
       if (/(oil filter|filter oli)/.test(hay)) return "/images/motocraft/part_oilfilter.jpg";
       if (/(spark|busi)/.test(hay)) return "/images/motocraft/part_sparkplug.jpg";
-      if (/(coolant|radiator)/.test(hay)) return "/images/motocraft/part_radiator.jpg";
-      if (/(oil|oli|300v|synthetic|pelumas|10w|15w|5w)/.test(hay)) return "/images/motocraft/part_oil.jpg";
-      return "";
-    case "Chain & Sprocket":
-      if (/(chain|rantai|x-ring|o-ring|erv7|zvm)/.test(hay) && !/(sprocket only|rear sprocket|front sprocket)/.test(hay)) {
-        return "/images/motocraft/part_chain.jpg";
+      if (/(coolant|radiator|thermostat|water pump)/.test(hay)) return "/images/motocraft/part_radiator.jpg";
+      if (/(clutch|kopling|cover|billet|case)/.test(hay)) return "/images/motocraft/part_clutch_guard.jpg";
+      if (/(oil|oli|300v|synthetic|pelumas|10w|15w|5w|shell|motul|silkolene|ipone)/.test(hay)) {
+        return "/images/motocraft/part_oil.jpg";
       }
-      return "";
+      return "/images/motocraft/part_engine_block.jpg";
+
+    case "Chain & Sprocket":
+      return "/images/motocraft/part_chain.jpg";
+
     case "Protection Accessories":
-      if (/(radiator|oil cooler)/.test(hay)) return "/images/motocraft/part_radiator.jpg";
-      return "";
+      if (/(radiator|oil cooler|grille|screen)/.test(hay)) return "/images/motocraft/part_radiator.jpg";
+      if (/(carbon|kevlar|frame cover|swingarm)/.test(hay)) return "/images/motocraft/part_carbon.jpg";
+      return "/images/motocraft/part_clutch_guard.jpg";
+
     default:
-      return "";
+      return "/images/motocraft/part_engine_block.jpg";
   }
 }
 
@@ -640,7 +676,7 @@ function buildAllCatalogProducts(): ProductItem[] {
         subcategory: item.sub,
         type: "Genuine OEM",
         price: item.price,
-        imageUrl: resolveAccurateProductImage(bp.category, item.sub, item.name),
+        imageUrl: resolveAccurateProductImage(bp.category, item.sub, item.name, "Genuine OEM"),
         description: `${item.name} asli pabrikan ${item.make} dirancang mengikuti toleransi presisi dan standar keselamatan ${item.model}.`,
         specs: [item.spec, `Klasifikasi: Genuine OEM ${item.make}`, `Kompatibel: ${item.make} ${item.model} (${item.yFrom}–${item.yTo})`],
         warrantyLabel: "Keaslian Genuine OEM Terjamin • Garansi Pasang 3×24 Jam",
@@ -680,7 +716,7 @@ function buildAllCatalogProducts(): ProductItem[] {
         subcategory: item.sub,
         type: "Aftermarket",
         price: item.price,
-        imageUrl: resolveAccurateProductImage(bp.category, item.sub, item.name),
+        imageUrl: resolveAccurateProductImage(bp.category, item.sub, item.name, "Aftermarket"),
         description: `Produk aftermarket resmi ${item.brand} kategori ${bp.category} (${item.sub}) dengan spesifikasi terverifikasi untuk ${item.make} ${item.model}.`,
         specs: [item.spec, `Produsen: ${item.brand} (Distributor Resmi)`, `Subkategori: ${item.sub}`],
         warrantyLabel: "Garansi Resmi Distributor • Pemasangan Terkalibrasi",
@@ -720,7 +756,7 @@ function buildAllCatalogProducts(): ProductItem[] {
         subcategory: item.sub,
         type: "Modifikasi",
         price: item.price,
-        imageUrl: resolveAccurateProductImage(bp.category, item.sub, item.name),
+        imageUrl: resolveAccurateProductImage(bp.category, item.sub, item.name, "Modifikasi"),
         description: `Komponen modifikasi performa ${item.brand} khusus karakteristik ${item.make} ${item.model} (${item.yFrom}–${item.yTo}). Bukan komponen universal.`,
         specs: [item.spec, `Catatan Instalasi: ${item.cond}`, `Khusus: ${item.make} ${item.model}`],
         warrantyLabel: "Garansi Pemasangan Bengkel 3×24 Jam • QA Kepala Mekanik",

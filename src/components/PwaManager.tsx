@@ -99,9 +99,9 @@ export function PwaManager() {
         </div>
       ) : null}
 
-      {/* Non-deceptive Install Prompt positioned bottom-right so sidebars & footers remain unobstructed */}
+      {/* Non-deceptive Install Prompt: top-anchored on mobile so bottom-right Floating Chat/WA stay 100% unobstructed */}
       {installPrompt && !dismissedInstall ? (
-        <div className="no-print fixed bottom-4 right-4 z-40 mc-panel px-4 py-3 shadow-2xl flex items-center gap-3 text-xs max-w-sm">
+        <div className="no-print fixed top-[74px] left-3 right-3 sm:top-auto sm:bottom-5 sm:left-5 sm:right-auto z-40 mc-panel px-3.5 py-2.5 shadow-2xl flex items-center gap-3 text-xs sm:max-w-sm">
           <Download className="w-4 h-4 text-bronze shrink-0" />
           <div className="flex-1 min-w-0">
             <div className="font-bold text-ivory">Pasang MOTOCRAFT PWA</div>

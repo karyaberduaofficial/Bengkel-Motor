@@ -16,12 +16,15 @@ import {
   INITIAL_VOUCHERS,
   INITIAL_WARRANTY_CLAIMS,
   INITIAL_WORK_ORDERS,
+  INITIAL_WORKSHOP_SETTINGS,
   REWARD_CATALOG,
   USER_ACCOUNTS,
 } from "@/data/motocraft-data";
+import { INITIAL_DETAILING_SERVICES } from "@/data/detailing-services";
 import type { DeepEditorialArticle } from "@/data/articles-data";
 import { calcEstimateTotals, getAvailableStock, nowTimeWib, nowWibLabel } from "@/lib/format";
 import { hasPermission } from "@/lib/rbac";
+import { deriveServiceHistoryFromWorkOrders } from "@/lib/service-history";
 import type {
   ActiveVoucher,
   AuditLogEntry,
@@ -29,12 +32,14 @@ import type {
   ChatAttachment,
   ChatMessage,
   ChatSessionStatus,
+  DetailingServiceItem,
   LoyaltyLedgerEntry,
   MechanicPointEntry,
   Motorcycle,
   PartReservation,
   PaymentMethod,
   ProductItem,
+  ServiceHistoryRecord,
   ServiceReminder,
   StaffNotification,
   StockMovementEntry,
@@ -42,6 +47,7 @@ import type {
   UserAccount,
   WarrantyClaim,
   WorkOrder,
+  WorkshopSettings,
 } from "@/lib/types";
 
 export interface ToastItem {
@@ -56,6 +62,8 @@ interface PersistedState {
   theme: ThemeMode;
   managedUsers: UserAccount[];
   managedArticles: DeepEditorialArticle[];
+  detailingServices: DetailingServiceItem[];
+  workshopSettings: WorkshopSettings;
   motorcycles: Motorcycle[];
   reminders: ServiceReminder[];
   products: ProductItem[];
@@ -77,7 +85,7 @@ interface PersistedState {
   lastSync: string;
 }
 
-const STORAGE_KEY = "motocraft_state_v3";
+const STORAGE_KEY = "motocraft_state_v4";
 
 function getDefaultState(): PersistedState {
   return {
@@ -85,6 +93,8 @@ function getDefaultState(): PersistedState {
     theme: "dark",
     managedUsers: USER_ACCOUNTS,
     managedArticles: EDITORIAL_ARTICLES,
+    detailingServices: INITIAL_DETAILING_SERVICES,
+    workshopSettings: INITIAL_WORKSHOP_SETTINGS,
     motorcycles: INITIAL_MOTORCYCLES,
     reminders: INITIAL_REMINDERS,
     products: INITIAL_PRODUCTS,
@@ -126,6 +136,7 @@ async function syncServerSessionCookie(userId: string | null) {
 interface MotocraftContextValue extends PersistedState {
   currentUser: UserAccount | null;
   accounts: UserAccount[];
+  serviceHistory: ServiceHistoryRecord[];
   toasts: ToastItem[];
   isOffline: boolean;
   pushToast: (tone: ToastItem["tone"], title: string, detail?: string) => void;
@@ -148,6 +159,18 @@ interface MotocraftContextValue extends PersistedState {
     bayName: string;
     productIds: string[];
   }) => BookingRecord | null;
+  createDetailingBooking: (input: {
+    serviceId: string;
+    motorcycleId: string;
+    scheduledDate: string;
+    slotTime: string;
+    notes: string;
+  }) => { booking: BookingRecord; workOrder: WorkOrder } | null;
+  updateDetailingService: (
+    serviceId: string,
+    patch: { priceMin: number; priceMax?: number; estimatedDuration: string; priceNote: string }
+  ) => void;
+  updateWorkshopSettings: (patch: Partial<WorkshopSettings>) => void;
   verifyBooking: (bookingId: string) => void;
   checkInVehicleAndCreateWO: (
     bookingId: string,
@@ -169,6 +192,7 @@ interface MotocraftContextValue extends PersistedState {
   advanceWarrantyClaim: (claimId: string, nextStatus: WarrantyClaim["status"]) => void;
   redeemReward: (rewardId: string) => void;
   sendCustomerChat: (text: string, attachments?: ChatAttachment[]) => Promise<void>;
+  retryCustomerChatMessage: (messageId: string) => Promise<void>;
   requestStaffHandover: (reason?: string) => void;
   claimStaffChat: () => void;
   resolveStaffChat: () => void;
@@ -251,6 +275,14 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
             parsed.managedArticles && parsed.managedArticles.length >= EDITORIAL_ARTICLES.length
               ? parsed.managedArticles
               : EDITORIAL_ARTICLES,
+          detailingServices:
+            parsed.detailingServices &&
+            parsed.detailingServices.length >= INITIAL_DETAILING_SERVICES.length
+              ? parsed.detailingServices
+              : INITIAL_DETAILING_SERVICES,
+          workshopSettings: parsed.workshopSettings
+            ? { ...INITIAL_WORKSHOP_SETTINGS, ...parsed.workshopSettings }
+            : INITIAL_WORKSHOP_SETTINGS,
         }));
       }
       const savedTheme = localStorage.getItem("motocraft_theme") as ThemeMode | null;
@@ -303,6 +335,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const currentUser = state.managedUsers.find((u) => u.id === state.currentUserId) ?? null;
+  const serviceHistory = deriveServiceHistoryFromWorkOrders(state.workOrders);
 
   const setTheme = useCallback(
     (mode: ThemeMode) => {
@@ -571,6 +604,247 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
       return rec;
     },
     [state.motorcycles, state.bookings, state.products, currentUser, commitState, pushToast]
+  );
+
+  const createDetailingBooking = useCallback(
+    (input: {
+      serviceId: string;
+      motorcycleId: string;
+      scheduledDate: string;
+      slotTime: string;
+      notes: string;
+    }): { booking: BookingRecord; workOrder: WorkOrder } | null => {
+      const svc = state.detailingServices.find((s) => s.id === input.serviceId);
+      const bike = state.motorcycles.find((m) => m.id === input.motorcycleId) ?? state.motorcycles[0];
+      if (!svc || !bike) return null;
+
+      const assignedStaff =
+        state.managedUsers.find((u) => svc.assignedStaffIds.includes(u.id)) ??
+        state.managedUsers.find((u) => u.staffCategory === "detailing");
+
+      const num = Math.floor(500 + Math.random() * 450);
+      const bookingNumber = `MC-DET-2026-0${num}`;
+      const woNumber = `WO-DET-2026-0${num}`;
+      const qrToken = `MC-QR-DET-${num}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
+      const booking: BookingRecord = {
+        id: `bk-det-${Date.now()}`,
+        bookingNumber,
+        qrToken,
+        customerId: currentUser?.id ?? "usr-cust-1",
+        customerName: currentUser?.fullName ?? "Bagas Pratama",
+        motorcycleId: bike.id,
+        bikeLabel: `${bike.make} ${bike.model} ${bike.variant} (${bike.year})`,
+        plateNumber: bike.plateNumber,
+        serviceTypes: [svc.name],
+        odometerAtBooking: bike.odometerKm,
+        symptoms:
+          input.notes.trim() ||
+          `Permintaan layanan ${svc.name} (${svc.category}). Estimasi durasi: ${svc.estimatedDuration}.`,
+        scheduledDate: input.scheduledDate,
+        slotTime: input.slotTime,
+        bayName: assignedStaff?.assignedBay || "Detailing Bay A",
+        serviceCategory: "Detailing & Treatment",
+        detailingServiceId: svc.id,
+        status: "Pending Verifikasi",
+        reservedParts: [],
+      };
+
+      const estAmount =
+        svc.priceMax && svc.priceMode === "range"
+          ? Math.round((svc.priceMin + svc.priceMax) / 2 / 5000) * 5000
+          : svc.priceMin;
+
+      const workOrder: WorkOrder = {
+        id: `wo-det-${Date.now()}`,
+        workOrderNumber: woNumber,
+        bookingNumber,
+        customerId: booking.customerId,
+        customerName: booking.customerName,
+        motorcycleId: bike.id,
+        bikeLabel: booking.bikeLabel,
+        plateNumber: bike.plateNumber,
+        odometerKm: bike.odometerKm,
+        bayName: booking.bayName,
+        serviceCategory: "Detailing & Treatment",
+        serviceTypeLabel: svc.name,
+        detailingServiceName: svc.name,
+        treatmentDetails: svc.highlights,
+        assignedMechanicId: assignedStaff?.id,
+        assignedMechanicName: assignedStaff?.fullName ?? "Bayu Nugroho",
+        assignedByHead: "Hendra Wijaya",
+        estimatedHours: Number((svc.estimatedMinutes / 60).toFixed(1)),
+        createdAtLabel: nowWibLabel(),
+        complaint: booking.symptoms,
+        stageIndex: 4,
+        timerRunning: false,
+        elapsedMinutes: 0,
+        inspectionFindings: `Inspeksi awal kondisi permukaan kendaraan untuk ${svc.name}. Harga estimasi awal menunggu konfirmasi persetujuan pelanggan sebelum pengerjaan dimulai.`,
+        inspectionPhotos: [
+          { label: `Inspeksi Awal — ${svc.name}`, url: svc.imageUrl, timestamp: nowWibLabel() },
+        ],
+        sopCode: `SOP-DET-${svc.id.toUpperCase()}`,
+        sopRevision: "Rev. v1.4",
+        sopStepsDone: [false, false, false, false],
+        measurements: [
+          { label: "Estimasi Durasi", value: svc.estimatedDuration, spec: svc.category },
+        ],
+        estimate: {
+          revision: 1,
+          status: "Awaiting Approval",
+          validUntil: `${input.scheduledDate}, 17:00 WIB`,
+          discountPercentLabor: 0,
+          items: [
+            {
+              id: `det-est-${Date.now()}`,
+              description: `Layanan ${svc.name} (${svc.category})`,
+              type: "Jasa",
+              qty: 1,
+              unitPrice: estAmount,
+              selected: true,
+            },
+          ],
+          history: [
+            {
+              revision: 1,
+              note: `Estimasi awal ${svc.name} dibuat — wajib konfirmasi harga final sebelum pengerjaan`,
+              at: nowWibLabel(),
+            },
+          ],
+        },
+        qa: {
+          autoChecks: [
+            { label: "Checklist Detailing Studio", passed: false },
+            { label: "Dokumentasi Foto Sebelum & Sesudah", passed: true },
+            { label: "Persetujuan Harga Final Pelanggan", passed: false },
+          ],
+          humanChecks: [
+            { label: "Inspeksi Kilau & Kerapian Pencahayaan Studio", checked: false },
+            { label: "Cek Area Jok, Ban & Handgrip Bebas Residu Licin", checked: false },
+          ],
+          status: "Pending",
+        },
+      };
+
+      commitState((prev) => ({
+        ...prev,
+        bookings: [booking, ...prev.bookings],
+        workOrders: [workOrder, ...prev.workOrders],
+        auditLogs: [
+          {
+            id: `aud-${Date.now()}`,
+            timestamp: nowWibLabel(),
+            action: "DETAILING_BOOKING_CREATED",
+            actorName: booking.customerName,
+            actorRole: currentUser?.role ?? "customer",
+            targetCode: bookingNumber,
+            detail: `Booking ${svc.name} untuk ${bike.plateNumber} (${input.scheduledDate} ${input.slotTime}) → ${woNumber}.`,
+          },
+          ...prev.auditLogs,
+        ],
+      }));
+
+      pushToast(
+        "success",
+        `Booking Detailing Berhasil (${bookingNumber})`,
+        `${svc.name} terjadwal. Harga final akan dikonfirmasi bersama Anda sebelum pengerjaan dimulai.`
+      );
+      return { booking, workOrder };
+    },
+    [state.detailingServices, state.motorcycles, state.managedUsers, currentUser, commitState, pushToast]
+  );
+
+  const updateDetailingService = useCallback(
+    (
+      serviceId: string,
+      patch: { priceMin: number; priceMax?: number; estimatedDuration: string; priceNote: string }
+    ) => {
+      if (!currentUser || !hasPermission(currentUser.role, "admin.services")) {
+        pushToast("error", "Akses ditolak (RBAC)", "Hanya Admin atau Owner yang dapat mengubah tarif detailing.");
+        return;
+      }
+      const target = state.detailingServices.find((s) => s.id === serviceId);
+      if (!target) return;
+
+      void fetch("/api/services/detailing", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: serviceId,
+          priceMin: patch.priceMin,
+          priceMax: patch.priceMax ?? null,
+          estimatedDuration: patch.estimatedDuration,
+          priceNote: patch.priceNote,
+        }),
+      }).catch(() => {});
+
+      commitState((prev) => ({
+        ...prev,
+        detailingServices: prev.detailingServices.map((s) =>
+          s.id === serviceId
+            ? {
+                ...s,
+                priceMin: patch.priceMin,
+                priceMax: patch.priceMax,
+                estimatedDuration: patch.estimatedDuration,
+                priceNote: patch.priceNote,
+              }
+            : s
+        ),
+        auditLogs: [
+          {
+            id: `aud-${Date.now()}`,
+            timestamp: nowWibLabel(),
+            action: "DETAILING_PRICE_UPDATED",
+            actorName: currentUser.fullName,
+            actorRole: currentUser.role,
+            targetCode: target.slug,
+            detail: `Tarif ${target.name} diperbarui (mulai Rp${patch.priceMin.toLocaleString("id-ID")}).`,
+          },
+          ...prev.auditLogs,
+        ],
+      }));
+      pushToast("success", "Tarif layanan detailing diperbarui", target.name);
+    },
+    [currentUser, state.detailingServices, commitState, pushToast]
+  );
+
+  const updateWorkshopSettings = useCallback(
+    (patch: Partial<WorkshopSettings>) => {
+      if (!currentUser || !hasPermission(currentUser.role, "admin.services")) {
+        pushToast("error", "Akses ditolak (RBAC)", "Hanya Admin atau Owner yang dapat mengubah pengaturan sistem.");
+        return;
+      }
+      void fetch("/api/settings/whatsapp", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      }).catch(() => {});
+
+      commitState((prev) => ({
+        ...prev,
+        workshopSettings: {
+          ...prev.workshopSettings,
+          ...patch,
+          updatedAt: nowWibLabel(),
+          updatedBy: currentUser.fullName,
+        },
+        auditLogs: [
+          {
+            id: `aud-${Date.now()}`,
+            timestamp: nowWibLabel(),
+            action: "WORKSHOP_SETTINGS_UPDATED",
+            actorName: currentUser.fullName,
+            actorRole: currentUser.role,
+            targetCode: "SETTINGS",
+            detail: `Pengaturan komunikasi/WhatsApp resmi diperbarui oleh ${currentUser.fullName}.`,
+          },
+          ...prev.auditLogs,
+        ],
+      }));
+      pushToast("success", "Pengaturan Bengkel Tersimpan", "Perubahan langsung aktif pada halaman publik & widget komunikasi.");
+    },
+    [currentUser, commitState, pushToast]
   );
 
   const verifyBooking = useCallback(
@@ -1023,7 +1297,10 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
       }
 
       const totals = calcEstimateTotals(wo.estimate.items, wo.estimate.discountPercentLabor);
-      const invNumber = `INV-MC-${wo.workOrderNumber.replace("WO-", "")}`;
+      const isDetailing = wo.serviceCategory === "Detailing & Treatment";
+      const invNumber = isDetailing
+        ? `INV-DET-${wo.workOrderNumber.replace(/^WO-(DET-)?/, "")}`
+        : `INV-MC-${wo.workOrderNumber.replace("WO-", "")}`;
       const mechRewardPts = 120;
 
       commitState((prev) => ({
@@ -1044,6 +1321,19 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
               invoice: {
                 invoiceNumber: invNumber,
                 workOrderNumber: w.workOrderNumber,
+                invoiceCategory: isDetailing
+                  ? "Layanan Detailing & Treatment"
+                  : "Servis Mekanikal & Spare Part",
+                serviceName: isDetailing
+                  ? w.detailingServiceName || w.serviceTypeLabel
+                  : undefined,
+                treatmentDetails: isDetailing ? w.treatmentDetails : undefined,
+                estimatedDurationLabel: isDetailing
+                  ? `Est. ${w.estimatedHours} Jam`
+                  : undefined,
+                actualDurationLabel: isDetailing
+                  ? `${Math.max(60, w.elapsedMinutes || Math.round(w.estimatedHours * 60))} Menit`
+                  : undefined,
                 customerId: w.customerId,
                 customerName: w.customerName,
                 bikeLabel: w.bikeLabel,
@@ -1296,13 +1586,15 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         trimmed ||
         `Mengirim ${attachments.length} lampiran (${attachments.map((a) => a.fileName).join(", ")})`;
 
+      const userMsgId = `msg-${Date.now()}`;
       const userMsg: ChatMessage = {
-        id: `msg-${Date.now()}`,
+        id: userMsgId,
         senderType: "customer",
         senderName: customerName,
         text: displayText,
         attachments: attachments.length ? attachments : undefined,
         timestamp: nowTimeWib(),
+        deliveryStatus: "sending",
         read: false,
       };
 
@@ -1332,7 +1624,15 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
           : prev.staffNotifications,
       }));
 
-      if (isWithStaff) return;
+      if (isWithStaff) {
+        commitState((prev) => ({
+          ...prev,
+          chatMessages: prev.chatMessages.map((m) =>
+            m.id === userMsgId ? { ...m, deliveryStatus: "delivered" } : m
+          ),
+        }));
+        return;
+      }
 
       try {
         const recentHistory = state.chatMessages.slice(-8).map((m) => ({
@@ -1349,6 +1649,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
             history: recentHistory,
           }),
         });
+        if (!res.ok) throw new Error("HTTP error");
         const data = await res.json();
         const aiMsg: ChatMessage = {
           id: `msg-ai-${Date.now()}`,
@@ -1357,24 +1658,108 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
           text: data.reply,
           safetyWarning: data.safetyWarning,
           products: Array.isArray(data.products) ? data.products : undefined,
+          detailingServices: Array.isArray(data.detailingServices)
+            ? data.detailingServices
+            : undefined,
           actions: Array.isArray(data.actions) ? data.actions : undefined,
           timestamp: nowTimeWib(),
+          deliveryStatus: "read",
           read: true,
         };
-        commitState((prev) => ({ ...prev, chatMessages: [...prev.chatMessages, aiMsg] }));
+        commitState((prev) => ({
+          ...prev,
+          chatMessages: [
+            ...prev.chatMessages.map((m) =>
+              m.id === userMsgId ? { ...m, deliveryStatus: "read" as const, read: true } : m
+            ),
+            aiMsg,
+          ],
+        }));
       } catch {
-        const fallbackMsg: ChatMessage = {
+        commitState((prev) => ({
+          ...prev,
+          chatMessages: prev.chatMessages.map((m) =>
+            m.id === userMsgId
+              ? { ...m, deliveryStatus: "failed" as const, failedRetryPayload: displayText }
+              : m
+          ),
+        }));
+        pushToast(
+          "error",
+          "Gagal menerima respons",
+          "Koneksi terganggu. Gunakan tombol 'Coba Kirim Ulang' pada pesan terakhir Anda."
+        );
+      }
+    },
+    [
+      currentUser,
+      state.chatStatus,
+      state.chatHandedOverToStaff,
+      state.chatMessages,
+      commitState,
+      pushToast,
+    ]
+  );
+
+  const retryCustomerChatMessage = useCallback(
+    async (messageId: string) => {
+      const target = state.chatMessages.find((m) => m.id === messageId);
+      if (!target) return;
+      const retryText = target.failedRetryPayload || target.text;
+      commitState((prev) => ({
+        ...prev,
+        chatMessages: prev.chatMessages.map((m) =>
+          m.id === messageId ? { ...m, deliveryStatus: "sending" as const } : m
+        ),
+      }));
+      try {
+        const res = await fetch("/api/chat/ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: retryText,
+            vehicleContext: "Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392",
+            turnCount: state.chatMessages.filter((m) => m.senderType === "customer").length,
+          }),
+        });
+        if (!res.ok) throw new Error("Retry failed");
+        const data = await res.json();
+        const aiMsg: ChatMessage = {
           id: `msg-ai-${Date.now()}`,
           senderType: "ai",
           senderName: "Asisten Jati Motor Atelier (MOTOCRAFT)",
-          text: "Koneksi sedang terganggu sehingga asisten tidak dapat memverifikasi data real-time. Silakan tekan 'Hubungi Staf' atau coba kirim kembali saat koneksi stabil.",
+          text: data.reply,
+          safetyWarning: data.safetyWarning,
+          products: Array.isArray(data.products) ? data.products : undefined,
+          detailingServices: Array.isArray(data.detailingServices)
+            ? data.detailingServices
+            : undefined,
+          actions: Array.isArray(data.actions) ? data.actions : undefined,
           timestamp: nowTimeWib(),
+          deliveryStatus: "read",
           read: true,
         };
-        commitState((prev) => ({ ...prev, chatMessages: [...prev.chatMessages, fallbackMsg] }));
+        commitState((prev) => ({
+          ...prev,
+          chatMessages: [
+            ...prev.chatMessages.map((m) =>
+              m.id === messageId
+                ? { ...m, deliveryStatus: "read" as const, read: true, failedRetryPayload: undefined }
+                : m
+            ),
+            aiMsg,
+          ],
+        }));
+      } catch {
+        commitState((prev) => ({
+          ...prev,
+          chatMessages: prev.chatMessages.map((m) =>
+            m.id === messageId ? { ...m, deliveryStatus: "failed" as const } : m
+          ),
+        }));
       }
     },
-    [currentUser, state.chatStatus, state.chatHandedOverToStaff, state.chatMessages, commitState]
+    [state.chatMessages, commitState]
   );
 
   const requestStaffHandover = useCallback(
@@ -1757,6 +2142,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         ...state,
         currentUser,
         accounts: state.managedUsers,
+        serviceHistory,
         toasts,
         isOffline,
         pushToast,
@@ -1770,6 +2156,9 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         updateOdometer,
         reserveProduct,
         createBooking,
+        createDetailingBooking,
+        updateDetailingService,
+        updateWorkshopSettings,
         verifyBooking,
         checkInVehicleAndCreateWO,
         assignMechanic,
@@ -1785,6 +2174,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         advanceWarrantyClaim,
         redeemReward,
         sendCustomerChat,
+        retryCustomerChatMessage,
         requestStaffHandover,
         claimStaffChat,
         resolveStaffChat,

@@ -82,6 +82,11 @@ export function PublicFooter() {
           <div className="mc-eyebrow">Layanan &amp; Perawatan</div>
           <ul className="space-y-2 text-muted">
             <li>
+              <Link href="/layanan" className="hover:text-ivory transition-colors">
+                Cuci Motor, Detailing &amp; Coating
+              </Link>
+            </li>
+            <li>
               <Link href="/portal?tab=booking" className="hover:text-ivory transition-colors">
                 Booking Servis &amp; QR Check-In
               </Link>
@@ -92,13 +97,8 @@ export function PublicFooter() {
               </Link>
             </li>
             <li>
-              <Link href="/portal?tab=tracking" className="hover:text-ivory transition-colors">
-                Pelacakan Progres &amp; Estimasi
-              </Link>
-            </li>
-            <li>
-              <Link href="/portal?tab=passport" className="hover:text-ivory transition-colors">
-                Service Passport &amp; Garansi 3×24 Jam
+              <Link href="/portal?tab=history" className="hover:text-ivory transition-colors">
+                Riwayat Servis &amp; Garansi 3×24 Jam
               </Link>
             </li>
           </ul>

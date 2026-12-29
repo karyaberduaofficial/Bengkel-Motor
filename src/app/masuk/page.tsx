@@ -34,7 +34,7 @@ export default function MasukPage() {
       <PublicHeader />
       <main
         id="main-content"
-        className="max-w-5xl mx-auto px-4 sm:px-8 py-10 flex-1 w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+        className="max-w-5xl mx-auto px-4 sm:px-8 py-10 flex-1 w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mc-page-enter"
       >
         <section className="lg:col-span-6 mc-panel p-6 sm:p-8 space-y-5">
           <div>

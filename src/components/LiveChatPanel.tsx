@@ -5,6 +5,9 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowUpRight,
+  Calendar,
+  Check,
+  CheckCheck,
   CheckCircle2,
   Clock,
   Download,
@@ -13,7 +16,9 @@ import {
   Film,
   Image as ImageIcon,
   Loader2,
+  PackageCheck,
   Paperclip,
+  RefreshCw,
   Send,
   Sparkles,
   UserCheck,
@@ -22,11 +27,12 @@ import {
 } from "lucide-react";
 import { ProductVisual } from "@/components/ProductVisual";
 import { useMotocraft } from "@/lib/store";
-import { formatIdr } from "@/lib/format";
-import type { ChatAttachment } from "@/lib/types";
+import { formatIdr, getAvailableStock } from "@/lib/format";
+import type { ChatAttachment, ChatDetailingCard, ChatProductCard } from "@/lib/types";
 
 interface LiveChatPanelProps {
   mode: "customer" | "staff";
+  compact?: boolean;
   onNavigateBooking?: () => void;
 }
 
@@ -41,17 +47,24 @@ const MAX_VIDEO_BYTES = 15 * 1024 * 1024;
 const ACCEPTED_TYPES =
   "image/jpeg,image/png,image/webp,application/pdf,video/mp4,video/webm,.txt";
 
-export function LiveChatPanel({ mode, onNavigateBooking }: LiveChatPanelProps) {
+export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: LiveChatPanelProps) {
   const {
     currentUser,
+    products,
+    detailingServices,
+    motorcycles,
+    workshopSettings,
     chatMessages,
     chatStatus,
     chatAssignedStaff,
     sendCustomerChat,
+    retryCustomerChatMessage,
     requestStaffHandover,
     claimStaffChat,
     resolveStaffChat,
     sendStaffReply,
+    reserveProduct,
+    createDetailingBooking,
     pushToast,
   } = useMotocraft();
 
@@ -61,6 +74,14 @@ export function LiveChatPanel({ mode, onNavigateBooking }: LiveChatPanelProps) {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [stagedAttachments, setStagedAttachments] = useState<ChatAttachment[]>([]);
 
+  // In-Chat Modal State (Requirement 10C: inspect product/detailing & reserve WITHOUT leaving Live Chat!)
+  const [modalProduct, setModalProduct] = useState<ChatProductCard | null>(null);
+  const [modalDetailing, setModalDetailing] = useState<ChatDetailingCard | null>(null);
+  const [detailingMotoId, setDetailingMotoId] = useState<string>(motorcycles[0]?.id || "moto-1");
+  const [detailingDate, setDetailingDate] = useState<string>("2026-12-30");
+  const [detailingSlot, setDetailingSlot] = useState<string>("10:00 WIB");
+
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -68,13 +89,40 @@ export function LiveChatPanel({ mode, onNavigateBooking }: LiveChatPanelProps) {
     scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [chatMessages.length, sending]);
 
+  const openInChatProductModal = (prod: ChatProductCard) => {
+    setModalDetailing(null);
+    setModalProduct(prod);
+    dialogRef.current?.showModal();
+  };
+
+  const openInChatDetailingModal = (svc: ChatDetailingCard) => {
+    setModalProduct(null);
+    setModalDetailing(svc);
+    dialogRef.current?.showModal();
+  };
+
+  const closeInChatModal = () => {
+    dialogRef.current?.close();
+    setModalProduct(null);
+    setModalDetailing(null);
+  };
+
+  const fullMatchedProduct = modalProduct
+    ? products.find((p) => p.id === modalProduct.id || p.sku === modalProduct.sku) ?? null
+    : null;
+  const fullMatchedDetailing = modalDetailing
+    ? detailingServices.find((s) => s.id === modalDetailing.id) ?? null
+    : null;
+
   const unreadCustomerCount = chatMessages.filter(
     (m) => m.senderType === "customer" && !m.read
   ).length;
 
   const statusMeta = {
     bot: {
-      label: "Asisten Aktif • Staf Siaga",
+      label: workshopSettings.staffChatOnline
+        ? "Asisten AI Aktif • Staf Online"
+        : "Asisten AI Aktif • Staf Offline",
       bg: "var(--mc-teal-bg)",
       color: "var(--mc-teal-text)",
     },
@@ -191,518 +239,805 @@ export function LiveChatPanel({ mode, onNavigateBooking }: LiveChatPanelProps) {
   };
 
   return (
-    <section
-      aria-label={mode === "staff" ? "Inbox Live Chat Staf" : "Live Chat Jati Motor Atelier"}
-      className="mc-panel overflow-hidden flex flex-col h-[700px]"
-    >
-      {/* Header Bar */}
-      <div className="p-4 border-b border-[color:var(--mc-line)] bg-surface flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display font-bold text-base text-ivory">
-              {mode === "staff"
-                ? "Inbox Live Chat Pelanggan — Bagas Pratama"
-                : "Live Chat Jati Motor Atelier (MOTOCRAFT)"}
-            </h2>
-            <span
-              className="px-2.5 py-0.5 rounded-md text-[11px] font-bold inline-flex items-center gap-1"
-              style={{ backgroundColor: statusMeta.bg, color: statusMeta.color }}
-            >
-              <Clock className="w-3 h-3" />
-              {statusMeta.label}
-            </span>
-            {mode === "staff" && unreadCustomerCount > 0 ? (
+    <>
+      <section
+        aria-label={mode === "staff" ? "Inbox Live Chat Staf" : "Live Chat Jati Motor Atelier"}
+        className={`${
+          compact ? "h-[520px] flex flex-col bg-surface" : "mc-panel overflow-hidden flex flex-col h-[700px]"
+        }`}
+      >
+        {/* Header Bar */}
+        <div className="p-3.5 sm:p-4 border-b border-[color:var(--mc-line)] bg-surface flex flex-wrap items-center justify-between gap-2.5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              {!compact ? (
+                <h2 className="font-display font-bold text-base text-ivory">
+                  {mode === "staff"
+                    ? "Inbox Live Chat Pelanggan — Bagas Pratama"
+                    : "Live Chat Jati Motor Atelier (MOTOCRAFT)"}
+                </h2>
+              ) : null}
               <span
-                className="px-2 py-0.5 rounded-md text-[11px] font-bold"
-                style={{
-                  backgroundColor: "var(--mc-red-bg)",
-                  color: "var(--mc-red-text)",
-                }}
+                className="px-2.5 py-0.5 rounded-md text-[10.5px] font-bold inline-flex items-center gap-1"
+                style={{ backgroundColor: statusMeta.bg, color: statusMeta.color }}
               >
-                {unreadCustomerCount} Belum Dibalas
+                <Clock className="w-3 h-3" />
+                {statusMeta.label}
               </span>
+              {mode === "staff" && unreadCustomerCount > 0 ? (
+                <span
+                  className="px-2 py-0.5 rounded-md text-[10.5px] font-bold"
+                  style={{
+                    backgroundColor: "var(--mc-red-bg)",
+                    color: "var(--mc-red-text)",
+                  }}
+                >
+                  {unreadCustomerCount} Belum Dibalas
+                </span>
+              ) : null}
+            </div>
+            {!compact ? (
+              <div className="font-mono text-[11px] text-muted mt-0.5 truncate">
+                Konteks Kendaraan: Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392
+              </div>
             ) : null}
           </div>
-          <div className="font-mono text-[11px] text-muted mt-0.5 truncate">
-            Konteks Kendaraan: Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {mode === "customer" ? (
-            chatStatus === "waiting_staff" || chatStatus === "in_progress" ? (
-              <span className="text-[11px] font-semibold text-bronze px-2.5 py-1 rounded border border-bronze/40 bg-bronze/10">
-                {chatStatus === "waiting_staff"
-                  ? "Terhubung ke Antrean Staf ✓"
-                  : "Terhubung dengan Staf ✓"}
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => requestStaffHandover()}
-                className="mc-btn-primary h-9 px-3.5 text-xs"
-              >
-                <Users className="w-3.5 h-3.5" /> Hubungi Staf
-              </button>
-            )
-          ) : (
-            <>
-              {chatStatus !== "in_progress" ? (
-                <button
-                  type="button"
-                  onClick={claimStaffChat}
-                  className="mc-btn-primary h-9 px-3.5 text-xs"
-                >
-                  <UserCheck className="w-3.5 h-3.5" /> Tangani Percakapan
-                </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {mode === "customer" ? (
+              chatStatus === "waiting_staff" || chatStatus === "in_progress" ? (
+                <span className="text-[11px] font-semibold text-bronze px-2.5 py-1 rounded border border-bronze/40 bg-bronze/10">
+                  {chatStatus === "waiting_staff"
+                    ? "Antrean Staf ✓"
+                    : "Terhubung Staf ✓"}
+                </span>
               ) : (
                 <button
                   type="button"
-                  onClick={resolveStaffChat}
-                  className="mc-btn-secondary h-9 px-3.5 text-xs"
+                  onClick={() => requestStaffHandover()}
+                  className="mc-btn-primary h-8 px-3 text-[11px]"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[color:var(--mc-teal-text)]" /> Tandai
-                  Selesai
+                  <Users className="w-3.5 h-3.5" /> Hubungi Staf
                 </button>
-              )}
-            </>
-          )}
+              )
+            ) : chatStatus !== "in_progress" ? (
+              <button
+                type="button"
+                onClick={claimStaffChat}
+                className="mc-btn-primary h-9 px-3.5 text-xs"
+              >
+                <UserCheck className="w-3.5 h-3.5" /> Tangani Percakapan
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={resolveStaffChat}
+                className="mc-btn-secondary h-9 px-3.5 text-xs"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5 text-[color:var(--mc-teal-text)]" /> Tandai
+                Selesai
+              </button>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* Transparent Waiting Queue Banner for Customer */}
-      {mode === "customer" && chatStatus === "waiting_staff" ? (
-        <div
-          className="px-4 py-2.5 border-b border-[color:var(--mc-line)] text-xs flex items-center justify-between gap-2"
-          style={{
-            backgroundColor: "var(--mc-amber-bg)",
-            color: "var(--mc-amber-text)",
-          }}
-        >
-          <span className="font-semibold">
-            Status Antrean: Menunggu respons staf Jati Motor Atelier (MOTOCRAFT). Seluruh riwayat
-            chat &amp; lampiran Anda tersimpan aman.
-          </span>
-          <span className="font-mono text-[11px] shrink-0">Antrean #1</span>
-        </div>
-      ) : null}
+        {/* Transparent Waiting Queue Banner */}
+        {mode === "customer" && chatStatus === "waiting_staff" ? (
+          <div
+            className="px-3.5 py-2 border-b border-[color:var(--mc-line)] text-[11.5px] flex items-center justify-between gap-2"
+            style={{
+              backgroundColor: "var(--mc-amber-bg)",
+              color: "var(--mc-amber-text)",
+            }}
+          >
+            <span className="font-semibold">
+              Menunggu respons staf Jati Motor Atelier (MOTOCRAFT). Riwayat &amp; lampiran Anda
+              tersimpan aman.
+            </span>
+            <span className="font-mono text-[10.5px] shrink-0">Antrean #1</span>
+          </div>
+        ) : null}
 
-      {/* Conversation Timeline */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-obsidian/70">
-        {chatMessages.map((m) => {
-          if (m.senderType === "system") {
+        {/* Conversation Timeline */}
+        <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3.5 bg-obsidian/70">
+          {chatMessages.map((m) => {
+            if (m.senderType === "system") {
+              return (
+                <div
+                  key={m.id}
+                  className="mx-auto max-w-2xl text-center text-[11px] px-3 py-1.5 rounded-lg border border-[color:var(--mc-line)] bg-surface text-muted"
+                >
+                  <span className="font-semibold text-bronze">Info ({m.timestamp}):</span> {m.text}
+                </div>
+              );
+            }
+
+            const isOwnBubble =
+              (mode === "customer" && m.senderType === "customer") ||
+              (mode === "staff" && m.senderType === "staff");
+
             return (
               <div
                 key={m.id}
-                className="mx-auto max-w-2xl text-center text-[11.5px] px-3.5 py-2 rounded-lg border border-[color:var(--mc-line)] bg-surface text-muted"
+                className={`flex flex-col ${isOwnBubble ? "items-end" : "items-start"} mc-fade-in`}
               >
-                <span className="font-semibold text-bronze">Info Sistem ({m.timestamp}):</span>{" "}
-                {m.text}
-              </div>
-            );
-          }
+                <div className="flex items-center gap-1.5 text-[10.5px] text-muted mb-1">
+                  {m.senderType === "ai" ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-bronze/15 text-bronze font-semibold">
+                      <Sparkles className="w-3 h-3" /> {m.senderName}
+                    </span>
+                  ) : m.senderType === "staff" ? (
+                    <span
+                      className="px-2 py-0.5 rounded font-semibold"
+                      style={{
+                        backgroundColor: "var(--mc-teal-bg)",
+                        color: "var(--mc-teal-text)",
+                      }}
+                    >
+                      {m.senderName}
+                    </span>
+                  ) : (
+                    <span className="font-semibold text-ivory">{m.senderName}</span>
+                  )}
+                  <span className="font-mono">{m.timestamp}</span>
+                  {isOwnBubble ? (
+                    <span className="inline-flex items-center gap-0.5 font-mono text-[10px]">
+                      {m.deliveryStatus === "sending" ? (
+                        <Loader2 className="w-3 h-3 animate-spin text-bronze" />
+                      ) : m.deliveryStatus === "failed" ? (
+                        <span className="text-[color:var(--mc-red-text)] font-bold">Gagal</span>
+                      ) : m.deliveryStatus === "read" || m.read ? (
+                        <CheckCheck className="w-3.5 h-3.5 text-[color:var(--mc-teal-text)]" aria-label="Dibaca" />
+                      ) : (
+                        <Check className="w-3.5 h-3.5 text-muted" aria-label="Terkirim" />
+                      )}
+                    </span>
+                  ) : null}
+                </div>
 
-          const isOwnBubble =
-            (mode === "customer" && m.senderType === "customer") ||
-            (mode === "staff" && m.senderType === "staff");
+                <div
+                  className={`${
+                    compact ? "max-w-[94%]" : "max-w-2xl"
+                  } rounded-xl p-3 sm:p-3.5 text-xs sm:text-[13px] leading-relaxed border space-y-2.5 ${
+                    isOwnBubble
+                      ? "bg-bronze/15 border-bronze/50 text-ivory"
+                      : m.senderType === "staff"
+                      ? "bg-[color:var(--mc-teal-bg)] border-[color:var(--mc-teal)]/45 text-ivory"
+                      : "bg-surface border-[color:var(--mc-line)] text-ivory"
+                  }`}
+                >
+                  {/* Safety Warning */}
+                  {m.safetyWarning ? (
+                    <div
+                      className="p-2.5 rounded-lg border-l-4 text-xs flex items-start gap-2"
+                      style={{
+                        backgroundColor: "var(--mc-red-bg)",
+                        borderColor: "var(--mc-red)",
+                        color: "var(--mc-red-text)",
+                      }}
+                    >
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>{m.safetyWarning}</span>
+                    </div>
+                  ) : null}
 
-          return (
-            <div
-              key={m.id}
-              className={`flex flex-col ${isOwnBubble ? "items-end" : "items-start"} mc-fade-in`}
-            >
-              <div className="flex items-center gap-1.5 text-[11px] text-muted mb-1">
-                {m.senderType === "ai" ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-bronze/15 text-bronze font-semibold">
-                    <Sparkles className="w-3 h-3" /> {m.senderName}
-                  </span>
-                ) : m.senderType === "staff" ? (
-                  <span
-                    className="px-2 py-0.5 rounded font-semibold"
-                    style={{
-                      backgroundColor: "var(--mc-teal-bg)",
-                      color: "var(--mc-teal-text)",
-                    }}
-                  >
-                    {m.senderName}
-                  </span>
-                ) : (
-                  <span className="font-semibold text-ivory">{m.senderName}</span>
-                )}
-                <span className="font-mono">{m.timestamp}</span>
-              </div>
+                  <div className="whitespace-pre-line">{m.text}</div>
 
-              <div
-                className={`max-w-2xl rounded-xl p-3.5 sm:p-4 text-xs sm:text-[13px] leading-relaxed border space-y-3 ${
-                  isOwnBubble
-                    ? "bg-bronze/15 border-bronze/50 text-ivory"
-                    : m.senderType === "staff"
-                    ? "bg-[color:var(--mc-teal-bg)] border-[color:var(--mc-teal)]/45 text-ivory"
-                    : "bg-surface border-[color:var(--mc-line)] text-ivory"
-                }`}
-              >
-                {/* Safety-Critical Warning Alert */}
-                {m.safetyWarning ? (
-                  <div
-                    className="p-3 rounded-lg border-l-4 text-xs flex items-start gap-2"
-                    style={{
-                      backgroundColor: "var(--mc-red-bg)",
-                      borderColor: "var(--mc-red)",
-                      color: "var(--mc-red-text)",
-                    }}
-                  >
-                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>{m.safetyWarning}</span>
-                  </div>
-                ) : null}
-
-                {/* Text Body (supports newlines cleanly) */}
-                <div className="whitespace-pre-line">{m.text}</div>
-
-                {/* Rich Visual Product Cards inside Chat Bubble */}
-                {m.products && m.products.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                    {m.products.map((prod) => (
-                      <div
-                        key={prod.id}
-                        className="rounded-lg border border-[color:var(--mc-line)] bg-obsidian overflow-hidden flex flex-col"
+                  {/* Safe Retry Action on Connection Failure */}
+                  {m.deliveryStatus === "failed" ? (
+                    <div className="pt-1 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => retryCustomerChatMessage(m.id)}
+                        className="mc-btn-danger h-7 px-2.5 text-[11px]"
                       >
-                        <div className="relative aspect-[4/3] w-full bg-surface overflow-hidden">
-                          <ProductVisual
-                            product={{
-                              ...prod,
-                              featuredForMake: prod.compatibleSummary.startsWith("Ducati")
-                                ? "Ducati"
-                                : prod.compatibleSummary.startsWith("BMW")
-                                ? "BMW Motorrad"
-                                : prod.compatibleSummary.startsWith("Aprilia")
-                                ? "Aprilia"
-                                : "Kawasaki",
-                            }}
-                            compact
-                          />
-                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[#0f1115]/90 text-[#f2efe9]">
-                            {prod.type}
-                          </span>
-                        </div>
-                        <div className="p-2.5 flex-1 flex flex-col gap-1 text-[11px]">
-                          <div className="text-[10px] text-muted truncate">
-                            {prod.category} • {prod.brand}
-                          </div>
-                          <div className="font-bold text-ivory line-clamp-2 leading-snug">
-                            {prod.name}
-                          </div>
-                          <div className="text-[10.5px] text-muted line-clamp-2">
-                            {prod.specSummary}
-                          </div>
-                          <div className="text-[10px] text-[color:var(--mc-teal-text)] font-medium truncate">
-                            Cocok: {prod.compatibleSummary}
-                          </div>
-                          <div className="mt-auto pt-2 border-t border-[color:var(--mc-line)] flex items-center justify-between gap-1">
-                            <div>
-                              <div className="font-mono font-bold text-xs text-ivory tabular-nums">
-                                {formatIdr(prod.price)}
-                              </div>
-                              <div className="text-[10px] text-muted font-mono">
-                                Stok: {prod.availableStock}
-                              </div>
-                            </div>
-                            <Link
-                              href={`/katalog?q=${encodeURIComponent(prod.sku)}`}
-                              className="mc-btn-primary h-7 px-2 text-[10.5px]"
-                            >
-                              Detail <ArrowUpRight className="w-3 h-3" />
-                            </Link>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
+                        <RefreshCw className="w-3 h-3" /> Coba Kirim Ulang
+                      </button>
+                    </div>
+                  ) : null}
 
-                {/* Attachments (Image / Video / Document) */}
-                {m.attachments && m.attachments.length > 0 ? (
-                  <div className="space-y-2 pt-1">
-                    {m.attachments.map((att) => (
-                      <div
-                        key={att.id}
-                        className="rounded-lg border border-[color:var(--mc-line)] bg-obsidian p-2.5 space-y-2"
-                      >
-                        {att.kind === "image" ? (
-                          <a
-                            href={att.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="block overflow-hidden rounded-md border border-[color:var(--mc-line)]"
-                          >
-                            <img
-                              src={att.previewDataUrl || att.url}
-                              alt={att.fileName}
-                              className="max-h-56 w-full object-contain bg-black/20"
+                  {/* Interactive Spare Part Cards INSIDE Chat (opens In-Chat Modal without leaving chat!) */}
+                  {m.products && m.products.length > 0 ? (
+                    <div
+                      className={`grid grid-cols-1 ${
+                        compact ? "gap-2.5" : "sm:grid-cols-3 gap-2.5"
+                      } pt-1`}
+                    >
+                      {m.products.map((prod) => (
+                        <div
+                          key={prod.id}
+                          className="rounded-lg border border-[color:var(--mc-line)] bg-obsidian overflow-hidden flex flex-col"
+                        >
+                          <div className="relative aspect-[4/3] w-full bg-surface overflow-hidden">
+                            <ProductVisual
+                              product={{
+                                ...prod,
+                                featuredForMake: prod.compatibleSummary.startsWith("Ducati")
+                                  ? "Ducati"
+                                  : prod.compatibleSummary.startsWith("BMW")
+                                  ? "BMW Motorrad"
+                                  : prod.compatibleSummary.startsWith("Aprilia")
+                                  ? "Aprilia"
+                                  : "Kawasaki",
+                              }}
+                              compact
                             />
-                          </a>
-                        ) : att.kind === "video" ? (
-                          <video
-                            controls
-                            preload="metadata"
-                            src={att.url}
-                            className="max-h-56 w-full rounded-md bg-black"
-                          />
-                        ) : null}
-
-                        <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <div className="flex items-center gap-2 min-w-0">
-                            {att.kind === "image" ? (
-                              <ImageIcon className="w-4 h-4 text-bronze shrink-0" />
-                            ) : att.kind === "video" ? (
-                              <Film className="w-4 h-4 text-bronze shrink-0" />
-                            ) : (
-                              <FileText className="w-4 h-4 text-bronze shrink-0" />
-                            )}
-                            <span className="font-semibold text-ivory truncate">
-                              {att.fileName}
-                            </span>
-                            <span className="font-mono text-muted shrink-0">
-                              ({formatBytes(att.sizeBytes)})
+                            <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[#0d1016]/90 text-[#f4f1eb]">
+                              {prod.type}
                             </span>
                           </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="p-2.5 flex-1 flex flex-col gap-1 text-[11px]">
+                            <div className="text-[10px] text-muted truncate">
+                              {prod.brand} • {prod.category}
+                            </div>
+                            <div className="font-bold text-ivory line-clamp-2 leading-snug">
+                              {prod.name}
+                            </div>
+                            <div className="text-[10px] text-[color:var(--mc-teal-text)] font-medium truncate">
+                              Cocok: {prod.compatibleSummary}
+                            </div>
+                            <div className="mt-auto pt-2 border-t border-[color:var(--mc-line)] flex items-center justify-between gap-1.5">
+                              <div>
+                                <div className="font-mono font-bold text-xs text-ivory tabular-nums">
+                                  {formatIdr(prod.price)}
+                                </div>
+                                <div className="text-[10px] text-muted font-mono">
+                                  Stok: {prod.availableStock}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => openInChatProductModal(prod)}
+                                className="mc-btn-primary h-7 px-2.5 text-[10.5px]"
+                              >
+                                Detail / Reservasi
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  {/* Interactive Detailing & Treatment Service Cards INSIDE Chat (opens In-Chat Booking Modal!) */}
+                  {m.detailingServices && m.detailingServices.length > 0 ? (
+                    <div
+                      className={`grid grid-cols-1 ${
+                        compact ? "gap-2.5" : "sm:grid-cols-3 gap-2.5"
+                      } pt-1`}
+                    >
+                      {m.detailingServices.map((svc) => (
+                        <div
+                          key={svc.id}
+                          className="rounded-lg border border-[color:var(--mc-line)] bg-obsidian overflow-hidden flex flex-col"
+                        >
+                          <div className="relative aspect-[4/3] w-full bg-surface overflow-hidden">
+                            <img
+                              src={svc.imageUrl}
+                              alt={svc.name}
+                              loading="lazy"
+                              className="w-full h-full object-cover object-center"
+                            />
+                            <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[#0d1016]/90 text-[#f4f1eb]">
+                              {svc.category}
+                            </span>
+                          </div>
+                          <div className="p-2.5 flex-1 flex flex-col gap-1 text-[11px]">
+                            <div className="font-bold text-ivory line-clamp-2 leading-snug">
+                              {svc.name}
+                            </div>
+                            <div className="text-[10px] text-muted line-clamp-2">{svc.summary}</div>
+                            <div className="text-[10px] text-bronze font-mono">
+                              Est. {svc.estimatedDuration}
+                            </div>
+                            <div className="mt-auto pt-2 border-t border-[color:var(--mc-line)] flex items-center justify-between gap-1.5">
+                              <div className="font-mono font-bold text-[11px] text-ivory tabular-nums">
+                                {svc.priceMode === "starting_from"
+                                  ? `Mulai ${formatIdr(svc.priceMin)}`
+                                  : formatIdr(svc.priceMin)}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => openInChatDetailingModal(svc)}
+                                className="mc-btn-primary h-7 px-2.5 text-[10.5px]"
+                              >
+                                Detail / Booking
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  {/* Attachments */}
+                  {m.attachments && m.attachments.length > 0 ? (
+                    <div className="space-y-2 pt-1">
+                      {m.attachments.map((att) => (
+                        <div
+                          key={att.id}
+                          className="rounded-lg border border-[color:var(--mc-line)] bg-obsidian p-2.5 space-y-2"
+                        >
+                          {att.kind === "image" ? (
                             <a
                               href={att.url}
                               target="_blank"
                               rel="noreferrer"
-                              className="mc-btn-secondary h-7 px-2 text-[10.5px]"
+                              className="block overflow-hidden rounded-md border border-[color:var(--mc-line)]"
                             >
-                              <ExternalLink className="w-3 h-3" /> Buka
+                              <img
+                                src={att.previewDataUrl || att.url}
+                                alt={att.fileName}
+                                className="max-h-52 w-full object-contain bg-black/20"
+                              />
                             </a>
-                            <a
-                              href={`${att.url}?download=1`}
-                              download={att.fileName}
-                              className="mc-btn-secondary h-7 px-2 text-[10.5px]"
-                            >
-                              <Download className="w-3 h-3" /> Unduh
-                            </a>
+                          ) : att.kind === "video" ? (
+                            <video
+                              controls
+                              preload="metadata"
+                              src={att.url}
+                              className="max-h-52 w-full rounded-md bg-black"
+                            />
+                          ) : null}
+
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <div className="flex items-center gap-2 min-w-0">
+                              {att.kind === "image" ? (
+                                <ImageIcon className="w-4 h-4 text-bronze shrink-0" />
+                              ) : att.kind === "video" ? (
+                                <Film className="w-4 h-4 text-bronze shrink-0" />
+                              ) : (
+                                <FileText className="w-4 h-4 text-bronze shrink-0" />
+                              )}
+                              <span className="font-semibold text-ivory truncate">
+                                {att.fileName}
+                              </span>
+                              <span className="font-mono text-muted shrink-0">
+                                ({formatBytes(att.sizeBytes)})
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <a
+                                href={att.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="mc-btn-secondary h-7 px-2 text-[10.5px]"
+                              >
+                                <ExternalLink className="w-3 h-3" /> Buka
+                              </a>
+                              <a
+                                href={`${att.url}?download=1`}
+                                download={att.fileName}
+                                className="mc-btn-secondary h-7 px-2 text-[10.5px]"
+                              >
+                                <Download className="w-3 h-3" /> Unduh
+                              </a>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
+                      ))}
+                    </div>
+                  ) : null}
 
-                {/* Interactive Action Buttons & Quick Replies */}
-                {mode === "customer" && m.actions && m.actions.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {m.actions.map((act, idx) => {
-                      if (act.actionType === "handover") {
+                  {/* Interactive Action Links & Quick Replies */}
+                  {mode === "customer" && m.actions && m.actions.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {m.actions.map((act, idx) => {
+                        if (act.actionType === "handover") {
+                          return (
+                            <button
+                              key={`${act.label}-${idx}`}
+                              type="button"
+                              onClick={() => requestStaffHandover()}
+                              className="mc-btn-primary h-7 px-2.5 text-[10.5px]"
+                            >
+                              <Users className="w-3 h-3" /> {act.label}
+                            </button>
+                          );
+                        }
+                        if (act.actionType === "quick_reply" && act.prompt) {
+                          return (
+                            <button
+                              key={`${act.label}-${idx}`}
+                              type="button"
+                              onClick={() => handleQuickPrompt(act.prompt!)}
+                              className="mc-btn-secondary h-7 px-2.5 text-[10.5px]"
+                            >
+                              {act.label}
+                            </button>
+                          );
+                        }
+                        if (
+                          act.actionType === "booking" &&
+                          onNavigateBooking &&
+                          act.href === "/portal?tab=booking"
+                        ) {
+                          return (
+                            <button
+                              key={`${act.label}-${idx}`}
+                              type="button"
+                              onClick={onNavigateBooking}
+                              className="mc-btn-secondary h-7 px-2.5 text-[10.5px]"
+                            >
+                              {act.label}
+                            </button>
+                          );
+                        }
                         return (
-                          <button
+                          <Link
                             key={`${act.label}-${idx}`}
-                            type="button"
-                            onClick={() => requestStaffHandover()}
-                            className="mc-btn-primary h-8 px-3 text-[11px]"
+                            href={act.href || "/katalog"}
+                            className="mc-btn-secondary h-7 px-2.5 text-[10.5px]"
                           >
-                            <Users className="w-3.5 h-3.5" /> {act.label}
-                          </button>
+                            {act.label} <ArrowUpRight className="w-3 h-3" />
+                          </Link>
                         );
-                      }
-                      if (act.actionType === "quick_reply" && act.prompt) {
-                        return (
-                          <button
-                            key={`${act.label}-${idx}`}
-                            type="button"
-                            onClick={() => handleQuickPrompt(act.prompt!)}
-                            className="mc-btn-secondary h-8 px-3 text-[11px]"
-                          >
-                            {act.label}
-                          </button>
-                        );
-                      }
-                      if (act.actionType === "booking" && onNavigateBooking && act.href === "/portal?tab=booking") {
-                        return (
-                          <button
-                            key={`${act.label}-${idx}`}
-                            type="button"
-                            onClick={onNavigateBooking}
-                            className="mc-btn-secondary h-8 px-3 text-[11px]"
-                          >
-                            {act.label}
-                          </button>
-                        );
-                      }
-                      return (
-                        <Link
-                          key={`${act.label}-${idx}`}
-                          href={act.href || "/katalog"}
-                          className="mc-btn-secondary h-8 px-3 text-[11px]"
-                        >
-                          {act.label} <ArrowUpRight className="w-3 h-3" />
-                        </Link>
-                      );
-                    })}
-                  </div>
-                ) : null}
+                      })}
+                    </div>
+                  ) : null}
+                </div>
               </div>
+            );
+          })}
+
+          {sending ? (
+            <div className="flex items-center gap-2 text-xs text-muted px-2">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-bronze" />
+              <span>Asisten AI sedang memeriksa data katalog &amp; kompatibilitas...</span>
             </div>
-          );
-        })}
+          ) : null}
+          <div ref={scrollEndRef} />
+        </div>
 
-        {/* Typing Feedback Indicator */}
-        {sending ? (
-          <div className="flex items-center gap-2 text-xs text-muted px-2">
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-bronze" />
-            <span>Asisten Jati Motor Atelier (MOTOCRAFT) sedang menyiapkan jawaban...</span>
-          </div>
-        ) : null}
-        <div ref={scrollEndRef} />
-      </div>
+        {/* Composer */}
+        <div className="p-3 border-t border-[color:var(--mc-line)] bg-surface space-y-2">
+          {mode === "customer" && chatStatus === "bot" ? (
+            <div className="flex flex-wrap gap-1.5 text-[10.5px]">
+              {(compact
+                ? [
+                    "Haloo",
+                    "Saya mencari knalpot aftermarket untuk Kawasaki Ninja ZX-10R",
+                    "Info layanan Ceramic Coating & Detailing",
+                  ]
+                : [
+                    "Haloo",
+                    "Saya mencari knalpot aftermarket untuk Kawasaki Ninja ZX-10R",
+                    "Rekomendasi kampas rem Brembo Ducati Panigale V4",
+                    "Info layanan Ceramic Coating dan PPF",
+                    "Motor saya rem depan berdecit parah, aman dipakai?",
+                  ]
+              ).map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  onClick={() => handleQuickPrompt(prompt)}
+                  className="px-2.5 py-1 rounded-md border border-[color:var(--mc-slate)] bg-obsidian text-muted hover:text-ivory hover:border-bronze transition-colors text-left"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          ) : null}
 
-      {/* Composer + Staged Attachments Preview + Quick Replies */}
-      <div className="p-3.5 border-t border-[color:var(--mc-line)] bg-surface space-y-2.5">
-        {mode === "customer" && chatStatus === "bot" ? (
-          <div className="flex flex-wrap gap-1.5 text-[11px]">
-            {[
-              "Haloo",
-              "Rekomendasi kampas rem Brembo Ducati Panigale V4",
-              "Rekomendasi oli mesin dan filter Kawasaki ZX-10R",
-              "Motor saya rem depan berdecit parah, aman dipakai?",
-              "Bagaimana aturan garansi 3x24 jam?",
-            ].map((prompt) => (
+          {uploadError ? (
+            <div
+              role="alert"
+              className="px-3 py-2 rounded-lg border text-xs flex items-center justify-between gap-2"
+              style={{
+                backgroundColor: "var(--mc-red-bg)",
+                borderColor: "var(--mc-red)",
+                color: "var(--mc-red-text)",
+              }}
+            >
+              <span>{uploadError}</span>
               <button
-                key={prompt}
                 type="button"
-                onClick={() => handleQuickPrompt(prompt)}
-                className="px-2.5 py-1 rounded-md border border-[color:var(--mc-slate)] bg-obsidian text-muted hover:text-ivory hover:border-bronze transition-colors"
+                onClick={() => setUploadError(null)}
+                aria-label="Tutup pesan kesalahan unggah"
               >
-                {prompt}
+                <X className="w-3.5 h-3.5" />
               </button>
-            ))}
-          </div>
-        ) : null}
+            </div>
+          ) : null}
 
-        {/* Upload Validation Error */}
-        {uploadError ? (
-          <div
-            role="alert"
-            className="px-3 py-2 rounded-lg border text-xs flex items-center justify-between gap-2"
-            style={{
-              backgroundColor: "var(--mc-red-bg)",
-              borderColor: "var(--mc-red)",
-              color: "var(--mc-red-text)",
-            }}
-          >
-            <span>{uploadError}</span>
+          {stagedAttachments.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {stagedAttachments.map((att) => (
+                <div
+                  key={att.id}
+                  className="mc-panel-subtle px-2.5 py-1.5 flex items-center gap-2 text-xs max-w-xs"
+                >
+                  {att.kind === "image" && (att.previewDataUrl || att.url) ? (
+                    <img
+                      src={att.previewDataUrl || att.url}
+                      alt={att.fileName}
+                      className="w-8 h-8 rounded object-cover shrink-0 border border-[color:var(--mc-line)]"
+                    />
+                  ) : att.kind === "video" ? (
+                    <Film className="w-4 h-4 text-bronze shrink-0" />
+                  ) : (
+                    <FileText className="w-4 h-4 text-bronze shrink-0" />
+                  )}
+                  <div className="min-w-0">
+                    <div className="font-semibold text-ivory truncate text-[11px]">
+                      {att.fileName}
+                    </div>
+                    <div className="font-mono text-[10px] text-muted">
+                      {formatBytes(att.sizeBytes)}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setStagedAttachments((prev) => prev.filter((x) => x.id !== att.id))
+                    }
+                    aria-label={`Hapus lampiran ${att.fileName}`}
+                    className="text-muted hover:text-ivory p-0.5 shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : null}
+
+          <form onSubmit={handleSubmit} className="flex items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={ACCEPTED_TYPES}
+              onChange={handleFileChange}
+              className="hidden"
+              aria-label="Unggah lampiran foto, video, atau dokumen"
+            />
             <button
               type="button"
-              onClick={() => setUploadError(null)}
-              aria-label="Tutup pesan kesalahan unggah"
+              disabled={uploading}
+              onClick={() => fileInputRef.current?.click()}
+              title="Lampirkan foto, video, atau dokumen PDF"
+              aria-label="Unggah file lampiran"
+              className="mc-btn-secondary h-[42px] w-[42px] p-0 shrink-0"
             >
-              <X className="w-3.5 h-3.5" />
+              {uploading ? (
+                <Loader2 className="w-4 h-4 animate-spin text-bronze" />
+              ) : (
+                <Paperclip className="w-4 h-4" />
+              )}
             </button>
-          </div>
-        ) : null}
 
-        {/* Staged Attachments Preview Strip (before sending) */}
-        {stagedAttachments.length > 0 ? (
-          <div className="flex flex-wrap gap-2">
-            {stagedAttachments.map((att) => (
-              <div
-                key={att.id}
-                className="mc-panel-subtle px-2.5 py-1.5 flex items-center gap-2 text-xs max-w-xs"
-              >
-                {att.kind === "image" && (att.previewDataUrl || att.url) ? (
-                  <img
-                    src={att.previewDataUrl || att.url}
-                    alt={att.fileName}
-                    className="w-8 h-8 rounded object-cover shrink-0 border border-[color:var(--mc-line)]"
-                  />
-                ) : att.kind === "video" ? (
-                  <Film className="w-4 h-4 text-bronze shrink-0" />
-                ) : (
-                  <FileText className="w-4 h-4 text-bronze shrink-0" />
-                )}
-                <div className="min-w-0">
-                  <div className="font-semibold text-ivory truncate text-[11px]">
-                    {att.fileName}
-                  </div>
-                  <div className="font-mono text-[10px] text-muted">
-                    {formatBytes(att.sizeBytes)} • Siap dikirim
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setStagedAttachments((prev) => prev.filter((x) => x.id !== att.id))
-                  }
-                  aria-label={`Hapus lampiran ${att.fileName}`}
-                  className="text-muted hover:text-ivory p-0.5 shrink-0"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : null}
+            <input
+              aria-label={
+                mode === "staff"
+                  ? "Tulis balasan staf untuk pelanggan"
+                  : "Tulis pesan untuk Jati Motor Atelier (MOTOCRAFT)"
+              }
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={
+                mode === "staff"
+                  ? "Tulis balasan teknis atau kirim dokumentasi..."
+                  : "Tanya spare part, detailing, servis, atau sapa kami..."
+              }
+              className="mc-input flex-1"
+            />
 
-        {/* Input Form + Upload Button */}
-        <form onSubmit={handleSubmit} className="flex items-center gap-2">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept={ACCEPTED_TYPES}
-            onChange={handleFileChange}
-            className="hidden"
-            aria-label="Pilih file foto, video, atau dokumen PDF"
-          />
-          <button
-            type="button"
-            disabled={uploading}
-            onClick={() => fileInputRef.current?.click()}
-            title="Lampirkan Foto (JPG/PNG/WEBP), PDF (maks 5MB), atau Video MP4 (maks 15MB)"
-            aria-label="Unggah lampiran foto, video, atau dokumen"
-            className="mc-btn-secondary h-[42px] px-3 shrink-0"
-          >
-            {uploading ? (
-              <Loader2 className="w-4 h-4 animate-spin text-bronze" />
-            ) : (
-              <Paperclip className="w-4 h-4 text-bronze" />
-            )}
-            <span className="hidden sm:inline text-xs">
-              {uploading ? "Mengunggah..." : "Lampiran"}
-            </span>
-          </button>
-
-          <label htmlFor={`chat-input-${mode}`} className="sr-only">
-            Tulis pesan chat
-          </label>
-          <input
-            id={`chat-input-${mode}`}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={
-              mode === "staff"
-                ? "Tulis balasan staf atau kirim foto hasil pemeriksaan / dokumen..."
-                : "Sapa kami ('Halo'), tanya spare part, keluhan motor, atau lampirkan foto/video..."
-            }
-            className="mc-input flex-1 text-xs"
-          />
-
-          <button
-            type="submit"
-            disabled={sending || uploading || (!input.trim() && stagedAttachments.length === 0)}
-            className="mc-btn-primary h-[42px] px-4 text-xs shrink-0"
-          >
-            <Send className="w-3.5 h-3.5" />
-            <span>Kirim</span>
-          </button>
-        </form>
-
-        <div className="text-[10.5px] text-muted flex flex-wrap justify-between gap-1">
-          <span>
-            Format didukung: JPG, PNG, WEBP, PDF (maks 5 MB), MP4/WEBM (maks 15 MB) — tervalidasi
-            keamanan server.
-          </span>
+            <button
+              type="submit"
+              disabled={sending || uploading || (!input.trim() && stagedAttachments.length === 0)}
+              className="mc-btn-primary h-[42px] px-4 shrink-0"
+            >
+              <Send className="w-4 h-4" />
+              <span className="hidden sm:inline">Kirim</span>
+            </button>
+          </form>
         </div>
-      </div>
-    </section>
+      </section>
+
+      {/* Native Accessible In-Chat Modal for Product & Detailing Details (Requirement 10C) */}
+      <dialog
+        ref={dialogRef}
+        className="mc-dialog"
+        aria-labelledby="inchat-modal-title"
+        onCancel={closeInChatModal}
+      >
+        {modalProduct ? (
+          <div className="p-5 sm:p-6 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="mc-eyebrow">
+                  {modalProduct.type} • {modalProduct.brand} • {modalProduct.sku}
+                </div>
+                <h1 id="inchat-modal-title" className="font-display text-lg font-bold text-ivory mt-1">
+                  {modalProduct.name}
+                </h1>
+              </div>
+              <button
+                type="button"
+                onClick={closeInChatModal}
+                aria-label="Tutup detail produk"
+                className="mc-btn-secondary h-8 w-8 p-0 shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="aspect-[16/10] w-full rounded-lg overflow-hidden border border-[color:var(--mc-line)] bg-obsidian">
+              <ProductVisual
+                product={{
+                  ...modalProduct,
+                  featuredForMake: fullMatchedProduct?.featuredForMake ?? "Kawasaki",
+                }}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="mc-panel-subtle p-3">
+                <div className="text-[10.5px] text-muted uppercase font-bold">Harga Resmi</div>
+                <div className="font-mono font-bold text-base text-ivory mt-0.5 tabular-nums">
+                  {formatIdr(fullMatchedProduct?.price ?? modalProduct.price)}
+                </div>
+              </div>
+              <div className="mc-panel-subtle p-3">
+                <div className="text-[10.5px] text-muted uppercase font-bold">Stok Tersedia</div>
+                <div className="font-mono font-bold text-base text-[color:var(--mc-teal-text)] mt-0.5 tabular-nums">
+                  {fullMatchedProduct ? getAvailableStock(fullMatchedProduct) : modalProduct.availableStock} Unit
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 text-xs">
+              <div className="font-bold text-ivory">Kompatibilitas Terverifikasi</div>
+              <div className="inline-flex items-center gap-1.5 text-[color:var(--mc-teal-text)] font-semibold">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{modalProduct.compatibleSummary}</span>
+              </div>
+              <p className="text-muted leading-relaxed pt-1">
+                {fullMatchedProduct?.description || modalProduct.specSummary}
+              </p>
+              {fullMatchedProduct?.specs ? (
+                <ul className="list-disc pl-4 space-y-1 text-muted pt-1">
+                  {fullMatchedProduct.specs.map((sp) => (
+                    <li key={sp}>{sp}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+
+            <div className="flex flex-wrap gap-2.5 pt-3 border-t border-[color:var(--mc-line)]">
+              <button
+                type="button"
+                disabled={(fullMatchedProduct ? getAvailableStock(fullMatchedProduct) : modalProduct.availableStock) <= 0}
+                onClick={() => {
+                  reserveProduct(fullMatchedProduct?.id ?? modalProduct.id, 1);
+                  closeInChatModal();
+                }}
+                className="mc-btn-primary h-10 px-4 text-xs flex-1"
+              >
+                <PackageCheck className="w-4 h-4" /> Reservasi Stok Sekarang
+              </button>
+              <Link
+                href={`/katalog?q=${encodeURIComponent(modalProduct.sku)}`}
+                onClick={closeInChatModal}
+                className="mc-btn-secondary h-10 px-4 text-xs"
+              >
+                Cek Kompatibilitas Penuh
+              </Link>
+            </div>
+          </div>
+        ) : modalDetailing ? (
+          <div className="p-5 sm:p-6 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="mc-eyebrow">Detailing &amp; Treatment • {modalDetailing.category}</div>
+                <h1 id="inchat-modal-title" className="font-display text-lg font-bold text-ivory mt-1">
+                  {modalDetailing.name}
+                </h1>
+              </div>
+              <button
+                type="button"
+                onClick={closeInChatModal}
+                aria-label="Tutup detail layanan"
+                className="mc-btn-secondary h-8 w-8 p-0 shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="aspect-[16/10] w-full rounded-lg overflow-hidden border border-[color:var(--mc-line)]">
+              <img
+                src={modalDetailing.imageUrl}
+                alt={modalDetailing.name}
+                className="w-full h-full object-cover object-center"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="mc-panel-subtle p-3">
+                <div className="text-[10.5px] text-muted uppercase font-bold">Estimasi Tarif</div>
+                <div className="font-mono font-bold text-sm text-ivory mt-0.5 tabular-nums">
+                  {modalDetailing.priceMode === "starting_from"
+                    ? `Mulai ${formatIdr(modalDetailing.priceMin)}`
+                    : `${formatIdr(modalDetailing.priceMin)}–${formatIdr(
+                        modalDetailing.priceMax || modalDetailing.priceMin
+                      )}`}
+                </div>
+              </div>
+              <div className="mc-panel-subtle p-3">
+                <div className="text-[10.5px] text-muted uppercase font-bold">Estimasi Durasi</div>
+                <div className="font-mono font-bold text-sm text-bronze mt-0.5">
+                  {modalDetailing.estimatedDuration}
+                </div>
+              </div>
+            </div>
+
+            <p className="text-xs text-muted leading-relaxed">
+              {fullMatchedDetailing?.description || modalDetailing.summary}
+            </p>
+
+            {/* Direct In-Chat Quick Booking Form */}
+            <div className="mc-panel-subtle p-3.5 space-y-2.5 text-xs">
+              <div className="font-bold text-ivory">Booking Cepat Langsung dari Live Chat</div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <select
+                  aria-label="Pilih kendaraan"
+                  value={detailingMotoId}
+                  onChange={(e) => setDetailingMotoId(e.target.value)}
+                  className="mc-input text-xs"
+                >
+                  {motorcycles.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.make} {m.model} ({m.plateNumber})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="date"
+                  aria-label="Tanggal booking detailing"
+                  value={detailingDate}
+                  onChange={(e) => setDetailingDate(e.target.value)}
+                  className="mc-input text-xs"
+                />
+                <select
+                  aria-label="Jam kedatangan"
+                  value={detailingSlot}
+                  onChange={(e) => setDetailingSlot(e.target.value)}
+                  className="mc-input text-xs"
+                >
+                  <option value="09:00 WIB">09:00 WIB</option>
+                  <option value="10:00 WIB">10:00 WIB</option>
+                  <option value="13:30 WIB">13:30 WIB</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2.5 pt-2 border-t border-[color:var(--mc-line)]">
+              <button
+                type="button"
+                onClick={() => {
+                  createDetailingBooking({
+                    serviceId: modalDetailing.id,
+                    motorcycleId: detailingMotoId,
+                    scheduledDate: detailingDate,
+                    slotTime: detailingSlot,
+                    notes: `Booking via Live Chat: ${modalDetailing.name}`,
+                  });
+                  closeInChatModal();
+                }}
+                className="mc-btn-primary h-10 px-4 text-xs flex-1"
+              >
+                <Calendar className="w-4 h-4" /> Ajukan Booking Treatment
+              </button>
+              <Link
+                href="/layanan"
+                onClick={closeInChatModal}
+                className="mc-btn-secondary h-10 px-4 text-xs"
+              >
+                Lihat Semua Layanan
+              </Link>
+            </div>
+          </div>
+        ) : null}
+      </dialog>
+    </>
   );
 }

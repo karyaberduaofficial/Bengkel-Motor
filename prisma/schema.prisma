@@ -52,6 +52,92 @@ enum LoyaltyTier {
   GOLD
 }
 
+enum StaffCategory {
+  MECHANIC
+  DETAILING
+  OPERATIONS
+}
+
+enum ServiceCategory {
+  MECHANICAL
+  DETAILING_TREATMENT
+}
+
+model StaffProfileRecord {
+  id                    String        @id @default(cuid())
+  userId                String?
+  name                  String
+  roleTitle             String
+  department            String
+  staffCategory         StaffCategory @default(MECHANIC)
+  specialtyMake         String?
+  treatmentSpecialty    String?
+  originRegion          String
+  photoUrl              String
+  experienceLabel       String
+  skills                String[]
+  availabilityStatus    String        @default("Tersedia")
+  isRepresentativePhoto Boolean       @default(true)
+  createdAt             DateTime      @default(now())
+}
+
+model DetailingService {
+  id                String   @id @default(cuid())
+  slug              String   @unique
+  name              String
+  category          String
+  description       String
+  imageUrl          String
+  vehicleTypes      String[]
+  estimatedDuration String
+  priceMin          Int
+  priceMax          Int?
+  priceMode         String   @default("range")
+  assignedStaffIds  String[]
+  terms             String[]
+  warrantyLabel     String?
+  isActive          Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+  createdAt         DateTime @default(now())
+}
+
+model WorkshopSettings {
+  id                     String   @id @default("default")
+  brandName              String   @default("Jati Motor Atelier (MOTOCRAFT)")
+  whatsappNumber         String   @default("")
+  whatsappDefaultMessage String   @default("Halo Jati Motor Atelier (MOTOCRAFT), saya ingin berkonsultasi mengenai layanan servis, spare part, atau detailing motor.")
+  staffChatOnline        Boolean  @default(true)
+  workshopHours          String   @default("Senin–Sabtu, 08:30–17:30 WIB")
+  updatedBy              String?
+  updatedAt              DateTime @updatedAt
+}
+
+model VehicleServiceHistory {
+  id                 String          @id @default(cuid())
+  workOrderId        String          @unique
+  workOrderNumber    String
+  invoiceNumber      String?
+  customerId         String
+  motorcycleId       String
+  plateNumber        String
+  serviceCategory    ServiceCategory @default(MECHANICAL)
+  serviceTypeLabel   String
+  initialComplaint   String
+  mechanicFindings   String
+  repairActions      String
+  partsUsedJson      String
+  handledByStaffName String
+  qaOfficerName      String?
+  qaResult           String
+  qaNotes            String?
+  durationMinutes    Int             @default(0)
+  totalAmount        Int
+  paymentStatus      PaymentStatus   @default(UNPAID)
+  warrantyStatus     String?
+  photoDocsJson      String?
+  recordedAt         DateTime        @default(now())
+}
+
 model User {
   id           String     @id @default(cuid())
   email        String     @unique

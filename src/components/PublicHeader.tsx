@@ -10,9 +10,10 @@ import { getRoleHomePath, getRoleLabel, hasPermission } from "@/lib/rbac";
 
 const PUBLIC_NAV_LINKS = [
   { href: "/", label: "Beranda" },
-  { href: "/katalog", label: "Katalog & Kompatibilitas" },
-  { href: "/kendaraan", label: "Model Kendaraan" },
-  { href: "/panduan", label: "Artikel & Panduan" },
+  { href: "/katalog", label: "Katalog Part" },
+  { href: "/layanan", label: "Detailing & Treatment" },
+  { href: "/kendaraan", label: "Model Motor" },
+  { href: "/panduan", label: "Artikel" },
   { href: "/tim-ahli", label: "Tim Ahli" },
 ];
 

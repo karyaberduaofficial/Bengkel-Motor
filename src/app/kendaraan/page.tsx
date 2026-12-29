@@ -40,7 +40,7 @@ export default function KendaraanPage() {
 
       <main
         id="main-content"
-        className="max-w-[1440px] mx-auto px-4 sm:px-8 py-10 flex-1 w-full space-y-8"
+        className="max-w-[1440px] mx-auto px-4 sm:px-8 py-10 flex-1 w-full space-y-8 mc-page-enter"
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

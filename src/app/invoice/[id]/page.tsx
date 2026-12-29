@@ -39,6 +39,9 @@ export default function InvoicePdfPage() {
   }
 
   const verifyUrl = buildInvoiceVerifyUrl(inv.invoiceNumber, inv.workOrderNumber);
+  const isDetailingInvoice =
+    inv.invoiceCategory === "Layanan Detailing & Treatment" ||
+    inv.invoiceNumber.startsWith("INV-DET-");
 
   return (
     <div className="min-h-screen bg-obsidian py-6 px-4 print:bg-white print:p-0">
@@ -88,7 +91,9 @@ export default function InvoicePdfPage() {
           </div>
           <div className="text-left sm:text-right">
             <h1 className="font-display text-lg font-bold tracking-wider uppercase text-[#14171C]">
-              Invoice &amp; Laporan Servis
+              {isDetailingInvoice
+                ? "Invoice Layanan Detailing & Treatment"
+                : "Invoice & Laporan Servis"}
             </h1>
             <div className="font-mono text-[11.5px] text-[#353B45] mt-0.5">
               No: <strong>{inv.invoiceNumber}</strong> • {inv.issuedDate}
@@ -112,17 +117,37 @@ export default function InvoicePdfPage() {
           </div>
           <div className="space-y-0.5">
             <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#5A616E]">
-              Kendaraan &amp; Penanggung Jawab Teknis
+              {isDetailingInvoice
+                ? "Kendaraan & Spesialis Detailing"
+                : "Kendaraan & Penanggung Jawab Teknis"}
             </div>
             <div className="font-bold text-xs text-[#14171C]">
               {inv.bikeLabel} • <span className="font-mono">{inv.plateNumber}</span>
             </div>
             <div className="text-[11px] text-[#4A505A]">
-              Odometer: <span className="font-mono">{formatNumber(inv.odometerKm)} KM</span> •
-              Mekanik: {inv.mechanicName} • QA: {inv.qaReviewerName}
+              Odometer: <span className="font-mono">{formatNumber(inv.odometerKm)} KM</span> •{" "}
+              {isDetailingInvoice ? "Spesialis Detailing" : "Mekanik"}: {inv.mechanicName} • QA:{" "}
+              {inv.qaReviewerName}
             </div>
+            {isDetailingInvoice && (inv.estimatedDurationLabel || inv.actualDurationLabel) ? (
+              <div className="text-[10.5px] text-[#6B4A1C] font-semibold">
+                Durasi: {inv.estimatedDurationLabel || "-"}
+                {inv.actualDurationLabel ? ` • Aktual: ${inv.actualDurationLabel}` : ""}
+              </div>
+            ) : null}
           </div>
         </section>
+
+        {isDetailingInvoice && inv.treatmentDetails && inv.treatmentDetails.length > 0 ? (
+          <section className="rounded-md bg-[#FAF8F4] border border-[#D8D3C9] px-3 py-2 text-[10.5px] space-y-1">
+            <div className="font-bold text-[#14171C] uppercase tracking-wider text-[9.5px]">
+              Klasifikasi Layanan: {inv.serviceName || "Detailing & Treatment"} (Terpisah dari Transaksi Spare Part)
+            </div>
+            <div className="text-[#353B45] leading-snug">
+              {inv.treatmentDetails.join(" • ")}
+            </div>
+          </section>
+        ) : null}
 
         {/* 3. Itemized Service & Spare Part Table */}
         <section className="space-y-3">
@@ -249,8 +274,13 @@ export default function InvoicePdfPage() {
           </div>
           <div className="text-[10.5px] text-[#353B45] space-y-1 leading-snug flex-1 min-w-0">
             <div className="font-bold text-[#14171C]">
-              Verifikasi Keaslian Invoice &amp; Garansi Pengerjaan 3×24 Jam (
-              {inv.warrantyUntil || "Berlaku sejak serah terima"})
+              {isDetailingInvoice
+                ? `Verifikasi Keaslian Invoice Detailing & Garansi (${
+                    inv.warrantyUntil || "Sesuai ketentuan treatment"
+                  })`
+                : `Verifikasi Keaslian Invoice & Garansi Pengerjaan 3×24 Jam (${
+                    inv.warrantyUntil || "Berlaku sejak serah terima"
+                  })`}
             </div>
             <div className="text-[10px] text-[#4A505A]">
               Pindai QR Code dengan kamera smartphone untuk memverifikasi status invoice ini secara

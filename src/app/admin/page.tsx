@@ -6,15 +6,21 @@ import {
   Bike,
   BookOpen,
   Calendar,
+  Droplets,
   FilePlus2,
+  History,
   LayoutDashboard,
+  MessageCircle,
   MessageSquare,
   Package,
   Plus,
   QrCode,
+  Save,
+  Settings,
   Users,
 } from "lucide-react";
 import { LiveChatPanel } from "@/components/LiveChatPanel";
+import { ServiceHistoryPanel } from "@/components/ServiceHistoryPanel";
 import { RoleGuard } from "@/components/RoleGuard";
 import { StaffShell, type StaffNavItem } from "@/components/StaffShell";
 import { useMotocraft } from "@/lib/store";
@@ -24,7 +30,15 @@ import { formatIdr, getAvailableStock } from "@/lib/format";
 import { getRoleLabel } from "@/lib/rbac";
 import type { ProductItem, RoleCode } from "@/lib/types";
 
-type AdminTab = "overview" | "bookings" | "catalog" | "users" | "articles" | "chat";
+type AdminTab =
+  | "overview"
+  | "bookings"
+  | "history"
+  | "catalog"
+  | "settings"
+  | "users"
+  | "articles"
+  | "chat";
 
 function AdminDashboardInner() {
   const searchParams = useSearchParams();
@@ -35,6 +49,9 @@ function AdminDashboardInner() {
     stockLedger,
     managedUsers,
     managedArticles,
+    detailingServices,
+    workshopSettings,
+    serviceHistory,
     staffNotifications,
     verifyBooking,
     checkInVehicleAndCreateWO,
@@ -42,16 +59,46 @@ function AdminDashboardInner() {
     addCatalogProduct,
     addManagedUser,
     addManagedArticle,
+    updateDetailingService,
+    updateWorkshopSettings,
   } = useMotocraft();
 
   const tabFromUrl = searchParams.get("tab") as AdminTab | null;
   const [activeTab, setActiveTab] = useState<AdminTab>(tabFromUrl || "overview");
 
   useEffect(() => {
-    if (tabFromUrl && ["overview", "bookings", "catalog", "users", "articles", "chat"].includes(tabFromUrl)) {
+    if (
+      tabFromUrl &&
+      ["overview", "bookings", "history", "catalog", "settings", "users", "articles", "chat"].includes(
+        tabFromUrl
+      )
+    ) {
       setActiveTab(tabFromUrl);
     }
   }, [tabFromUrl]);
+
+  // Official WhatsApp & Live Chat Settings state
+  const [waNumber, setWaNumber] = useState(workshopSettings.whatsappNumber);
+  const [waMsg, setWaMsg] = useState(workshopSettings.whatsappDefaultMessage);
+  const [chatOnline, setChatOnline] = useState(workshopSettings.staffChatOnline);
+  const [hoursInput, setHoursInput] = useState(workshopSettings.workshopHours);
+
+  // Detailing service quick price editor state
+  const [editDetId, setEditDetId] = useState(detailingServices[0]?.id || "det-01");
+  const activeDetEdit =
+    detailingServices.find((d) => d.id === editDetId) ?? detailingServices[0];
+  const [detMin, setDetMin] = useState(activeDetEdit?.priceMin ?? 75000);
+  const [detMax, setDetMax] = useState(activeDetEdit?.priceMax ?? 150000);
+  const [detDur, setDetDur] = useState(activeDetEdit?.estimatedDuration ?? "60–90 menit");
+  const [detNote, setDetNote] = useState(activeDetEdit?.priceNote ?? "");
+
+  useEffect(() => {
+    if (!activeDetEdit) return;
+    setDetMin(activeDetEdit.priceMin);
+    setDetMax(activeDetEdit.priceMax ?? 0);
+    setDetDur(activeDetEdit.estimatedDuration);
+    setDetNote(activeDetEdit.priceNote);
+  }, [editDetId, activeDetEdit]);
 
   // Intake form
   const [intakeBookingId, setIntakeBookingId] = useState(bookings[0]?.id ?? "");
@@ -96,7 +143,9 @@ function AdminDashboardInner() {
   const navItems: StaffNavItem[] = [
     { id: "overview", label: "Ringkasan Operasional", icon: <LayoutDashboard className="w-4 h-4" /> },
     { id: "bookings", label: "Booking & Intake Custody", icon: <Calendar className="w-4 h-4" />, badge: pendingBookings || undefined },
+    { id: "history", label: "Riwayat Servis Kendaraan", icon: <History className="w-4 h-4" />, badge: serviceHistory.length },
     { id: "catalog", label: "Katalog Part & Kendaraan", icon: <Package className="w-4 h-4" />, badge: products.length },
+    { id: "settings", label: "Detailing & Pengaturan WA", icon: <Settings className="w-4 h-4" />, badge: detailingServices.length },
     { id: "users", label: "Manajemen Pengguna", icon: <Users className="w-4 h-4" />, badge: managedUsers.length },
     { id: "articles", label: "Artikel & Konten CMS", icon: <BookOpen className="w-4 h-4" />, badge: managedArticles.length },
     { id: "chat", label: "Inbox Live Chat", icon: <MessageSquare className="w-4 h-4" />, badge: unreadNotifs || undefined },
@@ -669,6 +718,216 @@ function AdminDashboardInner() {
               Terbitkan ke Halaman Artikel
             </button>
           </form>
+        </div>
+      ) : null}
+
+      {/* TAB: VEHICLE SERVICE HISTORY (ALL CUSTOMERS — ADMIN RBAC) */}
+      {activeTab === "history" ? <ServiceHistoryPanel mode="admin" /> : null}
+
+      {/* TAB: DETAILING PRICING & OFFICIAL WHATSAPP SETTINGS */}
+      {activeTab === "settings" ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Official WhatsApp & Live Chat Settings */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              updateWorkshopSettings({
+                whatsappNumber: waNumber.trim(),
+                whatsappDefaultMessage: waMsg.trim(),
+                staffChatOnline: chatOnline,
+                workshopHours: hoursInput.trim(),
+              });
+            }}
+            className="lg:col-span-5 mc-panel p-5 space-y-4 text-xs"
+          >
+            <div className="flex items-center gap-2">
+              <MessageCircle className="w-4 h-4 text-[#15803d]" />
+              <div>
+                <div className="mc-eyebrow">Pengaturan Komunikasi Resmi</div>
+                <h2 className="font-display font-bold text-base text-ivory">
+                  WhatsApp Bengkel &amp; Status Live Chat
+                </h2>
+              </div>
+            </div>
+
+            <p className="text-muted leading-relaxed">
+              Kosongkan nomor WhatsApp apabila nomor resmi belum siap dipublikasikan (tombol WA
+              publik tidak akan mengarah ke nomor fiktif). Isi format internasional tanpa spasi,
+              misalnya <span className="font-mono text-ivory">6281234567890</span>.
+            </p>
+
+            <div>
+              <label htmlFor="adm-wa-num" className="block font-semibold text-ivory mb-1">
+                Nomor WhatsApp Resmi Bengkel
+              </label>
+              <input
+                id="adm-wa-num"
+                value={waNumber}
+                onChange={(e) => setWaNumber(e.target.value)}
+                placeholder="Contoh: 6281234567890 (kosongkan jika belum ada)"
+                className="mc-input font-mono text-xs"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="adm-wa-msg" className="block font-semibold text-ivory mb-1">
+                Pesan Pembuka Otomatis WhatsApp
+              </label>
+              <textarea
+                id="adm-wa-msg"
+                rows={3}
+                value={waMsg}
+                onChange={(e) => setWaMsg(e.target.value)}
+                className="mc-input text-xs"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="adm-hours" className="block font-semibold text-ivory mb-1">
+                Jam Operasional Bengkel
+              </label>
+              <input
+                id="adm-hours"
+                value={hoursInput}
+                onChange={(e) => setHoursInput(e.target.value)}
+                className="mc-input text-xs"
+              />
+            </div>
+
+            <label className="flex items-center gap-2.5 cursor-pointer pt-1">
+              <input
+                type="checkbox"
+                checked={chatOnline}
+                onChange={(e) => setChatOnline(e.target.checked)}
+                className="w-4 h-4 accent-[#875e25]"
+              />
+              <span className="font-semibold text-ivory">
+                Status Staf Live Chat: {chatOnline ? "Online & Siaga" : "Offline (AI Assistant Aktif)"}
+              </span>
+            </label>
+
+            <div className="mc-panel-subtle p-3 text-[11px] text-muted">
+              Status Saat Ini:{" "}
+              <strong className="text-ivory">
+                {workshopSettings.whatsappNumber.replace(/\D/g, "").length >= 9
+                  ? `Aktif (wa.me/${workshopSettings.whatsappNumber.replace(/\D/g, "")})`
+                  : "Belum Dikonfigurasi"}
+              </strong>{" "}
+              • Diperbarui: {workshopSettings.updatedAt}
+            </div>
+
+            <button type="submit" className="mc-btn-primary w-full h-10 text-xs">
+              <Save className="w-4 h-4" /> Simpan Pengaturan Komunikasi
+            </button>
+          </form>
+
+          {/* Detailing & Treatment Service Tariff Management (Point 9C) */}
+          <section className="lg:col-span-7 mc-panel p-5 space-y-4 text-xs">
+            <div className="flex items-center gap-2">
+              <Droplets className="w-4 h-4 text-bronze" />
+              <div>
+                <div className="mc-eyebrow">Manajemen Tarif Detailing &amp; Treatment ({detailingServices.length} Layanan)</div>
+                <h2 className="font-display font-bold text-base text-ivory">
+                  Kelola Harga Estimasi &amp; Durasi Pengerjaan
+                </h2>
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                updateDetailingService(editDetId, {
+                  priceMin: Number(detMin) || 75000,
+                  priceMax: Number(detMax) > 0 ? Number(detMax) : undefined,
+                  estimatedDuration: detDur,
+                  priceNote: detNote,
+                });
+              }}
+              className="mc-panel-subtle p-4 space-y-3"
+            >
+              <div>
+                <label htmlFor="adm-det-sel" className="block font-semibold text-ivory mb-1">
+                  Pilih Layanan Detailing
+                </label>
+                <select
+                  id="adm-det-sel"
+                  value={editDetId}
+                  onChange={(e) => setEditDetId(e.target.value)}
+                  className="mc-input text-xs"
+                >
+                  {detailingServices.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({s.category})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label className="block font-semibold text-ivory mb-1">Harga Min / Mulai (IDR)</label>
+                  <input
+                    type="number"
+                    min={10000}
+                    step={5000}
+                    value={detMin}
+                    onChange={(e) => setDetMin(Number(e.target.value))}
+                    className="mc-input font-mono text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-ivory mb-1">Harga Maks (0 = Mulai Dari)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={5000}
+                    value={detMax}
+                    onChange={(e) => setDetMax(Number(e.target.value))}
+                    className="mc-input font-mono text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-ivory mb-1">Estimasi Durasi</label>
+                  <input
+                    value={detDur}
+                    onChange={(e) => setDetDur(e.target.value)}
+                    className="mc-input text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-ivory mb-1">Catatan Estimasi Harga</label>
+                <input
+                  value={detNote}
+                  onChange={(e) => setDetNote(e.target.value)}
+                  className="mc-input text-xs"
+                />
+              </div>
+
+              <button type="submit" className="mc-btn-primary h-9 px-4 text-xs">
+                <Save className="w-3.5 h-3.5" /> Perbarui Tarif Layanan
+              </button>
+            </form>
+
+            <div className="divide-y divide-[color:var(--mc-line)] max-h-72 overflow-y-auto pr-1">
+              {detailingServices.map((s) => (
+                <div key={s.id} className="py-2.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-bold text-ivory truncate">{s.name}</div>
+                    <div className="text-[11px] text-muted">
+                      {s.category} • Est. {s.estimatedDuration}
+                    </div>
+                  </div>
+                  <div className="font-mono font-bold text-bronze shrink-0">
+                    {s.priceMode === "starting_from"
+                      ? `Mulai ${formatIdr(s.priceMin)}`
+                      : `${formatIdr(s.priceMin)}–${formatIdr(s.priceMax || s.priceMin)}`}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
       ) : null}
 

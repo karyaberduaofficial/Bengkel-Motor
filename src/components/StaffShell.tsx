@@ -62,7 +62,7 @@ export function StaffShell({
   };
 
   return (
-    <div className="min-h-screen flex bg-obsidian text-ivory">
+    <div className="min-h-screen flex bg-transparent text-ivory">
       {/* Dedicated Role Sidebar */}
       <aside className="hidden lg:flex w-64 shrink-0 border-r border-[color:var(--mc-line)] bg-surface flex-col justify-between p-4 sticky top-0 h-screen">
         <div className="space-y-5 overflow-y-auto">
@@ -289,7 +289,7 @@ export function StaffShell({
           ))}
         </div>
 
-        <main id="main-content" className="p-4 sm:p-7 max-w-7xl w-full mx-auto space-y-6 flex-1">
+        <main id="main-content" className="p-4 sm:p-7 max-w-7xl w-full mx-auto space-y-6 flex-1 mc-page-enter">
           {children}
         </main>
       </div>

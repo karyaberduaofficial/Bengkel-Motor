@@ -2,78 +2,107 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --in-oklab: ;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+  }
+}
+
 :root,
 [data-theme="dark"] {
   --font-space-grotesk: "Space Grotesk", "Bahnschrift", sans-serif;
   --font-jakarta: "Plus Jakarta Sans", "Segoe UI", sans-serif;
   --font-jetbrains: "JetBrains Mono", "Cascadia Mono", monospace;
   color-scheme: dark;
-  --mc-obsidian: #0f1115;
-  --mc-surface: #161920;
-  --mc-graphite: #262a33;
-  --mc-graphite-soft: #1d2129;
-  --mc-bronze: #c29659;
-  --mc-bronze-hi: #d4aa6e;
-  --mc-bronze-fg: #0f1115;
-  --mc-bronze-dim: rgba(194, 150, 89, 0.16);
-  --mc-ivory: #f2efe9;
-  --mc-muted: #b8b5ad;
-  --mc-placeholder: #8e8b82;
-  --mc-slate: #464c58;
-  --mc-line: rgba(84, 91, 104, 0.72);
-  --mc-header-bg: rgba(15, 17, 21, 0.94);
-  --mc-header-border: rgba(194, 150, 89, 0.24);
-  --mc-teal: #2d9c91;
-  --mc-teal-text: #62d4c8;
-  --mc-teal-bg: rgba(45, 156, 145, 0.16);
-  --mc-amber: #d69b42;
-  --mc-amber-text: #f0be6a;
-  --mc-amber-bg: rgba(214, 155, 66, 0.16);
-  --mc-red: #cf5b5b;
-  --mc-red-text: #f59292;
-  --mc-red-bg: rgba(207, 91, 91, 0.16);
-  --mc-input-bg: #11141a;
-  /* Realistic layered floor & ambient depth shadow for Dark Mode */
-  --mc-hero-shadow: 0 34px 68px -20px rgba(0, 0, 0, 0.85),
-    0 18px 36px -14px rgba(194, 150, 89, 0.18),
-    0 4px 12px rgba(0, 0, 0, 0.45);
-  --mc-card-hover-shadow: 0 18px 34px -18px rgba(0, 0, 0, 0.72),
-    0 0 0 1px rgba(194, 150, 89, 0.35);
+  --mc-obsidian: #0d1016;
+  --mc-surface: #151a23;
+  --mc-graphite: #222834;
+  --mc-graphite-soft: #1a202b;
+  --mc-bronze: #c79a5b;
+  --mc-bronze-hi: #dab074;
+  --mc-bronze-fg: #0d1016;
+  --mc-bronze-dim: rgba(199, 154, 91, 0.17);
+  --mc-ivory: #f4f1eb;
+  --mc-muted: #c2bfb6;
+  --mc-placeholder: #949188;
+  --mc-slate: #434b59;
+  --mc-line: rgba(88, 97, 114, 0.72);
+  --mc-header-bg: rgba(13, 16, 22, 0.92);
+  --mc-header-border: rgba(199, 154, 91, 0.26);
+  --mc-teal: #2ea397;
+  --mc-teal-text: #6ee0d4;
+  --mc-teal-bg: rgba(46, 163, 151, 0.17);
+  --mc-amber: #dc9f44;
+  --mc-amber-text: #f6c675;
+  --mc-amber-bg: rgba(220, 159, 68, 0.17);
+  --mc-red: #d45d5d;
+  --mc-red-text: #fa9898;
+  --mc-red-bg: rgba(212, 93, 93, 0.17);
+  --mc-input-bg: #10141c;
+  --mc-page-bg: linear-gradient(
+    158deg var(--in-oklab),
+    #0b0e14 0%,
+    #111621 48%,
+    #0e121a 100%
+  );
+  --mc-hero-shadow: 0 42px 86px -22px rgba(0, 0, 0, 0.92),
+    0 22px 44px -16px rgba(199, 154, 91, 0.22),
+    0 6px 16px rgba(0, 0, 0, 0.55);
+  --mc-card-hover-shadow: 0 20px 38px -18px rgba(0, 0, 0, 0.76),
+    0 0 0 1px rgba(199, 154, 91, 0.38);
+  --mc-grid-color: rgba(199, 154, 91, 0.045);
+  --mc-motif-color: rgba(199, 154, 91, 0.09);
+  --mc-glow-top: radial-gradient(circle, rgba(199, 154, 91, 0.11) 0%, transparent 70%);
+  --mc-glow-bottom: radial-gradient(circle, rgba(46, 163, 151, 0.09) 0%, transparent 72%);
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --mc-obsidian: #f5f2eb;
+  --mc-obsidian: #f5f1e8;
   --mc-surface: #ffffff;
-  --mc-graphite: #eae5da;
-  --mc-graphite-soft: #f2eee5;
-  --mc-bronze: #855e28;
-  --mc-bronze-hi: #6b4a1c;
+  --mc-graphite: #ebe4d7;
+  --mc-graphite-soft: #f4efe6;
+  --mc-bronze: #875e25;
+  --mc-bronze-hi: #6d4a1a;
   --mc-bronze-fg: #ffffff;
-  --mc-bronze-dim: rgba(133, 94, 40, 0.12);
-  --mc-ivory: #12151a;
-  --mc-muted: #3f4652;
-  --mc-placeholder: #5c6370;
-  --mc-slate: #b8b0a2;
-  --mc-line: #d4cec2;
-  --mc-header-bg: rgba(255, 255, 255, 0.96);
-  --mc-header-border: #d5cfc3;
+  --mc-bronze-dim: rgba(135, 94, 37, 0.12);
+  --mc-ivory: #12161d;
+  --mc-muted: #3d4452;
+  --mc-placeholder: #5a6270;
+  --mc-slate: #b7afa0;
+  --mc-line: #d4cdbf;
+  --mc-header-bg: rgba(255, 255, 255, 0.94);
+  --mc-header-border: #d5cebf;
   --mc-teal: #15756b;
-  --mc-teal-text: #0f5c54;
+  --mc-teal-text: #0e5a52;
   --mc-teal-bg: rgba(21, 117, 107, 0.12);
   --mc-amber: #9e6714;
-  --mc-amber-text: #7a4d09;
+  --mc-amber-text: #784b08;
   --mc-amber-bg: rgba(158, 103, 20, 0.13);
   --mc-red: #b03636;
   --mc-red-text: #8c2020;
   --mc-red-bg: rgba(176, 54, 54, 0.12);
   --mc-input-bg: #ffffff;
-  /* Realistic layered studio contact & soft ambient shadow for Light Mode */
-  --mc-hero-shadow: 0 30px 60px -22px rgba(18, 21, 26, 0.3),
-    0 14px 28px -12px rgba(133, 94, 40, 0.2),
-    0 3px 8px rgba(18, 21, 26, 0.08);
-  --mc-card-hover-shadow: 0 16px 30px -16px rgba(18, 21, 26, 0.18),
-    0 0 0 1px rgba(133, 94, 40, 0.35);
+  /* Soft elegant limestone-to-warm-pearl Light Mode multi-stop ambient gradient */
+  --mc-page-bg: linear-gradient(
+    158deg var(--in-oklab),
+    #faf8f3 0%,
+    #f3ede1 50%,
+    #ece4d6 100%
+  );
+  --mc-hero-shadow: 0 38px 74px -22px rgba(18, 22, 29, 0.34),
+    0 18px 34px -12px rgba(135, 94, 37, 0.22),
+    0 4px 12px rgba(18, 22, 29, 0.1);
+  --mc-card-hover-shadow: 0 18px 34px -16px rgba(18, 22, 29, 0.18),
+    0 0 0 1px rgba(135, 94, 37, 0.36);
+  --mc-grid-color: rgba(135, 94, 37, 0.055);
+  --mc-motif-color: rgba(135, 94, 37, 0.11);
+  --mc-glow-top: radial-gradient(circle, rgba(199, 154, 91, 0.16) 0%, transparent 68%);
+  --mc-glow-bottom: radial-gradient(circle, rgba(21, 117, 107, 0.1) 0%, transparent 72%);
 }
 
 html {
@@ -85,10 +114,30 @@ html {
 
 body {
   background-color: var(--mc-obsidian);
+  background-image: var(--mc-page-bg);
+  background-attachment: fixed;
   color: var(--mc-ivory);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
+}
+
+.mc-backdrop-grid {
+  background-image: linear-gradient(to right, var(--mc-grid-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--mc-grid-color) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.mc-backdrop-glow-top {
+  background: var(--mc-glow-top);
+}
+
+.mc-backdrop-glow-bottom {
+  background: var(--mc-glow-bottom);
+}
+
+.mc-backdrop-motif {
+  color: var(--mc-motif-color);
 }
 
 .tabular-nums {
@@ -510,20 +559,50 @@ body {
   white-space: nowrap !important;
 }
 
-/* Native <dialog> styling */
+/* Native <dialog> styling & scroll containment (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
 dialog.mc-dialog::backdrop {
   background: rgba(10, 12, 16, 0.72);
-  backdrop-filter: blur(3px);
+  backdrop-filter: blur(4px);
 }
 
 dialog.mc-dialog {
   background: var(--mc-surface);
   color: var(--mc-ivory);
   border: 1px solid var(--mc-slate);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 0;
-  max-width: 600px;
+  max-width: 660px;
   width: calc(100% - 2rem);
+  max-height: calc(100dvh - 2.5rem);
+  box-shadow: 0 28px 64px -18px rgba(0, 0, 0, 0.65);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.mc-dialog[open] {
+    animation: mc-fade-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .mc-page-enter {
+    animation: mc-fade-up 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .mc-stagger-4 {
+    animation-delay: 240ms;
+  }
+
+  .mc-icon-hover:hover svg {
+    transform: translateX(2px);
+    transition: transform 180ms ease;
+  }
 }
 
 /* Single-Page Calibrated A4 Printable Invoice & Service Report */

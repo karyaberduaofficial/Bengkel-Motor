@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { MotocraftProvider } from "@/lib/store";
 import { PwaManager } from "@/components/PwaManager";
+import { PageBackdropOrnaments } from "@/components/PageBackdropOrnaments";
+import { FloatingContactWidget } from "@/components/FloatingContactWidget";
 
 export const metadata: Metadata = {
   title: "MOTOCRAFT — Jati Motor Atelier | Premium Motorcycle Workshop",
@@ -59,8 +61,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Lewati ke konten utama
         </a>
         <MotocraftProvider>
+          <PageBackdropOrnaments />
           <PwaManager />
           {children}
+          <FloatingContactWidget />
         </MotocraftProvider>
       </body>
     </html>
