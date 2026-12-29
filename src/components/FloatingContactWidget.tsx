@@ -16,7 +16,10 @@ function normalizeWaDigits(raw: string): string {
 
 export function FloatingContactWidget() {
   const pathname = usePathname();
-  const { workshopSettings, currentUser, chatStatus } = useMotocraft();
+  const { workshopSettings, currentUser, activeConversation } = useMotocraft();
+  const mechName = activeConversation?.mechanicName || "Andi Kusnadi";
+  const mechAvatar = activeConversation?.mechanicAvatarUrl || "/images/team/mech_ducati_1.jpg";
+  const aiAutopilotOn = activeConversation ? activeConversation.aiAutopilotEnabled !== false : true;
   const [chatOpen, setChatOpen] = useState(false);
   const [waNoticeOpen, setWaNoticeOpen] = useState(false);
 
@@ -115,13 +118,13 @@ export function FloatingContactWidget() {
         >
           <div className="flex items-center justify-between px-3.5 py-2.5 bg-surface border-b border-[color:var(--mc-line)]">
             <div className="flex items-center gap-2 min-w-0">
-              <span
-                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                  workshopSettings.staffChatOnline ? "bg-[#2ea397]" : "bg-[#dc9f44]"
-                }`}
+              <img
+                src={mechAvatar}
+                alt={mechName}
+                className="w-6 h-6 rounded-full object-cover object-top border border-bronze/60 shrink-0"
               />
               <span className="font-display text-xs font-bold text-ivory truncate">
-                Live Chat • {workshopSettings.staffChatOnline ? "Staf Online" : "Asisten AI Siaga"}
+                {mechName} • {aiAutopilotOn ? "Asisten AI Mekanik" : "Balasan Langsung"}
               </span>
             </div>
             <div className="flex items-center gap-1.5">
@@ -195,11 +198,7 @@ export function FloatingContactWidget() {
               />
             </span>
             <span className="hidden sm:inline text-xs font-extrabold tracking-wide">
-              {chatStatus === "waiting_staff"
-                ? "Chat (Menunggu Staf)"
-                : chatStatus === "in_progress"
-                ? "Chat Staf Aktif"
-                : "Live Chat AI"}
+              {aiAutopilotOn ? "Live Chat Mekanik" : "Mekanik Aktif"}
             </span>
           </button>
         </div>

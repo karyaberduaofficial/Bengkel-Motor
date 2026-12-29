@@ -216,11 +216,11 @@ function CatalogInner() {
       return true;
     });
 
-    // Prioritize exact/conditional fit + verified unique photo in "relevance" sort
+    // Prioritize verified unique real component photos & exact fitment cleanly on page 1
     if (sortBy === "price_asc") return [...list].sort((a, b) => a.price - b.price);
     if (sortBy === "price_desc") return [...list].sort((a, b) => b.price - a.price);
     const rank = (p: ProductItem) => {
-      const photoBonus = p.imageUrl ? 0 : 0.4;
+      const photoBonus = p.imageUrl && p.imageUrl.trim() ? 0 : 2.5;
       if (selectedMake === "Semua Merek") return photoBonus;
       const fit = resolveFitment(p);
       if (!fit) return 3 + photoBonus;

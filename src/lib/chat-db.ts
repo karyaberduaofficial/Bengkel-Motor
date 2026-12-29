@@ -1,5 +1,5 @@
 import { getNeonSql } from "@/lib/db";
-import { INITIAL_CHAT_MESSAGES, USER_ACCOUNTS } from "@/data/motocraft-data";
+import { USER_ACCOUNTS } from "@/data/motocraft-data";
 import { nowTimeWib, nowWibLabel } from "@/lib/format";
 import type {
   ChatConversationSummary,
@@ -10,34 +10,56 @@ import type {
   UserAccount,
 } from "@/lib/types";
 
-const SLA_ESCALATION_SECONDS = 5;
-const ESCALATION_COOLDOWN_SECONDS = 12;
+const DEFAULT_MECHANIC_ID = "usr-mech-4"; // Andi Kusnadi (Spesialis Ducati)
 
 interface FallbackChatStore {
-  conversations: Map<string, ChatConversationSummary & { escalatedFromIds: string[]; lastEscalatedAt: string | null }>;
+  conversations: Map<string, ChatConversationSummary>;
   notifications: StaffNotification[];
 }
 
 declare global {
   // eslint-disable-next-line no-var
-  var __MOTOCRAFT_SCHEMA_READY__: boolean | undefined;
+  var __MOTOCRAFT_SCHEMA_V2_READY__: boolean | undefined;
   // eslint-disable-next-line no-var
-  var __MOTOCRAFT_FALLBACK_CHAT_DB__: FallbackChatStore | undefined;
+  var __MOTOCRAFT_FALLBACK_CHAT_DB_V2__: FallbackChatStore | undefined;
 }
 
 function getFallbackStore(): FallbackChatStore {
-  if (!globalThis.__MOTOCRAFT_FALLBACK_CHAT_DB__) {
-    globalThis.__MOTOCRAFT_FALLBACK_CHAT_DB__ = {
+  if (!globalThis.__MOTOCRAFT_FALLBACK_CHAT_DB_V2__) {
+    globalThis.__MOTOCRAFT_FALLBACK_CHAT_DB_V2__ = {
       conversations: new Map(),
       notifications: [],
     };
   }
-  return globalThis.__MOTOCRAFT_FALLBACK_CHAT_DB__;
+  return globalThis.__MOTOCRAFT_FALLBACK_CHAT_DB_V2__;
 }
 
-export function buildConversationId(customerId: string): string {
-  const clean = customerId.trim().replace(/[^a-zA-Z0-9_-]/g, "");
-  return clean.startsWith("conv-") ? clean : `conv-${clean || "usr-cust-1"}`;
+export function resolveMechanicAccount(mechanicId?: string | null): UserAccount {
+  if (mechanicId) {
+    const exact = USER_ACCOUNTS.find(
+      (u) =>
+        u.id === mechanicId &&
+        (u.role === "mechanic" || u.role === "head_mechanic" || u.role === "admin")
+    );
+    if (exact) return exact;
+  }
+  return (
+    USER_ACCOUNTS.find((u) => u.id === DEFAULT_MECHANIC_ID) ??
+    USER_ACCOUNTS.find((u) => u.role === "mechanic") ??
+    USER_ACCOUNTS[0]
+  );
+}
+
+export function buildConversationId(customerId: string, mechanicId?: string | null): string {
+  const cleanCust = customerId.trim().replace(/[^a-zA-Z0-9_-]/g, "") || "usr-cust-1";
+  const mech = resolveMechanicAccount(mechanicId);
+  return `conv-${cleanCust}-${mech.id}`;
+}
+
+export function formatMechanicSenderName(user: Pick<UserAccount, "fullName" | "role">): string {
+  if (user.role === "head_mechanic") return `${user.fullName} – Kepala Mekanik MOTOCRAFT`;
+  if (user.role === "admin") return `${user.fullName} – Admin MOTOCRAFT`;
+  return `${user.fullName} – Mekanik MOTOCRAFT`;
 }
 
 export function formatStaffRoleLabel(user: Pick<UserAccount, "role" | "specialtyMake" | "department">): string {
@@ -50,63 +72,10 @@ export function formatStaffRoleLabel(user: Pick<UserAccount, "role" | "specialty
   return user.department || "Staf Bengkel";
 }
 
-/**
- * Selects the best available specialist mechanic/staff matching the target motorcycle make,
- * excluding staff IDs that already missed the 5-second SLA window.
- */
-export function selectActiveMechanic(options: {
-  targetMake?: string | null;
-  preferredStaffId?: string | null;
-  excludeIds?: string[];
-}): UserAccount | null {
-  const excluded = new Set(options.excludeIds ?? []);
-  const staffPool = USER_ACCOUNTS.filter(
-    (u) =>
-      (u.role === "mechanic" || u.role === "head_mechanic" || u.role === "admin") &&
-      !excluded.has(u.id)
-  );
-  if (staffPool.length === 0) return null;
-
-  if (options.preferredStaffId) {
-    const exact = staffPool.find((u) => u.id === options.preferredStaffId);
-    if (exact) return exact;
-  }
-
-  // Priority 1: Available specialist mechanic matching the motorcycle manufacturer
-  if (options.targetMake) {
-    const makeLower = options.targetMake.toLowerCase();
-    const sameMakeAvailable = staffPool.find(
-      (u) =>
-        u.role === "mechanic" &&
-        u.specialtyMake?.toLowerCase() === makeLower &&
-        u.availabilityStatus === "Tersedia"
-    );
-    if (sameMakeAvailable) return sameMakeAvailable;
-
-    const sameMakeAny = staffPool.find(
-      (u) => u.role === "mechanic" && u.specialtyMake?.toLowerCase() === makeLower
-    );
-    if (sameMakeAny) return sameMakeAny;
-  }
-
-  // Priority 2: Any available active mechanic
-  const anyAvailableMech = staffPool.find(
-    (u) => u.role === "mechanic" && u.availabilityStatus === "Tersedia"
-  );
-  if (anyAvailableMech) return anyAvailableMech;
-
-  // Priority 3: Head Mechanic (QA & escalation lead)
-  const headMech = staffPool.find((u) => u.role === "head_mechanic");
-  if (headMech) return headMech;
-
-  // Priority 4: Admin Operasional
-  return staffPool.find((u) => u.role === "admin") ?? staffPool[0];
-}
-
 export async function ensureChatSchema(): Promise<boolean> {
   const sql = getNeonSql();
   if (!sql) return false;
-  if (globalThis.__MOTOCRAFT_SCHEMA_READY__) return true;
+  if (globalThis.__MOTOCRAFT_SCHEMA_V2_READY__) return true;
 
   await sql`
     CREATE TABLE IF NOT EXISTS mc_chat_conversations (
@@ -115,6 +84,11 @@ export async function ensureChatSchema(): Promise<boolean> {
       customer_name TEXT NOT NULL,
       vehicle_context TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'bot',
+      mechanic_id TEXT NOT NULL DEFAULT 'usr-mech-4',
+      mechanic_name TEXT NOT NULL DEFAULT 'Andi Kusnadi',
+      mechanic_avatar_url TEXT,
+      mechanic_specialty TEXT,
+      ai_autopilot_enabled BOOLEAN NOT NULL DEFAULT TRUE,
       assigned_staff_id TEXT,
       assigned_staff_name TEXT,
       target_make TEXT,
@@ -130,14 +104,20 @@ export async function ensureChatSchema(): Promise<boolean> {
     )
   `;
 
+  // Safe idempotent migrations for existing tables
+  await sql`ALTER TABLE mc_chat_conversations ADD COLUMN IF NOT EXISTS mechanic_id TEXT NOT NULL DEFAULT 'usr-mech-4'`;
+  await sql`ALTER TABLE mc_chat_conversations ADD COLUMN IF NOT EXISTS mechanic_name TEXT NOT NULL DEFAULT 'Andi Kusnadi'`;
+  await sql`ALTER TABLE mc_chat_conversations ADD COLUMN IF NOT EXISTS mechanic_avatar_url TEXT`;
+  await sql`ALTER TABLE mc_chat_conversations ADD COLUMN IF NOT EXISTS mechanic_specialty TEXT`;
+  await sql`ALTER TABLE mc_chat_conversations ADD COLUMN IF NOT EXISTS ai_autopilot_enabled BOOLEAN NOT NULL DEFAULT TRUE`;
+
   await sql`
     CREATE INDEX IF NOT EXISTS idx_mc_chat_conv_customer
     ON mc_chat_conversations (customer_id)
   `;
-
   await sql`
-    CREATE INDEX IF NOT EXISTS idx_mc_chat_conv_staff_status
-    ON mc_chat_conversations (assigned_staff_id, status, updated_at DESC)
+    CREATE INDEX IF NOT EXISTS idx_mc_chat_conv_mechanic
+    ON mc_chat_conversations (mechanic_id, updated_at DESC)
   `;
 
   await sql`
@@ -146,8 +126,10 @@ export async function ensureChatSchema(): Promise<boolean> {
       conversation_id TEXT NOT NULL REFERENCES mc_chat_conversations(id) ON DELETE CASCADE,
       sender_id TEXT NOT NULL,
       sender_type TEXT NOT NULL,
+      sender_source TEXT,
       sender_name TEXT NOT NULL,
       sender_role_label TEXT,
+      sender_avatar_url TEXT,
       text TEXT NOT NULL,
       payload_json JSONB,
       delivery_status TEXT NOT NULL DEFAULT 'delivered',
@@ -156,6 +138,9 @@ export async function ensureChatSchema(): Promise<boolean> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
+
+  await sql`ALTER TABLE mc_chat_messages ADD COLUMN IF NOT EXISTS sender_source TEXT`;
+  await sql`ALTER TABLE mc_chat_messages ADD COLUMN IF NOT EXISTS sender_avatar_url TEXT`;
 
   await sql`
     CREATE INDEX IF NOT EXISTS idx_mc_chat_msg_conv_created
@@ -184,21 +169,50 @@ export async function ensureChatSchema(): Promise<boolean> {
     ON mc_staff_notifications (target_staff_id, is_read, created_at DESC)
   `;
 
-  globalThis.__MOTOCRAFT_SCHEMA_READY__ = true;
+  globalThis.__MOTOCRAFT_SCHEMA_V2_READY__ = true;
   return true;
 }
 
-function mapMessageRow(row: Record<string, unknown>): ChatMessage {
+function mapMessageRow(row: Record<string, unknown>, mechFallback?: { avatarUrl?: string; specialty?: string }): ChatMessage {
   const payload = (row.payload_json && typeof row.payload_json === "object"
     ? row.payload_json
     : {}) as Record<string, unknown>;
+  const senderType = row.sender_type as ChatMessage["senderType"];
+  const rawSource = row.sender_source ? String(row.sender_source) : undefined;
+  const senderSource = (rawSource ??
+    (senderType === "ai"
+      ? "ai_via_mechanic"
+      : senderType === "staff"
+      ? "mechanic_manual"
+      : senderType === "customer"
+      ? "customer"
+      : "system")) as ChatMessage["senderSource"];
+
   return {
     id: String(row.id),
     conversationId: String(row.conversation_id),
     senderId: String(row.sender_id),
-    senderType: row.sender_type as ChatMessage["senderType"],
+    senderType,
+    senderSource,
     senderName: String(row.sender_name),
-    senderRoleLabel: row.sender_role_label ? String(row.sender_role_label) : undefined,
+    senderRoleLabel: row.sender_role_label
+      ? String(row.sender_role_label)
+      : senderType === "ai"
+      ? "Asisten AI Mekanik"
+      : senderType === "staff"
+      ? "Balasan Langsung Mekanik"
+      : undefined,
+    senderAvatarUrl: row.sender_avatar_url
+      ? String(row.sender_avatar_url)
+      : typeof payload.senderAvatarUrl === "string"
+      ? payload.senderAvatarUrl
+      : senderType === "ai" || senderType === "staff"
+      ? mechFallback?.avatarUrl
+      : undefined,
+    senderSpecialty:
+      typeof payload.senderSpecialty === "string"
+        ? payload.senderSpecialty
+        : mechFallback?.specialty,
     text: String(row.text),
     safetyWarning: typeof payload.safetyWarning === "string" ? payload.safetyWarning : undefined,
     recommendationId:
@@ -238,17 +252,51 @@ function mapMessageRow(row: Record<string, unknown>): ChatMessage {
   };
 }
 
-export async function ensureCustomerConversation(input: {
+function buildSeedWelcomeMessage(convId: string, mechanic: UserAccount): ChatMessage {
+  const spec = mechanic.specialtyMake || "Big Bike";
+  return {
+    id: `${convId}-welcome`,
+    conversationId: convId,
+    senderId: mechanic.id,
+    senderType: "ai",
+    senderSource: "ai_via_mechanic",
+    senderName: formatMechanicSenderName(mechanic),
+    senderRoleLabel: "Asisten AI Mekanik",
+    senderAvatarUrl: mechanic.avatarUrl,
+    senderSpecialty: spec,
+    text: `Halo! Anda terhubung ke ruang konsultasi **${mechanic.fullName} (Spesialis ${spec})** di Jati Motor Atelier (MOTOCRAFT).\n\nRespons awal pada percakapan ini diproses otomatis oleh **Asisten AI Mekanik** agar pertanyaan Anda mengenai keluhan motor, servis berkala, modifikasi, maupun perbandingan spare part OEM & Aftermarket langsung terjawab cepat. **${mechanic.fullName}** juga menerima notifikasi dan dapat mengambil alih percakapan secara langsung kapan saja.`,
+    actions: [
+      {
+        label: "Knalpot Ninja ZX-4RR",
+        actionType: "quick_reply",
+        prompt: "Saya ingin mengganti knalpot Kawasaki Ninja ZX-4RR. Bagusnya pakai OEM atau aftermarket?",
+      },
+      {
+        label: "Keluhan Mesin / Rem",
+        actionType: "quick_reply",
+        prompt: "Motor saya suara rantai keteng agak berisik saat mesin dingin, kira-kira penyebabnya apa?",
+      },
+      { label: "Booking Servis", href: "/portal?tab=booking", actionType: "booking" },
+    ],
+    timestamp: nowTimeWib(),
+    deliveryStatus: "read",
+    read: true,
+  };
+}
+
+export async function ensureCustomerMechanicConversation(input: {
   customerId: string;
   customerName: string;
+  mechanicId?: string | null;
   vehicleContext?: string;
-  targetMake?: string | null;
-}): Promise<string> {
-  const convId = buildConversationId(input.customerId);
+}): Promise<{ conversationId: string; mechanic: UserAccount }> {
+  const mechanic = resolveMechanicAccount(input.mechanicId);
+  const convId = buildConversationId(input.customerId, mechanic.id);
   const vehicleContext =
     input.vehicleContext || "Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392";
-  const sql = getNeonSql();
+  const specialtyLabel = mechanic.specialtyMake || mechanic.department || "Big Bike";
 
+  const sql = getNeonSql();
   if (sql) {
     await ensureChatSchema();
     const existing = await sql`
@@ -257,63 +305,68 @@ export async function ensureCustomerConversation(input: {
     if (existing.length === 0) {
       await sql`
         INSERT INTO mc_chat_conversations (
-          id, customer_id, customer_name, vehicle_context, status, target_make
+          id, customer_id, customer_name, vehicle_context, status,
+          mechanic_id, mechanic_name, mechanic_avatar_url, mechanic_specialty,
+          ai_autopilot_enabled, assigned_staff_id, assigned_staff_name, target_make
         )
         VALUES (
-          ${convId}, ${input.customerId}, ${input.customerName}, ${vehicleContext}, 'bot', ${input.targetMake ?? "Ducati"}
+          ${convId}, ${input.customerId}, ${input.customerName}, ${vehicleContext}, 'bot',
+          ${mechanic.id}, ${mechanic.fullName}, ${mechanic.avatarUrl ?? null}, ${specialtyLabel},
+          TRUE, ${mechanic.id}, ${formatMechanicSenderName(mechanic)}, ${mechanic.specialtyMake ?? "Ducati"}
         )
         ON CONFLICT (id) DO NOTHING
       `;
 
-      // Seed welcome messages once per new conversation
-      for (const seed of INITIAL_CHAT_MESSAGES) {
-        const seedId = `${convId}-${seed.id}`;
-        const payloadJson = JSON.stringify({ actions: seed.actions });
-        await sql`
-          INSERT INTO mc_chat_messages (
-            id, conversation_id, sender_id, sender_type, sender_name, sender_role_label,
-            text, payload_json, delivery_status, is_read, timestamp_label
-          )
-          VALUES (
-            ${seedId}, ${convId}, ${seed.senderType}, ${seed.senderType}, ${seed.senderName},
-            ${seed.senderType === "ai" ? "AI Assistant" : null},
-            ${seed.text}, ${payloadJson}::jsonb, 'read', TRUE, ${seed.timestamp}
-          )
-          ON CONFLICT (id) DO NOTHING
-        `;
-      }
+      const welcome = buildSeedWelcomeMessage(convId, mechanic);
+      const payloadJson = JSON.stringify({
+        actions: welcome.actions,
+        senderAvatarUrl: welcome.senderAvatarUrl,
+        senderSpecialty: welcome.senderSpecialty,
+      });
+      await sql`
+        INSERT INTO mc_chat_messages (
+          id, conversation_id, sender_id, sender_type, sender_source, sender_name,
+          sender_role_label, sender_avatar_url, text, payload_json, delivery_status,
+          is_read, timestamp_label
+        )
+        VALUES (
+          ${welcome.id}, ${convId}, ${mechanic.id}, 'ai', 'ai_via_mechanic', ${welcome.senderName},
+          'Asisten AI Mekanik', ${mechanic.avatarUrl ?? null}, ${welcome.text},
+          ${payloadJson}::jsonb, 'read', TRUE, ${welcome.timestamp}
+        )
+        ON CONFLICT (id) DO NOTHING
+      `;
     }
-    return convId;
+    return { conversationId: convId, mechanic };
   }
 
-  // Fallback local store
   const fb = getFallbackStore();
   if (!fb.conversations.has(convId)) {
+    const welcome = buildSeedWelcomeMessage(convId, mechanic);
     fb.conversations.set(convId, {
       id: convId,
       customerId: input.customerId,
       customerName: input.customerName,
       vehicleContext,
       status: "bot",
-      assignedStaffId: null,
-      assignedStaffName: null,
-      targetMake: input.targetMake ?? "Ducati",
+      mechanicId: mechanic.id,
+      mechanicName: mechanic.fullName,
+      mechanicAvatarUrl: mechanic.avatarUrl,
+      mechanicSpecialty: specialtyLabel,
+      aiAutopilotEnabled: true,
+      assignedStaffId: mechanic.id,
+      assignedStaffName: formatMechanicSenderName(mechanic),
+      targetMake: mechanic.specialtyMake ?? "Ducati",
       unansweredSince: null,
       escalationCount: 0,
-      escalatedFromIds: [],
-      lastEscalatedAt: null,
       staffViewingBy: null,
       unreadForStaff: 0,
       unreadForCustomer: 0,
       updatedAt: new Date().toISOString(),
-      messages: INITIAL_CHAT_MESSAGES.map((m) => ({
-        ...m,
-        id: `${convId}-${m.id}`,
-        conversationId: convId,
-      })),
+      messages: [welcome],
     });
   }
-  return convId;
+  return { conversationId: convId, mechanic };
 }
 
 export async function persistChatMessage(input: {
@@ -321,6 +374,7 @@ export async function persistChatMessage(input: {
   message: ChatMessage;
   senderId?: string;
   setStatus?: ChatSessionStatus;
+  setAiAutopilot?: boolean;
   assignedStaffId?: string | null;
   assignedStaffName?: string | null;
   markUnanswered?: boolean;
@@ -351,6 +405,8 @@ export async function persistChatMessage(input: {
     detailingServices: msg.detailingServices,
     actions: msg.actions,
     attachments: msg.attachments,
+    senderAvatarUrl: msg.senderAvatarUrl,
+    senderSpecialty: msg.senderSpecialty,
   };
 
   const sql = getNeonSql();
@@ -358,13 +414,15 @@ export async function persistChatMessage(input: {
     await ensureChatSchema();
     const res = await sql`
       INSERT INTO mc_chat_messages (
-        id, conversation_id, sender_id, sender_type, sender_name, sender_role_label,
-        text, payload_json, delivery_status, is_read, timestamp_label
+        id, conversation_id, sender_id, sender_type, sender_source, sender_name,
+        sender_role_label, sender_avatar_url, text, payload_json, delivery_status,
+        is_read, timestamp_label
       )
       VALUES (
         ${msg.id}, ${input.conversationId}, ${msg.senderId}, ${msg.senderType},
-        ${msg.senderName}, ${msg.senderRoleLabel ?? null}, ${msg.text},
-        ${JSON.stringify(payload)}::jsonb, ${msg.deliveryStatus}, ${msg.read}, ${msg.timestamp}
+        ${msg.senderSource ?? null}, ${msg.senderName}, ${msg.senderRoleLabel ?? null},
+        ${msg.senderAvatarUrl ?? null}, ${msg.text}, ${JSON.stringify(payload)}::jsonb,
+        ${msg.deliveryStatus}, ${msg.read}, ${msg.timestamp}
       )
       ON CONFLICT (id) DO NOTHING
       RETURNING id
@@ -380,11 +438,14 @@ export async function persistChatMessage(input: {
       `;
     }
 
-    // Update conversation state atomically
     await sql`
       UPDATE mc_chat_conversations
       SET
         status = COALESCE(${input.setStatus ?? null}, status),
+        ai_autopilot_enabled = CASE
+          WHEN ${input.setAiAutopilot !== undefined} THEN ${Boolean(input.setAiAutopilot)}
+          ELSE ai_autopilot_enabled
+        END,
         assigned_staff_id = CASE
           WHEN ${input.assignedStaffId !== undefined} THEN ${input.assignedStaffId ?? null}
           ELSE assigned_staff_id
@@ -422,7 +483,6 @@ export async function persistChatMessage(input: {
     return { inserted: res.length > 0, message: msg };
   }
 
-  // Local fallback
   const fb = getFallbackStore();
   const conv = fb.conversations.get(input.conversationId);
   if (!conv) return { inserted: false, message: msg };
@@ -437,6 +497,7 @@ export async function persistChatMessage(input: {
   }
   conv.messages.push(msg);
   if (input.setStatus) conv.status = input.setStatus;
+  if (input.setAiAutopilot !== undefined) conv.aiAutopilotEnabled = input.setAiAutopilot;
   if (input.assignedStaffId !== undefined) conv.assignedStaffId = input.assignedStaffId;
   if (input.assignedStaffName !== undefined) conv.assignedStaffName = input.assignedStaffName;
   if (input.clearUnanswered) conv.unansweredSince = null;
@@ -507,13 +568,9 @@ export async function markStaffNotificationsReadDb(options: {
   if (sql) {
     await ensureChatSchema();
     if (options.notificationId) {
-      await sql`
-        UPDATE mc_staff_notifications SET is_read = TRUE WHERE id = ${options.notificationId}
-      `;
+      await sql`UPDATE mc_staff_notifications SET is_read = TRUE WHERE id = ${options.notificationId}`;
     } else if (options.conversationId) {
-      await sql`
-        UPDATE mc_staff_notifications SET is_read = TRUE WHERE conversation_id = ${options.conversationId}
-      `;
+      await sql`UPDATE mc_staff_notifications SET is_read = TRUE WHERE conversation_id = ${options.conversationId}`;
     } else if (options.staffId) {
       await sql`
         UPDATE mc_staff_notifications
@@ -534,196 +591,70 @@ export async function markStaffNotificationsReadDb(options: {
   });
 }
 
-/**
- * 5-Second SLA Auto-Escalation Watchdog:
- * Checks all conversations waiting for mechanic/staff response where unanswered_since >= 5 seconds
- * without a human reply. Automatically escalates to the next active available mechanic/Head Mechanic,
- * records a transparent system audit message, and pushes a new persistent staff notification.
- * NEVER fabricates a human mechanic reply.
- */
-export async function evaluateAndEscalateOverdueConversations(): Promise<
-  { conversationId: string; newStaffId: string; newStaffName: string; systemMessage: ChatMessage }[]
-> {
-  const escalatedEvents: {
-    conversationId: string;
-    newStaffId: string;
-    newStaffName: string;
-    systemMessage: ChatMessage;
-  }[] = [];
-
-  const sql = getNeonSql();
-  if (sql) {
-    await ensureChatSchema();
-    const overdueRows = await sql`
-      SELECT id, customer_id, customer_name, vehicle_context, assigned_staff_id, assigned_staff_name,
-             target_make, escalation_count, escalated_from_ids
-      FROM mc_chat_conversations
-      WHERE status IN ('waiting_staff', 'in_progress')
-        AND unanswered_since IS NOT NULL
-        AND unanswered_since <= NOW() - (${SLA_ESCALATION_SECONDS} * INTERVAL '1 second')
-        AND (
-          last_escalated_at IS NULL
-          OR last_escalated_at <= NOW() - (${ESCALATION_COOLDOWN_SECONDS} * INTERVAL '1 second')
-        )
-        AND escalation_count < 3
-    `;
-
-    for (const row of overdueRows) {
-      const convId = String(row.id);
-      const prevStaffId = row.assigned_staff_id ? String(row.assigned_staff_id) : null;
-      const prevStaffName = row.assigned_staff_name ? String(row.assigned_staff_name) : "petugas awal";
-      const prevList = Array.isArray(row.escalated_from_ids)
-        ? (row.escalated_from_ids as string[])
-        : [];
-      const excludeIds = prevStaffId ? [...prevList, prevStaffId] : prevList;
-
-      const nextStaff = selectActiveMechanic({
-        targetMake: row.target_make ? String(row.target_make) : null,
-        excludeIds,
-      });
-      if (!nextStaff) continue;
-
-      const nextLabel = `${nextStaff.fullName} (${formatStaffRoleLabel(nextStaff)})`;
-      const nextEscCount = Number(row.escalation_count || 0) + 1;
-
-      await sql`
-        UPDATE mc_chat_conversations
-        SET
-          status = 'waiting_staff',
-          assigned_staff_id = ${nextStaff.id},
-          assigned_staff_name = ${nextLabel},
-          escalation_count = ${nextEscCount},
-          escalated_from_ids = ${excludeIds}::text[],
-          last_escalated_at = NOW(),
-          updated_at = NOW()
-        WHERE id = ${convId}
-      `;
-
-      const sysMsg: ChatMessage = {
-        id: `sys-sla-${convId}-${nextEscCount}-${Date.now()}`,
-        conversationId: convId,
-        senderId: "system",
-        senderType: "system",
-        senderName: "Sistem Eskalasi SLA (5 Detik)",
-        text: `Batas respons awal 5 detik belum dibalas oleh ${prevStaffName}. Percakapan otomatis dieskalasi ke ${nextLabel} yang sedang aktif agar segera ditindaklanjuti (Eskalasi #${nextEscCount}). Pesan Anda aman di antrean prioritas.`,
-        timestamp: nowTimeWib(),
-        deliveryStatus: "delivered",
-        read: true,
-      };
-
-      await persistChatMessage({
-        conversationId: convId,
-        message: sysMsg,
-      });
-
-      await createStaffNotification({
-        conversationId: convId,
-        targetStaffId: nextStaff.id,
-        type: "chat_escalated",
-        customerId: String(row.customer_id),
-        customerName: String(row.customer_name),
-        vehicleContext: String(row.vehicle_context),
-        preview: `ESKALASI SLA >5 dtk dari ${prevStaffName} — segera balas pelanggan.`,
-        targetRoute: nextStaff.role === "mechanic" ? "/mekanik?tab=chat" : nextStaff.role === "head_mechanic" ? "/kepala-mekanik?tab=chat" : "/admin?tab=chat",
-      });
-
-      escalatedEvents.push({
-        conversationId: convId,
-        newStaffId: nextStaff.id,
-        newStaffName: nextLabel,
-        systemMessage: sysMsg,
-      });
-    }
-    return escalatedEvents;
-  }
-
-  // Fallback local check
-  const fb = getFallbackStore();
-  const nowMs = Date.now();
-  for (const conv of fb.conversations.values()) {
-    if (
-      (conv.status === "waiting_staff" || conv.status === "in_progress") &&
-      conv.unansweredSince &&
-      nowMs - new Date(conv.unansweredSince).getTime() >= SLA_ESCALATION_SECONDS * 1000 &&
-      conv.escalationCount < 3 &&
-      (!conv.lastEscalatedAt ||
-        nowMs - new Date(conv.lastEscalatedAt).getTime() >= ESCALATION_COOLDOWN_SECONDS * 1000)
-    ) {
-      const prevName = conv.assignedStaffName || "petugas awal";
-      const excludeIds = conv.assignedStaffId
-        ? [...conv.escalatedFromIds, conv.assignedStaffId]
-        : conv.escalatedFromIds;
-      const nextStaff = selectActiveMechanic({ targetMake: conv.targetMake, excludeIds });
-      if (!nextStaff) continue;
-      const nextLabel = `${nextStaff.fullName} (${formatStaffRoleLabel(nextStaff)})`;
-      conv.assignedStaffId = nextStaff.id;
-      conv.assignedStaffName = nextLabel;
-      conv.escalationCount += 1;
-      conv.escalatedFromIds = excludeIds;
-      conv.lastEscalatedAt = new Date().toISOString();
-      conv.status = "waiting_staff";
-
-      const sysMsg: ChatMessage = {
-        id: `sys-sla-${conv.id}-${conv.escalationCount}-${Date.now()}`,
-        conversationId: conv.id,
-        senderId: "system",
-        senderType: "system",
-        senderName: "Sistem Eskalasi SLA (5 Detik)",
-        text: `Batas respons awal 5 detik belum dibalas oleh ${prevName}. Percakapan otomatis dieskalasi ke ${nextLabel} yang sedang aktif agar segera ditindaklanjuti (Eskalasi #${conv.escalationCount}).`,
-        timestamp: nowTimeWib(),
-        deliveryStatus: "delivered",
-        read: true,
-      };
-      conv.messages.push(sysMsg);
-      await createStaffNotification({
-        conversationId: conv.id,
-        targetStaffId: nextStaff.id,
-        type: "chat_escalated",
-        customerId: conv.customerId,
-        customerName: conv.customerName,
-        vehicleContext: conv.vehicleContext,
-        preview: `ESKALASI SLA >5 dtk dari ${prevName} — segera balas pelanggan.`,
-        targetRoute: nextStaff.role === "mechanic" ? "/mekanik?tab=chat" : "/admin?tab=chat",
-      });
-      escalatedEvents.push({
-        conversationId: conv.id,
-        newStaffId: nextStaff.id,
-        newStaffName: nextLabel,
-        systemMessage: sysMsg,
-      });
-    }
-  }
-  return escalatedEvents;
+function mapConversationRow(
+  r: Record<string, unknown>,
+  messages: ChatMessage[]
+): ChatConversationSummary {
+  const mechId = r.mechanic_id ? String(r.mechanic_id) : DEFAULT_MECHANIC_ID;
+  const mechAcc = resolveMechanicAccount(mechId);
+  return {
+    id: String(r.id),
+    customerId: String(r.customer_id),
+    customerName: String(r.customer_name),
+    vehicleContext: String(r.vehicle_context),
+    status: (r.status as ChatSessionStatus) || "bot",
+    mechanicId: mechAcc.id,
+    mechanicName: r.mechanic_name ? String(r.mechanic_name) : mechAcc.fullName,
+    mechanicAvatarUrl: r.mechanic_avatar_url
+      ? String(r.mechanic_avatar_url)
+      : mechAcc.avatarUrl,
+    mechanicSpecialty: r.mechanic_specialty
+      ? String(r.mechanic_specialty)
+      : mechAcc.specialtyMake || "Big Bike",
+    aiAutopilotEnabled:
+      r.ai_autopilot_enabled !== undefined ? Boolean(r.ai_autopilot_enabled) : true,
+    assignedStaffId: r.assigned_staff_id ? String(r.assigned_staff_id) : mechAcc.id,
+    assignedStaffName: r.assigned_staff_name
+      ? String(r.assigned_staff_name)
+      : formatMechanicSenderName(mechAcc),
+    targetMake: r.target_make ? String(r.target_make) : mechAcc.specialtyMake ?? null,
+    unansweredSince: r.unanswered_since
+      ? new Date(String(r.unanswered_since)).toISOString()
+      : null,
+    escalationCount: Number(r.escalation_count || 0),
+    staffViewingBy: r.staff_viewing_by ? String(r.staff_viewing_by) : null,
+    unreadForStaff: Number(r.unread_for_staff || 0),
+    unreadForCustomer: Number(r.unread_for_customer || 0),
+    updatedAt: r.updated_at
+      ? new Date(String(r.updated_at)).toISOString()
+      : new Date().toISOString(),
+    messages,
+  };
 }
 
-/**
- * Fetches RBAC-scoped conversations & notifications from Postgres:
- * - customer: STRICTLY ONLY their own conversation (zero cross-customer exposure!)
- * - mechanic: conversations assigned to them, waiting in queue, or escalated + their notifications
- * - head_mechanic / admin / owner: all conversations + all staff notifications
- */
 export async function listScopedConversations(options: {
   viewerId: string;
   viewerRole: RoleCode;
   customerFallbackName?: string;
+  preferredMechanicId?: string | null;
 }): Promise<{
   conversations: ChatConversationSummary[];
   notifications: StaffNotification[];
   dbBacked: boolean;
 }> {
-  await evaluateAndEscalateOverdueConversations();
-
-  // Always guarantee customer has an active conversation ready
   if (options.viewerRole === "customer") {
-    await ensureCustomerConversation({
+    await ensureCustomerMechanicConversation({
       customerId: options.viewerId,
       customerName: options.customerFallbackName || "Bagas Pratama",
+      mechanicId: options.preferredMechanicId ?? DEFAULT_MECHANIC_ID,
     });
   } else {
-    // Ensure primary flagship customer thread exists so staff inbox always renders cleanly
-    await ensureCustomerConversation({
+    // Guarantee default flagship customer channel exists for mechanics & staff
+    await ensureCustomerMechanicConversation({
       customerId: "usr-cust-1",
       customerName: "Bagas Pratama",
+      mechanicId:
+        options.viewerRole === "mechanic" ? options.viewerId : DEFAULT_MECHANIC_ID,
     });
   }
 
@@ -741,9 +672,9 @@ export async function listScopedConversations(options: {
         : options.viewerRole === "mechanic"
         ? await sql`
             SELECT * FROM mc_chat_conversations
-            WHERE assigned_staff_id = ${options.viewerId}
+            WHERE mechanic_id = ${options.viewerId}
+               OR assigned_staff_id = ${options.viewerId}
                OR status IN ('waiting_staff', 'in_progress')
-               OR assigned_staff_id IS NULL
             ORDER BY updated_at DESC
             LIMIT 30
           `
@@ -762,31 +693,23 @@ export async function listScopedConversations(options: {
         WHERE conversation_id = ANY(${convIds}::text[])
         ORDER BY created_at ASC
       `;
+      const convMap = new Map(
+        convRows.map((r) => {
+          const mech = resolveMechanicAccount(r.mechanic_id ? String(r.mechanic_id) : null);
+          return [String(r.id), { avatarUrl: mech.avatarUrl, specialty: mech.specialtyMake }];
+        })
+      );
       for (const mr of msgRows) {
         const cid = String(mr.conversation_id);
         const list = messagesByConv.get(cid) ?? [];
-        list.push(mapMessageRow(mr));
+        list.push(mapMessageRow(mr, convMap.get(cid)));
         messagesByConv.set(cid, list);
       }
     }
 
-    const conversations: ChatConversationSummary[] = convRows.map((r) => ({
-      id: String(r.id),
-      customerId: String(r.customer_id),
-      customerName: String(r.customer_name),
-      vehicleContext: String(r.vehicle_context),
-      status: (r.status as ChatSessionStatus) || "bot",
-      assignedStaffId: r.assigned_staff_id ? String(r.assigned_staff_id) : null,
-      assignedStaffName: r.assigned_staff_name ? String(r.assigned_staff_name) : null,
-      targetMake: r.target_make ? String(r.target_make) : null,
-      unansweredSince: r.unanswered_since ? new Date(String(r.unanswered_since)).toISOString() : null,
-      escalationCount: Number(r.escalation_count || 0),
-      staffViewingBy: r.staff_viewing_by ? String(r.staff_viewing_by) : null,
-      unreadForStaff: Number(r.unread_for_staff || 0),
-      unreadForCustomer: Number(r.unread_for_customer || 0),
-      updatedAt: r.updated_at ? new Date(String(r.updated_at)).toISOString() : new Date().toISOString(),
-      messages: messagesByConv.get(String(r.id)) ?? [],
-    }));
+    const conversations = convRows.map((r) =>
+      mapConversationRow(r, messagesByConv.get(String(r.id)) ?? [])
+    );
 
     let notifications: StaffNotification[] = [];
     if (options.viewerRole !== "customer") {
@@ -821,7 +744,6 @@ export async function listScopedConversations(options: {
     return { conversations, notifications, dbBacked: true };
   }
 
-  // Fallback local store
   const fb = getFallbackStore();
   const allConvs = Array.from(fb.conversations.values()).sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt)
@@ -840,7 +762,9 @@ export async function listScopedConversations(options: {
   return { conversations, notifications, dbBacked: false };
 }
 
-export async function getConversationById(conversationId: string): Promise<ChatConversationSummary | null> {
+export async function getConversationById(
+  conversationId: string
+): Promise<ChatConversationSummary | null> {
   const sql = getNeonSql();
   if (sql) {
     await ensureChatSchema();
@@ -849,59 +773,16 @@ export async function getConversationById(conversationId: string): Promise<ChatC
     `;
     if (rows.length === 0) return null;
     const r = rows[0];
+    const mech = resolveMechanicAccount(r.mechanic_id ? String(r.mechanic_id) : null);
     const msgRows = await sql`
       SELECT * FROM mc_chat_messages WHERE conversation_id = ${conversationId} ORDER BY created_at ASC
     `;
-    return {
-      id: String(r.id),
-      customerId: String(r.customer_id),
-      customerName: String(r.customer_name),
-      vehicleContext: String(r.vehicle_context),
-      status: (r.status as ChatSessionStatus) || "bot",
-      assignedStaffId: r.assigned_staff_id ? String(r.assigned_staff_id) : null,
-      assignedStaffName: r.assigned_staff_name ? String(r.assigned_staff_name) : null,
-      targetMake: r.target_make ? String(r.target_make) : null,
-      unansweredSince: r.unanswered_since ? new Date(String(r.unanswered_since)).toISOString() : null,
-      escalationCount: Number(r.escalation_count || 0),
-      staffViewingBy: r.staff_viewing_by ? String(r.staff_viewing_by) : null,
-      unreadForStaff: Number(r.unread_for_staff || 0),
-      unreadForCustomer: Number(r.unread_for_customer || 0),
-      updatedAt: r.updated_at ? new Date(String(r.updated_at)).toISOString() : new Date().toISOString(),
-      messages: msgRows.map(mapMessageRow),
-    };
+    return mapConversationRow(
+      r,
+      msgRows.map((m) => mapMessageRow(m, { avatarUrl: mech.avatarUrl, specialty: mech.specialtyMake }))
+    );
   }
   return getFallbackStore().conversations.get(conversationId) ?? null;
-}
-
-export async function claimConversationDb(input: {
-  conversationId: string;
-  staff: UserAccount;
-}): Promise<{ systemMessage: ChatMessage }> {
-  const staffLabel = `${input.staff.fullName} (${formatStaffRoleLabel(input.staff)})`;
-  const sysMsg: ChatMessage = {
-    id: `sys-claim-${input.conversationId}-${Date.now()}`,
-    conversationId: input.conversationId,
-    senderId: input.staff.id,
-    senderType: "system",
-    senderName: "Jati Motor Atelier (MOTOCRAFT)",
-    text: `${staffLabel} telah membuka dan mengambil alih percakapan (Status: Sedang Ditangani). Pesan pelanggan sebelumnya telah ditandai dibaca.`,
-    timestamp: nowTimeWib(),
-    deliveryStatus: "read",
-    read: true,
-  };
-
-  await persistChatMessage({
-    conversationId: input.conversationId,
-    message: sysMsg,
-    senderId: input.staff.id,
-    setStatus: "in_progress",
-    assignedStaffId: input.staff.id,
-    assignedStaffName: staffLabel,
-    markCustomerMessagesRead: true,
-    staffViewingBy: staffLabel,
-  });
-  await markStaffNotificationsReadDb({ conversationId: input.conversationId });
-  return { systemMessage: sysMsg };
 }
 
 export async function getLatestDbChatTimestamp(): Promise<string> {
@@ -911,5 +792,7 @@ export async function getLatestDbChatTimestamp(): Promise<string> {
   const rows = await sql`
     SELECT COALESCE(MAX(updated_at), NOW()) AS latest_at FROM mc_chat_conversations
   `;
-  return rows[0]?.latest_at ? new Date(String(rows[0].latest_at)).toISOString() : new Date().toISOString();
+  return rows[0]?.latest_at
+    ? new Date(String(rows[0].latest_at)).toISOString()
+    : new Date().toISOString();
 }

@@ -83,8 +83,10 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
     chatConversations,
     activeConversationId,
     activeConversation,
+    selectedMechanicId,
     chatDbBacked,
     setActiveConversationId,
+    connectMechanicChannel,
     chatMessages,
     chatStatus,
     chatAssignedStaff,
@@ -92,6 +94,7 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
     retryCustomerChatMessage,
     requestStaffHandover,
     claimStaffChat,
+    resumeAiAutopilot,
     escalateStaffChat,
     resolveStaffChat,
     sendStaffReply,
@@ -101,7 +104,6 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
   } = useMotocraft();
 
   const [escalateTargetId, setEscalateTargetId] = useState<string>("");
-  const [selectedMechanicId, setSelectedMechanicId] = useState<string>("");
   const activeMechanics = accounts.filter(
     (a) =>
       (a.role === "mechanic" || a.role === "head_mechanic" || a.role === "admin") &&
@@ -110,6 +112,21 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
   const specialistMechanics = accounts.filter(
     (a) => a.role === "mechanic" || a.role === "head_mechanic"
   );
+  const connectedMechanic =
+    specialistMechanics.find(
+      (m) => m.id === (activeConversation?.mechanicId || selectedMechanicId)
+    ) ?? specialistMechanics[0];
+  const mechanicDisplayName =
+    activeConversation?.mechanicName || connectedMechanic?.fullName || "Andi Kusnadi";
+  const mechanicAvatar =
+    activeConversation?.mechanicAvatarUrl ||
+    connectedMechanic?.avatarUrl ||
+    "/images/team/mech_ducati_1.jpg";
+  const mechanicSpecialty =
+    activeConversation?.mechanicSpecialty ||
+    connectedMechanic?.specialtyMake ||
+    "Big Bike & Sport";
+  const aiAutopilotOn = activeConversation ? activeConversation.aiAutopilotEnabled !== false : true;
 
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -161,32 +178,23 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
     (m) => m.senderType === "customer" && !m.read
   ).length;
 
-  const statusMeta = {
-    bot: {
-      label: workshopSettings.staffChatOnline
-        ? "Asisten AI Aktif • Staf Online"
-        : "Asisten AI Aktif • Staf Offline",
-      bg: "var(--mc-teal-bg)",
-      color: "var(--mc-teal-text)",
-    },
-    waiting_staff: {
-      label: "Menunggu Staf (Antrean Aktif)",
-      bg: "var(--mc-amber-bg)",
-      color: "var(--mc-amber-text)",
-    },
-    in_progress: {
-      label: chatAssignedStaff
-        ? `Sedang Ditangani • ${chatAssignedStaff}`
-        : "Sedang Ditangani Staf",
-      bg: "var(--mc-teal-bg)",
-      color: "var(--mc-teal-text)",
-    },
-    resolved: {
-      label: "Sesi Staf Selesai",
-      bg: "var(--mc-bronze-dim)",
-      color: "var(--mc-bronze)",
-    },
-  }[chatStatus];
+  const statusMeta = !aiAutopilotOn
+    ? {
+        label: `Balasan Langsung • ${chatAssignedStaff || mechanicDisplayName}`,
+        bg: "var(--mc-teal-bg)",
+        color: "var(--mc-teal-text)",
+      }
+    : chatStatus === "waiting_staff"
+    ? {
+        label: "Asisten AI Mekanik Aktif • Notifikasi Mekanik Terkirim",
+        bg: "var(--mc-amber-bg)",
+        color: "var(--mc-amber-text)",
+      }
+    : {
+        label: `Asisten AI Mekanik Aktif • ${mechanicDisplayName}`,
+        bg: "var(--mc-bronze-dim)",
+        color: "var(--mc-bronze)",
+      };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -291,111 +299,134 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
           compact ? "h-[520px] flex flex-col bg-surface" : "mc-panel overflow-hidden flex flex-col h-[700px]"
         }`}
       >
-        {/* Header Bar */}
-        <div className="p-3.5 sm:p-4 border-b border-[color:var(--mc-line)] bg-surface flex flex-wrap items-center justify-between gap-2.5">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              {!compact ? (
-                <h2 className="font-display font-bold text-base text-ivory">
-                  {mode === "staff"
-                    ? `Inbox Live Chat Pelanggan — ${activeConversation?.customerName || "Bagas Pratama"}`
-                    : "Live Chat Jati Motor Atelier (MOTOCRAFT)"}
-                </h2>
-              ) : null}
+        {/* Header Bar — Displays Connected Mechanic Profile Identity & AI-via-Mechanic Channel Status */}
+        <div className="p-3.5 sm:p-4 border-b border-[color:var(--mc-line)] bg-surface flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="relative shrink-0">
+              <img
+                src={mechanicAvatar}
+                alt={`Foto profil ${mechanicDisplayName}`}
+                className="w-11 h-11 rounded-full object-cover object-top border-2 border-bronze/60 bg-obsidian"
+              />
               <span
-                className="px-2.5 py-0.5 rounded-md text-[10.5px] font-bold inline-flex items-center gap-1"
-                style={{ backgroundColor: statusMeta.bg, color: statusMeta.color }}
-              >
-                <Clock className="w-3 h-3" />
-                {statusMeta.label}
-              </span>
-              {chatDbBacked ? (
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-graphite text-[color:var(--mc-teal-text)] border border-[color:var(--mc-teal)]/30">
-                  DB Live Sync ✓
+                aria-hidden="true"
+                className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full ring-2 ring-[color:var(--mc-surface)] ${
+                  !aiAutopilotOn ? "bg-[#2ea397]" : "bg-[#c79a5b]"
+                }`}
+              />
+            </div>
+
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display font-bold text-sm sm:text-[15px] text-ivory truncate">
+                  {mode === "staff"
+                    ? `${activeConversation?.customerName || "Bagas Pratama"} → Kanal ${mechanicDisplayName}`
+                    : `${mechanicDisplayName} – Mekanik MOTOCRAFT`}
+                </h2>
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-graphite text-ivory border border-[color:var(--mc-line)]">
+                  Spesialis {mechanicSpecialty}
                 </span>
-              ) : null}
-              {mode === "staff" && unreadCustomerCount > 0 ? (
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 mt-1">
                 <span
-                  className="px-2 py-0.5 rounded-md text-[10.5px] font-bold"
-                  style={{
-                    backgroundColor: "var(--mc-red-bg)",
-                    color: "var(--mc-red-text)",
-                  }}
+                  className="px-2 py-0.5 rounded-md text-[10px] font-bold inline-flex items-center gap-1"
+                  style={{ backgroundColor: statusMeta.bg, color: statusMeta.color }}
                 >
-                  {unreadCustomerCount} Belum Dibalas
+                  {aiAutopilotOn ? (
+                    <Sparkles className="w-3 h-3" />
+                  ) : (
+                    <UserCheck className="w-3 h-3" />
+                  )}
+                  {statusMeta.label}
                 </span>
+                {chatDbBacked ? (
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-graphite text-[color:var(--mc-teal-text)] border border-[color:var(--mc-teal)]/30">
+                    DB Live Sync ✓
+                  </span>
+                ) : null}
+                {mode === "staff" && unreadCustomerCount > 0 ? (
+                  <span
+                    className="px-2 py-0.5 rounded-md text-[10px] font-bold"
+                    style={{
+                      backgroundColor: "var(--mc-red-bg)",
+                      color: "var(--mc-red-text)",
+                    }}
+                  >
+                    {unreadCustomerCount} Pesan Baru
+                  </span>
+                ) : null}
+              </div>
+              {!compact ? (
+                <div className="font-mono text-[10.5px] text-muted mt-1 truncate">
+                  Konteks Kendaraan:{" "}
+                  {activeConversation?.vehicleContext ||
+                    "Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392"}
+                </div>
               ) : null}
             </div>
-            {!compact ? (
-              <div className="font-mono text-[11px] text-muted mt-0.5 truncate">
-                Konteks Kendaraan:{" "}
-                {activeConversation?.vehicleContext ||
-                  "Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392"}
-                {activeConversation?.escalationCount
-                  ? ` • Eskalasi #${activeConversation.escalationCount}`
-                  : ""}
-              </div>
-            ) : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {mode === "customer" ? (
-              chatStatus === "waiting_staff" || chatStatus === "in_progress" ? (
-                <span className="text-[11px] font-semibold text-bronze px-2.5 py-1 rounded border border-bronze/40 bg-bronze/10">
-                  {chatStatus === "waiting_staff"
-                    ? `Menunggu ${chatAssignedStaff || "Mekanik"} (SLA 5 dtk)`
-                    : `Ditangani • ${chatAssignedStaff || "Mekanik"}`}
-                </span>
-              ) : (
-                <div className="flex items-center gap-1.5">
-                  {!compact ? (
-                    <select
-                      aria-label="Pilih mekanik tujuan (opsional)"
-                      value={selectedMechanicId}
-                      onChange={(e) => setSelectedMechanicId(e.target.value)}
-                      className="mc-input h-8 min-h-0 py-0.5 px-2 text-[11px] w-40"
-                    >
-                      <option value="">Mekanik Otomatis</option>
-                      {specialistMechanics.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.fullName} ({m.specialtyMake || "QA"})
-                        </option>
-                      ))}
-                    </select>
-                  ) : null}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <select
+                  aria-label="Pilih kanal akun mekanik"
+                  value={activeConversation?.mechanicId || selectedMechanicId}
+                  onChange={(e) => void connectMechanicChannel(e.target.value)}
+                  className="mc-input h-8 min-h-0 py-0.5 px-2 text-[11px] w-44 sm:w-48"
+                >
+                  {specialistMechanics.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.fullName} ({m.specialtyMake || "Kepala QA"})
+                    </option>
+                  ))}
+                </select>
+                {aiAutopilotOn ? (
                   <button
                     type="button"
                     onClick={() =>
                       void requestStaffHandover(
-                        "Pelanggan meminta konsultasi langsung dengan mekanik.",
-                        selectedMechanicId || undefined
+                        `Pelanggan meminta ${mechanicDisplayName} menangani langsung.`,
+                        activeConversation?.mechanicId || selectedMechanicId
                       )
                     }
-                    className="mc-btn-primary h-8 px-3 text-[11px]"
+                    className="mc-btn-secondary h-8 px-2.5 text-[11px]"
+                    title="Kirim notifikasi prioritas agar mekanik mengambil alih langsung"
                   >
-                    <Users className="w-3.5 h-3.5" /> Tanya Mekanik
+                    <Users className="w-3.5 h-3.5 text-bronze" /> Panggil Langsung
                   </button>
-                </div>
-              )
-            ) : chatStatus !== "in_progress" ? (
+                ) : (
+                  <span className="text-[10.5px] font-semibold text-[color:var(--mc-teal-text)] px-2.5 py-1 rounded border border-[color:var(--mc-teal)]/40 bg-[color:var(--mc-teal-bg)]">
+                    Mekanik Aktif Menjawab
+                  </span>
+                )}
+              </div>
+            ) : aiAutopilotOn ? (
               <button
                 type="button"
                 onClick={() => void claimStaffChat(activeConversationId)}
                 className="mc-btn-primary h-9 px-3.5 text-xs"
               >
-                <UserCheck className="w-3.5 h-3.5" /> Tangani Percakapan
+                <UserCheck className="w-3.5 h-3.5" /> Ambil Alih Percakapan
               </button>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void resumeAiAutopilot(activeConversationId)}
+                  className="mc-btn-secondary h-9 px-3 text-[11px]"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-bronze" /> Aktifkan Kembali AI
+                </button>
                 {activeMechanics.length > 0 ? (
                   <div className="flex items-center gap-1.5">
                     <select
                       aria-label="Pilih mekanik atau staf aktif untuk eskalasi"
                       value={escalateTargetId}
                       onChange={(e) => setEscalateTargetId(e.target.value)}
-                      className="mc-input h-9 min-h-0 py-1 px-2.5 text-[11px] w-44 sm:w-52"
+                      className="mc-input h-9 min-h-0 py-1 px-2.5 text-[11px] w-40 sm:w-48"
                     >
-                      <option value="">Alihkan ke Mekanik/Staf...</option>
+                      <option value="">Alihkan ke Mekanik...</option>
                       {activeMechanics.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.fullName} ({m.specialtyMake || m.department || m.role})
@@ -419,21 +450,20 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
                 <button
                   type="button"
                   onClick={() => void resolveStaffChat(activeConversationId)}
-                  className="mc-btn-secondary h-9 px-3.5 text-xs"
+                  className="mc-btn-secondary h-9 px-3 text-xs"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[color:var(--mc-teal-text)]" /> Tandai
-                  Selesai
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[color:var(--mc-teal-text)]" /> Selesai
                 </button>
               </div>
             )}
           </div>
         </div>
 
-        {/* Staff Multi-Customer Queue Selector (strict per-customer thread isolation!) */}
+        {/* Staff Multi-Customer Queue Selector (strict per-customer x mechanic thread isolation!) */}
         {mode === "staff" && chatConversations.length > 0 ? (
           <div className="px-3.5 py-2 border-b border-[color:var(--mc-line)] bg-obsidian/50 flex items-center gap-2 overflow-x-auto">
             <span className="text-[10.5px] font-bold uppercase text-muted shrink-0">
-              Antrean ({chatConversations.length}):
+              Kanal Percakapan ({chatConversations.length}):
             </span>
             {chatConversations.map((conv) => {
               const isSelected = conv.id === activeConversationId;
@@ -449,7 +479,18 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
                       : "bg-surface border-[color:var(--mc-line)] text-muted hover:text-ivory"
                   }`}
                 >
-                  <span>{conv.customerName}</span>
+                  <span>
+                    {conv.customerName} • {conv.mechanicName.split(" ")[0]}
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.2 rounded text-[9.5px] font-mono ${
+                      conv.aiAutopilotEnabled
+                        ? "bg-bronze/15 text-bronze"
+                        : "bg-[color:var(--mc-teal-bg)] text-[color:var(--mc-teal-text)]"
+                    }`}
+                  >
+                    {conv.aiAutopilotEnabled ? "AI" : "Manual"}
+                  </span>
                   {conv.unreadForStaff > 0 || needsReply ? (
                     <span className="px-1.5 py-0.2 rounded-full bg-[color:var(--mc-red)] text-white font-mono text-[9.5px]">
                       {conv.unreadForStaff || "!"}
@@ -461,27 +502,31 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
           </div>
         ) : null}
 
-        {/* Transparent Waiting Queue & 5-Second SLA Status Banner */}
-        {mode === "customer" && chatStatus === "waiting_staff" ? (
-          <div
-            className="px-3.5 py-2 border-b border-[color:var(--mc-line)] text-[11.5px] flex flex-wrap items-center justify-between gap-2"
-            style={{
-              backgroundColor: "var(--mc-amber-bg)",
-              color: "var(--mc-amber-text)",
-            }}
-          >
-            <span className="font-semibold">
-              Pesan telah masuk ke antrean {chatAssignedStaff || "Mekanik Aktif"}. Target respons
-              awal maksimal 5 detik — apabila petugas belum tersedia, sistem otomatis mengeskalasi
-              ke mekanik aktif berikutnya.
-            </span>
-            <span className="font-mono text-[10.5px] shrink-0">
-              {activeConversation?.escalationCount
-                ? `Eskalasi Aktif #${activeConversation.escalationCount}`
-                : "Antrean Prioritas #1"}
-            </span>
-          </div>
-        ) : null}
+        {/* Transparent AI-via-Mechanic Mode Notice Banner */}
+        <div
+          className="px-3.5 py-2 border-b border-[color:var(--mc-line)] text-[11px] flex flex-wrap items-center justify-between gap-2"
+          style={{
+            backgroundColor: aiAutopilotOn ? "var(--mc-bronze-dim)" : "var(--mc-teal-bg)",
+            color: aiAutopilotOn ? "var(--mc-ivory)" : "var(--mc-teal-text)",
+          }}
+        >
+          <span>
+            {aiAutopilotOn ? (
+              <>
+                <strong className="text-bronze">Mode Asisten AI Mekanik:</strong> Pertanyaan
+                dijawab otomatis &amp; instan melalui akun{" "}
+                <strong>{mechanicDisplayName}</strong>. Mekanik tetap menerima notifikasi dan
+                dapat mengambil alih percakapan kapan saja tanpa kehilangan konteks.
+              </>
+            ) : (
+              <>
+                <strong>Mode Balasan Langsung Mekanik:</strong> Percakapan sedang ditangani
+                secara manual oleh <strong>{chatAssignedStaff || mechanicDisplayName}</strong>.
+                Asisten AI dijeda otomatis agar tidak terjadi balasan ganda.
+              </>
+            )}
+          </span>
+        </div>
 
         {/* Conversation Timeline */}
         <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3.5 bg-obsidian/70">
@@ -500,45 +545,85 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
             const isOwnBubble =
               (mode === "customer" && m.senderType === "customer") ||
               (mode === "staff" && m.senderType === "staff");
+            const isAiViaMechanic =
+              m.senderSource === "ai_via_mechanic" || m.senderType === "ai";
+            const isManualMechanic =
+              m.senderSource === "mechanic_manual" || m.senderType === "staff";
+            const bubbleAvatar =
+              m.senderAvatarUrl || mechanicAvatar || "/images/team/mech_ducati_1.jpg";
 
             return (
               <div
                 key={m.id}
+                data-sender-source={
+                  m.senderSource || (isAiViaMechanic ? "ai_via_mechanic" : m.senderType)
+                }
                 className={`flex flex-col ${isOwnBubble ? "items-end" : "items-start"} mc-chat-bubble-in`}
               >
-                <div className="flex items-center gap-1.5 text-[10.5px] text-muted mb-1">
-                  {m.senderType === "ai" ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-bronze/15 text-bronze font-semibold">
-                      <Sparkles className="w-3 h-3" /> {m.senderRoleLabel || "AI Assistant"} •{" "}
-                      Jati Motor Atelier
-                    </span>
-                  ) : m.senderType === "staff" ? (
-                    <span
-                      className="px-2 py-0.5 rounded font-semibold"
-                      style={{
-                        backgroundColor: "var(--mc-teal-bg)",
-                        color: "var(--mc-teal-text)",
-                      }}
-                    >
-                      {m.senderName} ({m.senderRoleLabel || "Mekanik / Staf"})
-                    </span>
-                  ) : (
-                    <span className="font-semibold text-ivory">{m.senderName}</span>
-                  )}
-                  <span className="font-mono">{m.timestamp}</span>
-                  {isOwnBubble ? (
-                    <span className="inline-flex items-center gap-0.5 font-mono text-[10px]">
-                      {m.deliveryStatus === "sending" ? (
-                        <Loader2 className="w-3 h-3 animate-spin text-bronze" />
-                      ) : m.deliveryStatus === "failed" ? (
-                        <span className="text-[color:var(--mc-red-text)] font-bold">Gagal</span>
-                      ) : m.deliveryStatus === "read" || m.read ? (
-                        <CheckCheck className="w-3.5 h-3.5 text-[color:var(--mc-teal-text)]" aria-label="Dibaca" />
-                      ) : (
-                        <Check className="w-3.5 h-3.5 text-muted" aria-label="Terkirim" />
-                      )}
-                    </span>
+                <div
+                  className={`flex items-center gap-2 text-[10.5px] text-muted mb-1.5 ${
+                    isOwnBubble ? "flex-row-reverse" : "flex-row"
+                  }`}
+                >
+                  {isAiViaMechanic || isManualMechanic ? (
+                    <img
+                      src={bubbleAvatar}
+                      alt={m.senderName}
+                      className="w-7 h-7 rounded-full object-cover object-top border border-bronze/50 shrink-0"
+                    />
                   ) : null}
+                  <div className={`flex flex-wrap items-center gap-1.5 ${isOwnBubble ? "justify-end" : ""}`}>
+                    {isAiViaMechanic ? (
+                      <>
+                        <span className="font-bold text-ivory text-[11.5px]">
+                          {m.senderName}
+                        </span>
+                        <span
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-bronze/15 text-bronze font-bold text-[10px] border border-bronze/35"
+                          data-caption="asisten-ai-mekanik"
+                        >
+                          <Sparkles className="w-2.5 h-2.5" />
+                          {m.senderRoleLabel || "Asisten AI Mekanik"}
+                        </span>
+                      </>
+                    ) : isManualMechanic ? (
+                      <>
+                        <span className="font-bold text-ivory text-[11.5px]">
+                          {m.senderName}
+                        </span>
+                        <span
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[10px] border border-[color:var(--mc-teal)]/45"
+                          style={{
+                            backgroundColor: "var(--mc-teal-bg)",
+                            color: "var(--mc-teal-text)",
+                          }}
+                          data-caption="balasan-langsung-mekanik"
+                        >
+                          <UserCheck className="w-2.5 h-2.5" />
+                          {m.senderRoleLabel || "Balasan Langsung Mekanik"}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="font-semibold text-ivory">{m.senderName}</span>
+                    )}
+                    <span className="font-mono text-[10px]">{m.timestamp}</span>
+                    {isOwnBubble ? (
+                      <span className="inline-flex items-center gap-0.5 font-mono text-[10px]">
+                        {m.deliveryStatus === "sending" ? (
+                          <Loader2 className="w-3 h-3 animate-spin text-bronze" />
+                        ) : m.deliveryStatus === "failed" ? (
+                          <span className="text-[color:var(--mc-red-text)] font-bold">Gagal</span>
+                        ) : m.deliveryStatus === "read" || m.read ? (
+                          <CheckCheck
+                            className="w-3.5 h-3.5 text-[color:var(--mc-teal-text)]"
+                            aria-label="Dibaca"
+                          />
+                        ) : (
+                          <Check className="w-3.5 h-3.5 text-muted" aria-label="Terkirim" />
+                        )}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
 
                 <div
@@ -1015,7 +1100,13 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
           {sending ? (
             <div className="flex items-center gap-2 text-xs text-muted px-2">
               <Loader2 className="w-3.5 h-3.5 animate-spin text-bronze" />
-              <span>Asisten AI sedang memeriksa data katalog &amp; kompatibilitas...</span>
+              <span>
+                {mode === "staff"
+                  ? "Mengirim balasan langsung mekanik..."
+                  : aiAutopilotOn
+                  ? `${mechanicDisplayName} (Asisten AI Mekanik) sedang menyiapkan penjelasan & cek katalog...`
+                  : `Mengirim pesan ke ${mechanicDisplayName}...`}
+              </span>
             </div>
           ) : null}
           <div ref={scrollEndRef} />
@@ -1023,7 +1114,7 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
 
         {/* Composer */}
         <div className="p-3 border-t border-[color:var(--mc-line)] bg-surface space-y-2">
-          {mode === "customer" && chatStatus === "bot" ? (
+          {mode === "customer" && aiAutopilotOn ? (
             <div className="flex flex-wrap gap-1.5 text-[10.5px]">
               {(compact
                 ? [

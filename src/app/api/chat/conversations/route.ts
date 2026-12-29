@@ -10,14 +10,12 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const session = await getServerSession(req);
+    const preferredMechanicId = searchParams.get("mechanicId");
 
-    // Determine viewer strictly from authenticated session cookie;
-    // unauthenticated public landing chat widget defaults ONLY to guest/default customer (NEVER staff data!)
     let viewerId = session?.user.id ?? searchParams.get("customerId") ?? "usr-cust-1";
     let viewerRole: RoleCode = session?.role ?? "customer";
     let viewerName = session?.user.fullName ?? "Bagas Pratama";
 
-    // Prevent unauthenticated caller from spoofing staff role via query params
     if (!session) {
       viewerRole = "customer";
       const matchedCust = USER_ACCOUNTS.find((u) => u.id === viewerId && u.role === "customer");
@@ -29,6 +27,7 @@ export async function GET(req: Request) {
       viewerId,
       viewerRole,
       customerFallbackName: viewerName,
+      preferredMechanicId,
     });
 
     return NextResponse.json({

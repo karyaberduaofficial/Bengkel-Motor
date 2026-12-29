@@ -578,10 +578,10 @@ export const UNIQUE_SKU_PHOTO_MAP: Record<string, string> = {
   "EX-AFT-15-LEO": "/images/motocraft/part_ex_leovince_authentic.jpg", // LeoVince LV-10 Titanium ZX-4RR (authentic LeoVince)
   "EX-AFT-06-YOS": "/images/motocraft/part_ex_race_cone.jpg", // Yoshimura AT2 Stainless Slip-On ZX-6R (authentic Yoshimura)
   "EX-MOD-01-DUC": "/images/motocraft/part_exhaust_dual.jpg", // Akrapovic Full Titanium Under-Seat Dual V4
-  "EX-AFT-01-AKR": "/images/motocraft/part_exhaust_akrapovic.jpg", // Akrapovic Slip-On Titanium ZX-10R
+  "EX-AFT-01-AKR": "/images/motocraft/part_exhaust.jpg", // Akrapovic Slip-On Titanium ZX-10R (authentic Akrapovic on green ZX-10R!)
   "EX-AFT-03-TER": "/images/motocraft/part_ex_termignoni_carbon.jpg", // Termignoni Titanium Monster 937
   "EX-AFT-04-AKR": "/images/motocraft/part_ex_akrapovic_silver.jpg", // Akrapovic Slip-On Titanium S 1000 RR
-  "EX-OEM-07-KAW": "/images/motocraft/part_exhaust.jpg", // Kawasaki Genuine Titanium Muffler ZX-10R
+  "EX-MOD-02-DUC": "/images/motocraft/part_ex_termignoni_ducati.jpg", // Termignoni 4Uscite Full Titanium Exhaust System (authentic Termignoni)
   "EX-MOD-03-BMW": "/images/motocraft/part_ex_akrapovic_ti_shield.jpg", // Akrapovic Evolution Full Titanium S 1000 RR
 
   // BRAKE SYSTEM — 100% distinct verified caliper, rotor, pad, master cylinder & fluid photos
@@ -601,8 +601,11 @@ export const UNIQUE_SKU_PHOTO_MAP: Record<string, string> = {
   "BR-MOD-05-KAW": "/images/motocraft/part_brk_brembo_disc.jpg", // Brembo SuperSport 330mm Rotor ZX-10R
   "BR-AFT-11-BRE": "/images/motocraft/part_brk_brembo_black.jpg", // Brembo SA Sintered Front Brake Pads ZX-4RR
 
-  // SUSPENSION — distinct Ohlins shock, fork, race shock & steering damper photos
+  // SUSPENSION — distinct Ohlins shock, fork, race shock, Paralever & steering damper photos
+  "SU-OEM-01-DUC": "/images/motocraft/part_sus_ducati_tricolore_shock.jpg", // Ducati / Ohlins Suspension Assembly
   "SU-OEM-02-DUC": "/images/motocraft/part_sus_elec_damper.jpg", // Ducati Genuine Ohlins Electronic Steering Damper
+  "SU-OEM-06-BMW": "/images/motocraft/part_sus_bmw_paralever.jpg", // BMW Genuine Swingarm Linkage Needle Bearing Kit (Paralever)
+  "SU-OEM-09-APR": "/images/motocraft/part_sus_ohlins_piggyback.jpg", // Aprilia Genuine Ohlins Suspension Kit
   "SU-AFT-01-OHL": "/images/motocraft/part_sus_ohlins_yellow.jpg", // Ohlins TTX GP Rear Shock ZX-10R
   "SU-AFT-03-K-T": "/images/motocraft/part_sus_race_shock.jpg", // K-Tech DDS Pro Rear Shock ZX-6R
   "SU-AFT-05-OHL": "/images/motocraft/part_damper.jpg", // Ohlins SD 008 Steering Damper
@@ -614,6 +617,8 @@ export const UNIQUE_SKU_PHOTO_MAP: Record<string, string> = {
   // HANDLEBAR, REARSET & BODYWORK — distinct real photos
   "HS-OEM-03-DUC": "/images/motocraft/part_handlebar.jpg", // Ducati Genuine Tapered Handlebar
   "HS-AFT-03-LSL": "/images/motocraft/part_hs_fatbar.jpg", // LSL X01 Fatbar Tapered Handlebar 28.6mm
+  "HS-AFT-10-REN": "/images/motocraft/part_hs_renthal_fatbar.jpg", // Renthal Fatbar 827 Adventure Handlebar (authentic Renthal)
+  "HS-MOD-01-DUC": "/images/motocraft/part_hs_ducati_tripleclamp.jpg", // Ducabike CNC Billet Top Triple Clamp V4
   "FR-OEM-01-DUC": "/images/motocraft/part_fr_cnc_footpeg.jpg", // Ducati Genuine Rider Footpeg & Heel Guard Set
   "FR-MOD-06-KAW": "/images/motocraft/part_rearset.jpg", // BabyFace Performance Step Kit Gold ZX-4RR
   "BK-MOD-01-DUC": "/images/motocraft/ducati_wing.jpg", // Ducati Performance Matte Carbon Winglet Kit
@@ -622,25 +627,34 @@ export const UNIQUE_SKU_PHOTO_MAP: Record<string, string> = {
 
   // WHEEL, TIRE, LIGHTING, AIR FILTER, ENGINE, CHAIN & PROTECTION — 100% distinct real photos
   "WT-OEM-02-DUC": "/images/motocraft/part_whl_abs_sensor.jpg", // Ducati Genuine Front Wheel Bearing & ABS Sensor Assembly
+  "WT-OEM-10-APR": "/images/motocraft/part_wt_abs_spacer.jpg", // Aprilia Genuine Front Axle Spacer & Seal Kit
   "WT-AFT-01-PIR": "/images/motocraft/part_tire.jpg", // Pirelli Diablo Supercorsa
+  "WT-AFT-06-PIR": "/images/motocraft/part_wt_front_sport_tire.jpg", // Pirelli Diablo Rosso IV Corsa Front (120/70 ZR17)
   "WT-MOD-01-DUC": "/images/motocraft/part_wheel.jpg", // Forged Wheel Upgrade
   "WT-MOD-07-APR": "/images/motocraft/part_whl_aprilia_forged.jpg", // OZ Racing Gass RS-A Forged Wheel Set RSV4
   "WT-OEM-04-BMW": "/images/motocraft/part_whl_abs_hub.jpg", // BMW Genuine Front Wheel Hub & ABS Ring
   "LE-OEM-01-DUC": "/images/motocraft/part_headlight.jpg", // Ducati Genuine LED Headlight
+  "LE-OEM-09-APR": "/images/motocraft/part_le_led_headlight.jpg", // Aprilia Genuine Triple-LED DRL Headlight Unit
   "LE-AFT-01-YUA": "/images/motocraft/part_battery.jpg", // Yuasa AGM Battery
   "LE-AFT-06-NGK": "/images/motocraft/part_sparkplug.jpg", // NGK Laser Iridium SILMAR9B9 Spark Plug Set (ZX-10R)
   "LE-AFT-07-NGK": "/images/motocraft/part_eng_sparkplug_4set.jpg", // NGK Iridium CR9EKB / MR9DI-7 Set (RSV4)
+  "AF-AFT-01-SPR": "/images/motocraft/part_af_sprint_mesh.jpg", // Sprint Filter P08 Waterproof Polyester Air Filter V4
   "AF-AFT-03-BMC": "/images/motocraft/part_air_filter.jpg", // BMC Street Performance Air Filter ZX-10R
   "EN-AFT-01-MOT": "/images/motocraft/part_oil.jpg", // Motul 300V Factory Line Oil
   "EN-OEM-01-DUC": "/images/motocraft/part_eng_cartridge_filter.jpg", // Ducati Genuine Cartridge Oil Filter & O-Ring Kit
+  "EN-OEM-03-DUC": "/images/motocraft/part_en_ducati_timing_belt.jpg", // Ducati Genuine Desmo Timing Belt Pair (937 cc)
   "EN-OEM-07-KAW": "/images/motocraft/part_oilfilter.jpg", // Kawasaki Genuine Spin-On Oil Filter (ZX-10R)
   "EN-OEM-02-DUC": "/images/motocraft/part_engine_block.jpg", // Ducati Engine Component
+  "EN-MOD-02-DUC": "/images/motocraft/part_en_ducati_dry_clutch.jpg", // STM Evo-SBK Dry Clutch Conversion Kit V4
+  "CS-OEM-01-DUC": "/images/motocraft/part_cs_drive_chain_macro.jpg", // Ducati Genuine 525 X-Ring Drive Chain & Sprocket Kit
   "CS-AFT-01-D.I": "/images/motocraft/part_chain.jpg", // D.I.D 525 ZVM-X2 Gold X-Ring Chain
   "CS-AFT-06-REN": "/images/motocraft/part_chn_alu_sprocket.jpg", // Renthal Ultralight 7075-T6 Hard Anodized Rear 43T
   "CS-OEM-07-KAW": "/images/motocraft/part_chn_macro_gold.jpg", // Kawasaki Genuine Drive Chain
   "CS-MOD-05-KAW": "/images/motocraft/part_chn_rear_sprocket.jpg", // Rear Sprocket Kit
   "PR-OEM-01-DUC": "/images/motocraft/part_radiator.jpg", // Ducati Genuine Water & Oil Cooler Mesh Guard
+  "PR-OEM-04-BMW": "/images/motocraft/part_pr_bmw_crashbar.jpg", // BMW Genuine Stainless Cylinder Head Protection Bar
   "PR-AFT-01-GB ": "/images/motocraft/part_clutch_guard.jpg", // GB Racing Engine Cover Set V4
+  "PR-AFT-03-GB ": "/images/motocraft/part_pr_engine_case.jpg", // GB Racing Secondary Engine Cover Pack ZX-10R
 };
 
 function resolveUniqueProductImage(sku: string): { imageUrl: string; needsProductPhoto: boolean } {

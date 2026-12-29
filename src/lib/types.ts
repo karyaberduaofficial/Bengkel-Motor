@@ -493,6 +493,11 @@ export interface ChatConversationSummary {
   customerName: string;
   vehicleContext: string;
   status: ChatSessionStatus;
+  mechanicId: string;
+  mechanicName: string;
+  mechanicAvatarUrl?: string;
+  mechanicSpecialty?: string;
+  aiAutopilotEnabled: boolean;
   assignedStaffId: string | null;
   assignedStaffName: string | null;
   targetMake: string | null;
@@ -510,8 +515,11 @@ export interface ChatMessage {
   conversationId?: string;
   senderId?: string;
   senderType: "customer" | "ai" | "staff" | "system";
+  senderSource?: "customer" | "ai_via_mechanic" | "mechanic_manual" | "system";
   senderName: string;
   senderRoleLabel?: string;
+  senderAvatarUrl?: string;
+  senderSpecialty?: string;
   text: string;
   safetyWarning?: string;
   recommendationId?: string;

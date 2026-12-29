@@ -455,40 +455,95 @@ body {
   }
 }
 
-/* Ducati Hero Presentation — seamless realistic depth shadow in BOTH Light Mode & Dark Mode */
-.ducati-hero-stage {
-  position: relative;
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: var(--mc-hero-shadow);
-  border: 1px solid var(--mc-line);
-  transition: box-shadow 260ms ease, transform 260ms ease;
+/* Ducati Hero Presentation — Image Fade / Gradient Mask + Natural Directional Depth Shadow
+   (Standard CSS mask-image + mask-composite: intersect + filter: drop-shadow + ground contact shadow) */
+.ducati-hero-wrapper {
+  isolation: isolate;
 }
 
-.ducati-hero-stage::after {
-  content: "";
-  position: absolute;
-  inset: 0;
+.ducati-hero-backlight {
   pointer-events: none;
-  border-radius: 16px;
+  position: absolute;
+  inset: -14px -10px 6px -10px;
+  border-radius: 999px;
+  filter: blur(36px);
+  z-index: 0;
+  opacity: 0.72;
+  background: radial-gradient(
+    ellipse 72% 62% at 50% 56%,
+    var(--mc-bronze-dim) 0%,
+    transparent 74%
+  );
 }
 
-[data-theme="dark"] .ducati-hero-stage {
-  border-color: rgba(194, 150, 89, 0.28);
+.ducati-hero-ground-shadow {
+  pointer-events: none;
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  bottom: 4px;
+  height: 46px;
+  border-radius: 50%;
+  z-index: 1;
+  filter: blur(18px);
 }
 
-[data-theme="dark"] .ducati-hero-stage::after {
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-    inset 0 -42px 54px -18px rgba(15, 17, 21, 0.72);
+[data-theme="dark"] .ducati-hero-ground-shadow {
+  background: radial-gradient(
+    ellipse 75% 75% at 50% 50%,
+    rgba(0, 0, 0, 0.88) 0%,
+    rgba(199, 154, 91, 0.16) 58%,
+    transparent 100%
+  );
 }
 
-[data-theme="light"] .ducati-hero-stage {
-  border-color: rgba(133, 94, 40, 0.24);
+[data-theme="light"] .ducati-hero-ground-shadow {
+  background: radial-gradient(
+    ellipse 78% 75% at 50% 50%,
+    rgba(18, 22, 29, 0.36) 0%,
+    rgba(135, 94, 37, 0.16) 58%,
+    transparent 100%
+  );
 }
 
-[data-theme="light"] .ducati-hero-stage::after {
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4),
-    inset 0 -32px 48px -18px rgba(18, 21, 26, 0.36);
+/* Drop-shadow applied on outer unclipped parent so shadow follows the feathered mask shape naturally */
+.ducati-hero-drop-wrap {
+  position: relative;
+  z-index: 10;
+  transition: filter 260ms ease, transform 260ms ease;
+}
+
+[data-theme="dark"] .ducati-hero-drop-wrap {
+  filter: drop-shadow(0 28px 34px rgba(0, 0, 0, 0.78))
+    drop-shadow(0 10px 22px rgba(199, 154, 91, 0.2));
+}
+
+[data-theme="light"] .ducati-hero-drop-wrap {
+  filter: drop-shadow(0 24px 30px rgba(18, 22, 29, 0.28))
+    drop-shadow(0 10px 20px rgba(135, 94, 37, 0.18));
+}
+
+/* Standard CSS Gradient Mask: softly fades outer perimeter & lower floor edge into the page background
+   while keeping 100% of the Ducati fairing, wheels, headlight, and metallic body crisp and sharp! */
+.ducati-hero-fade-mask {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.96) 0%,
+      #000 7%,
+      #000 74%,
+      rgba(0, 0, 0, 0.65) 89%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 98% 96% at 50% 45%,
+      #000 68%,
+      rgba(0, 0, 0, 0.84) 86%,
+      transparent 100%
+    );
+  mask-composite: intersect;
 }
 
 /* Compositor-Only Full-System Motion: Text, Cards, Chat, Dialogs, & Ambient Ornaments */

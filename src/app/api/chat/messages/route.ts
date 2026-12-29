@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { generateMotocraftAiReply } from "@/lib/chat-ai-engine";
 import {
-  buildConversationId,
-  claimConversationDb,
   createStaffNotification,
-  ensureCustomerConversation,
+  ensureCustomerMechanicConversation,
+  formatMechanicSenderName,
   formatStaffRoleLabel,
   getConversationById,
   listScopedConversations,
   markStaffNotificationsReadDb,
   persistChatMessage,
-  selectActiveMechanic,
+  resolveMechanicAccount,
 } from "@/lib/chat-db";
 import { publishChatEvent } from "@/lib/chat-bus";
 import { getServerSession } from "@/lib/session-server";
@@ -34,10 +34,12 @@ const AttachmentSchema = z.object({
 
 const ChatPostSchema = z.object({
   action: z.enum([
+    "connect_mechanic",
     "send_customer",
-    "send_ai",
     "request_mechanic",
     "claim",
+    "takeover",
+    "resume_ai",
     "send_staff",
     "escalate",
     "resolve",
@@ -49,13 +51,12 @@ const ChatPostSchema = z.object({
   conversationId: z.string().optional(),
   customerId: z.string().optional(),
   customerName: z.string().optional(),
+  mechanicId: z.string().optional(),
   vehicleContext: z.string().optional(),
-  targetMake: z.string().nullable().optional(),
   targetStaffId: z.string().nullable().optional(),
   notificationId: z.string().optional(),
-  status: z.enum(["bot", "waiting_staff", "in_progress", "resolved"]).optional(),
-  assignedStaffId: z.string().nullable().optional(),
-  assignedStaffName: z.string().nullable().optional(),
+  idempotencyKey: z.string().max(120).optional(),
+  seenProductIds: z.array(z.string()).max(150).optional(),
   reason: z.string().max(400).optional(),
   message: z
     .object({
@@ -65,17 +66,6 @@ const ChatPostSchema = z.object({
       senderName: z.string().min(1),
       senderRoleLabel: z.string().optional(),
       text: z.string().min(1).max(6000),
-      safetyWarning: z.string().optional(),
-      recommendationId: z.string().optional(),
-      recommendationTitle: z.string().optional(),
-      recommendationRationale: z.string().optional(),
-      oemProducts: z.array(z.any()).optional(),
-      aftermarketProducts: z.array(z.any()).optional(),
-      oemEmptyNote: z.string().optional(),
-      aftermarketEmptyNote: z.string().optional(),
-      products: z.array(z.any()).optional(),
-      detailingServices: z.array(z.any()).optional(),
-      actions: z.array(z.any()).optional(),
       attachments: z.array(AttachmentSchema).optional(),
       timestamp: z.string().optional(),
       deliveryStatus: z.enum(["sending", "sent", "delivered", "read", "failed"]).optional(),
@@ -103,8 +93,9 @@ export async function GET(req: Request) {
     notifications: scoped.notifications,
     messages: primary?.messages ?? [],
     status: primary?.status ?? "bot",
-    assignedStaffId: primary?.assignedStaffId ?? null,
-    assignedStaffName: primary?.assignedStaffName ?? null,
+    mechanicId: primary?.mechanicId ?? "usr-mech-4",
+    mechanicName: primary?.mechanicName ?? "Andi Kusnadi",
+    aiAutopilotEnabled: primary?.aiAutopilotEnabled ?? true,
   });
 }
 
@@ -135,83 +126,138 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
-    // Resolve strict conversation owner (prevent customer A from writing into customer B's thread!)
+    // Strict ownership resolution: customers can NEVER access another customer's conversation
     const isStaffCaller = Boolean(session && STAFF_ROLES.includes(session.role));
     let convId: string;
     let custId: string;
     let custName: string;
+    let mechanic = resolveMechanicAccount(d.mechanicId);
 
     if (isStaffCaller && d.conversationId) {
       const existing = await getConversationById(d.conversationId);
-      convId = d.conversationId;
-      custId = existing?.customerId ?? d.customerId ?? "usr-cust-1";
-      custName = existing?.customerName ?? d.customerName ?? "Bagas Pratama";
-    } else if (session?.role === "customer") {
-      custId = session.user.id;
-      custName = session.user.fullName;
-      convId = buildConversationId(custId);
+      if (existing) {
+        convId = existing.id;
+        custId = existing.customerId;
+        custName = existing.customerName;
+        mechanic = resolveMechanicAccount(existing.mechanicId);
+      } else {
+        const created = await ensureCustomerMechanicConversation({
+          customerId: d.customerId || "usr-cust-1",
+          customerName: d.customerName || "Bagas Pratama",
+          mechanicId: d.mechanicId || session!.user.id,
+          vehicleContext: d.vehicleContext,
+        });
+        convId = created.conversationId;
+        mechanic = created.mechanic;
+        custId = d.customerId || "usr-cust-1";
+        custName = d.customerName || "Bagas Pratama";
+      }
     } else {
-      custId = d.customerId && USER_ACCOUNTS.some((u) => u.id === d.customerId && u.role === "customer")
-        ? d.customerId
-        : "usr-cust-1";
-      const found = USER_ACCOUNTS.find((u) => u.id === custId);
-      custName = found?.fullName ?? d.customerName ?? "Bagas Pratama";
-      convId = buildConversationId(custId);
+      if (session?.role === "customer") {
+        custId = session.user.id;
+        custName = session.user.fullName;
+      } else {
+        const foundCust = d.customerId
+          ? USER_ACCOUNTS.find((u) => u.id === d.customerId && u.role === "customer")
+          : undefined;
+        custId = foundCust ? foundCust.id : "usr-cust-1";
+        custName = foundCust?.fullName ?? d.customerName ?? "Bagas Pratama";
+      }
+
+      // If caller passed a conversationId belonging to this exact customer, honor its mechanic
+      if (d.conversationId && d.conversationId.startsWith(`conv-${custId}-`)) {
+        const existing = await getConversationById(d.conversationId);
+        if (existing) {
+          convId = existing.id;
+          mechanic = resolveMechanicAccount(existing.mechanicId);
+        } else {
+          const ensured = await ensureCustomerMechanicConversation({
+            customerId: custId,
+            customerName: custName,
+            mechanicId: d.mechanicId,
+            vehicleContext: d.vehicleContext,
+          });
+          convId = ensured.conversationId;
+          mechanic = ensured.mechanic;
+        }
+      } else {
+        const ensured = await ensureCustomerMechanicConversation({
+          customerId: custId,
+          customerName: custName,
+          mechanicId: d.mechanicId,
+          vehicleContext: d.vehicleContext,
+        });
+        convId = ensured.conversationId;
+        mechanic = ensured.mechanic;
+      }
     }
 
     const vehicleContext =
       d.vehicleContext || "Ducati Panigale V4 S (B 4821 KRX) • WO-2026-0392";
 
-    await ensureCustomerConversation({
-      customerId: custId,
-      customerName: custName,
-      vehicleContext,
-      targetMake: d.targetMake ?? null,
-    });
+    // 2. CUSTOMER CONNECTS / SWITCHES TO A SPECIFIC MECHANIC CHANNEL
+    if (d.action === "connect_mechanic") {
+      const conv = await getConversationById(convId);
+      return NextResponse.json({
+        ok: true,
+        conversation: conv,
+      });
+    }
 
-    // 2. CUSTOMER SENDS MESSAGE
-    if (d.action === "send_customer" || (d.action === "message" && d.message?.senderType === "customer")) {
+    // 3. CUSTOMER SENDS MESSAGE -> BACKEND PERSISTS + NOTIFIES MECHANIC + AI RESPONDS THROUGH MECHANIC ACCOUNT!
+    if (
+      d.action === "send_customer" ||
+      (d.action === "message" && d.message?.senderType === "customer")
+    ) {
       if (!d.message) {
         return NextResponse.json({ error: "Pesan tidak boleh kosong." }, { status: 400 });
       }
-      const existingConv = await getConversationById(convId);
-      const isRoutedToStaff =
-        existingConv?.status === "waiting_staff" ||
-        existingConv?.status === "in_progress" ||
-        d.status === "waiting_staff";
+      const beforeConv = await getConversationById(convId);
+      const aiAutopilot = beforeConv ? beforeConv.aiAutopilotEnabled : true;
+      const connectedMechanic = resolveMechanicAccount(beforeConv?.mechanicId ?? mechanic.id);
 
-      const msg: ChatMessage = {
+      const deterministicCustId = d.idempotencyKey
+        ? `msg-cust-${d.idempotencyKey}`
+        : d.message.id;
+
+      const customerMsg: ChatMessage = {
         ...(d.message as ChatMessage),
+        id: deterministicCustId,
         conversationId: convId,
         senderId: custId,
         senderType: "customer",
+        senderSource: "customer",
         senderName: custName,
         senderRoleLabel: "Pelanggan",
         timestamp: d.message.timestamp || nowTimeWib(),
-        deliveryStatus: "delivered",
-        read: false,
+        deliveryStatus: aiAutopilot ? "read" : "delivered",
+        read: aiAutopilot,
       };
 
-      const saved = await persistChatMessage({
+      const savedCust = await persistChatMessage({
         conversationId: convId,
-        message: msg,
+        message: customerMsg,
         senderId: custId,
-        setStatus: isRoutedToStaff ? existingConv?.status || "waiting_staff" : undefined,
-        markUnanswered: isRoutedToStaff,
-        incrementUnreadForStaff: isRoutedToStaff,
+        markUnanswered: !aiAutopilot,
+        incrementUnreadForStaff: true,
       });
 
-      if (isRoutedToStaff && saved.inserted) {
-        const targetStaff = existingConv?.assignedStaffId || null;
+      // Always notify the connected mechanic in real time when a customer sends a new message
+      if (savedCust.inserted) {
         await createStaffNotification({
           conversationId: convId,
-          targetStaffId: targetStaff,
+          targetStaffId: connectedMechanic.id,
           type: "chat_customer_message",
           customerId: custId,
           customerName: custName,
           vehicleContext,
-          preview: msg.text,
-          targetRoute: "/mekanik?tab=chat",
+          preview: customerMsg.text,
+          targetRoute:
+            connectedMechanic.role === "mechanic"
+              ? "/mekanik?tab=chat"
+              : connectedMechanic.role === "head_mechanic"
+              ? "/kepala-mekanik?tab=chat"
+              : "/admin?tab=chat",
         });
       }
 
@@ -219,112 +265,135 @@ export async function POST(req: Request) {
         type: "message",
         timestamp: new Date().toISOString(),
         conversationId: convId,
-        message: saved.message,
-        status: existingConv?.status ?? "bot",
-        assignedStaffId: existingConv?.assignedStaffId ?? null,
-        assignedStaffName: existingConv?.assignedStaffName ?? null,
+        message: savedCust.message,
       });
+
+      let aiMessage: ChatMessage | null = null;
+
+      // CORE MODEL (RANUM): If mechanic has NOT manually taken over (aiAutopilot === true),
+      // backend processes message through AI Assistant & sends reply via connected mechanic's profile!
+      if (aiAutopilot && savedCust.inserted) {
+        const currentMessages = beforeConv?.messages ?? [];
+        const dbSeenProductIds = Array.from(
+          new Set([
+            ...(d.seenProductIds ?? []),
+            ...currentMessages.flatMap((m) => [
+              ...(m.oemProducts ?? []).map((p) => p.id),
+              ...(m.aftermarketProducts ?? []).map((p) => p.id),
+              ...(m.products ?? []).map((p) => p.id),
+            ]),
+          ])
+        );
+
+        const aiResult = generateMotocraftAiReply({
+          message: customerMsg.text,
+          vehicleContext,
+          turnCount: currentMessages.filter((m) => m.senderType === "customer").length,
+          idempotencyKey: d.idempotencyKey || deterministicCustId,
+          seenProductIds: dbSeenProductIds,
+          history: currentMessages.slice(-14).map((m) => ({
+            senderType: m.senderType,
+            text: m.text,
+          })),
+          mechanic: connectedMechanic,
+        });
+
+        const builtAiMsg: ChatMessage = {
+          id: `msg-ai-${deterministicCustId}`, // Deterministic ID prevents ANY duplicate AI reply on retry!
+          conversationId: convId,
+          senderId: connectedMechanic.id,
+          senderType: "ai",
+          senderSource: "ai_via_mechanic",
+          senderName: formatMechanicSenderName(connectedMechanic),
+          senderRoleLabel: "Asisten AI Mekanik",
+          senderAvatarUrl: connectedMechanic.avatarUrl,
+          senderSpecialty: connectedMechanic.specialtyMake || "Big Bike",
+          text: aiResult.reply,
+          safetyWarning: aiResult.safetyWarning,
+          recommendationId: aiResult.recommendationId,
+          recommendationTitle: aiResult.recommendationTitle,
+          recommendationRationale: aiResult.recommendationRationale,
+          oemProducts: aiResult.oemProducts,
+          aftermarketProducts: aiResult.aftermarketProducts,
+          oemEmptyNote: aiResult.oemEmptyNote,
+          aftermarketEmptyNote: aiResult.aftermarketEmptyNote,
+          detailingServices: aiResult.detailingServices,
+          actions: aiResult.actions,
+          timestamp: nowTimeWib(),
+          deliveryStatus: "read",
+          read: true,
+        };
+
+        const savedAi = await persistChatMessage({
+          conversationId: convId,
+          message: builtAiMsg,
+          senderId: connectedMechanic.id,
+          setStatus: aiResult.autoForwardToMechanic ? "waiting_staff" : "bot",
+          markUnanswered: Boolean(aiResult.autoForwardToMechanic),
+          markCustomerMessagesRead: !aiResult.autoForwardToMechanic,
+        });
+
+        if (savedAi.inserted) {
+          aiMessage = savedAi.message;
+          publishChatEvent({
+            type: "message",
+            timestamp: new Date().toISOString(),
+            conversationId: convId,
+            message: savedAi.message,
+          });
+        }
+      }
 
       const updated = await getConversationById(convId);
       return NextResponse.json({
         ok: true,
-        appended: saved.inserted,
-        deduplicated: !saved.inserted,
+        appended: savedCust.inserted,
+        deduplicated: !savedCust.inserted,
+        aiHandled: Boolean(aiMessage),
+        customerMessage: savedCust.message,
+        aiMessage,
         conversation: updated,
       });
     }
 
-    // 3. PERSIST AI ASSISTANT REPLY
-    if (d.action === "send_ai") {
-      if (!d.message) {
-        return NextResponse.json({ error: "Payload balasan AI tidak lengkap." }, { status: 400 });
-      }
-      const msg: ChatMessage = {
-        ...(d.message as ChatMessage),
+    // 4. CUSTOMER REQUESTS DIRECT HUMAN MECHANIC ATTENTION (keeps AI transparent until mechanic takes over)
+    if (d.action === "request_mechanic" || d.action === "handover") {
+      const targetMechanic = resolveMechanicAccount(d.targetStaffId || d.mechanicId || mechanic.id);
+      const mechLabel = formatMechanicSenderName(targetMechanic);
+
+      const sysMsg: ChatMessage = {
+        id: `sys-req-${convId}-${Date.now()}`,
         conversationId: convId,
-        senderId: "ai-assistant",
-        senderType: "ai",
-        senderRoleLabel: "AI Assistant",
-        timestamp: d.message.timestamp || nowTimeWib(),
-        deliveryStatus: "read",
+        senderId: "system",
+        senderType: "system",
+        senderSource: "system",
+        senderName: "Jati Motor Atelier (MOTOCRAFT)",
+        text: `Permintaan penanganan langsung telah dikirimkan kepada **${mechLabel}**. Notifikasi prioritas masuk ke dashboard mekanik; selama mekanik belum mengambil alih, Asisten AI Mekanik tetap siap membantu pertanyaan Anda.`,
+        timestamp: nowTimeWib(),
+        deliveryStatus: "delivered",
         read: true,
       };
-      const saved = await persistChatMessage({
-        conversationId: convId,
-        message: msg,
-        senderId: "ai-assistant",
-      });
-      publishChatEvent({
-        type: "message",
-        timestamp: new Date().toISOString(),
-        conversationId: convId,
-        message: saved.message,
-      });
-      const updated = await getConversationById(convId);
-      return NextResponse.json({
-        ok: true,
-        appended: saved.inserted,
-        deduplicated: !saved.inserted,
-        conversation: updated,
-      });
-    }
-
-    // 4. REQUEST MECHANIC / STAFF HANDOVER (routes to specialist mechanic + starts 5s SLA escalation timer!)
-    if (d.action === "request_mechanic" || d.action === "handover") {
-      const targetMechanic = selectActiveMechanic({
-        targetMake: d.targetMake ?? "Ducati",
-        preferredStaffId: d.targetStaffId ?? null,
-      });
-      const assignedId = targetMechanic?.id ?? null;
-      const assignedLabel = targetMechanic
-        ? `${targetMechanic.fullName} (${formatStaffRoleLabel(targetMechanic)})`
-        : "Tim Mekanik Aktif";
-
-      const sysMsg: ChatMessage = d.message
-        ? {
-            ...(d.message as ChatMessage),
-            conversationId: convId,
-            senderId: "system",
-            senderType: "system",
-            timestamp: d.message.timestamp || nowTimeWib(),
-            deliveryStatus: "delivered",
-            read: true,
-          }
-        : {
-            id: `sys-handover-${convId}-${Date.now()}`,
-            conversationId: convId,
-            senderId: "system",
-            senderType: "system",
-            senderName: "Jati Motor Atelier (MOTOCRAFT)",
-            text: `Percakapan & seluruh riwayat Anda diteruskan ke ${assignedLabel} (Status: Menunggu Petugas). Target respons awal maksimal 5 detik saat petugas aktif; jika belum dibalas dalam 5 detik, sistem otomatis mengeskalasi ke mekanik aktif berikutnya.`,
-            timestamp: nowTimeWib(),
-            deliveryStatus: "delivered",
-            read: true,
-          };
 
       await persistChatMessage({
         conversationId: convId,
         message: sysMsg,
         senderId: "system",
         setStatus: "waiting_staff",
-        assignedStaffId: assignedId,
-        assignedStaffName: assignedLabel,
+        assignedStaffId: targetMechanic.id,
+        assignedStaffName: mechLabel,
         markUnanswered: true,
         incrementUnreadForStaff: true,
-        staffViewingBy: null,
       });
 
       await createStaffNotification({
         conversationId: convId,
-        targetStaffId: assignedId,
+        targetStaffId: targetMechanic.id,
         type: "chat_handover",
         customerId: custId,
         customerName: custName,
         vehicleContext,
-        preview:
-          d.reason ||
-          `Permintaan konsultasi mekanik dari ${custName} — segera tanggapi (target SLA 5 detik).`,
-        targetRoute: targetMechanic?.role === "mechanic" ? "/mekanik?tab=chat" : "/admin?tab=chat",
+        preview: d.reason || `${custName} meminta penanganan langsung dari ${targetMechanic.fullName}.`,
+        targetRoute: targetMechanic.role === "mechanic" ? "/mekanik?tab=chat" : "/admin?tab=chat",
       });
 
       publishChatEvent({
@@ -333,66 +402,84 @@ export async function POST(req: Request) {
         conversationId: convId,
         message: sysMsg,
         status: "waiting_staff",
-        assignedStaffId: assignedId,
-        assignedStaffName: assignedLabel,
       });
 
-      const updated = await getConversationById(convId);
-      return NextResponse.json({
-        ok: true,
-        conversation: updated,
-        assignedStaffId: assignedId,
-        assignedStaffName: assignedLabel,
-      });
-    }
-
-    // 5. STAFF CLAIM / OPEN CONVERSATION (RBAC enforced — only genuine staff opening updates status!)
-    if (d.action === "claim") {
-      if (!session || !STAFF_ROLES.includes(session.role)) {
-        return NextResponse.json(
-          { error: "Hanya mekanik, kepala mekanik, admin, atau owner yang dapat mengambil alih percakapan." },
-          { status: 403 }
-        );
-      }
-      const { systemMessage } = await claimConversationDb({
-        conversationId: convId,
-        staff: session.user,
-      });
-      const assignedLabel = `${session.user.fullName} (${formatStaffRoleLabel(session.user)})`;
-      publishChatEvent({
-        type: "meta",
-        timestamp: new Date().toISOString(),
-        conversationId: convId,
-        message: systemMessage,
-        status: "in_progress",
-        assignedStaffId: session.user.id,
-        assignedStaffName: assignedLabel,
-      });
       const updated = await getConversationById(convId);
       return NextResponse.json({ ok: true, conversation: updated });
     }
 
-    // 6. MECHANIC / STAFF SENDS REPLY (RBAC enforced — clears unanswered SLA timer & pushes live to customer!)
+    // 5. MECHANIC / STAFF TAKES OVER CONVERSATION (disables AI autopilot so zero double answers!)
+    if (d.action === "claim" || d.action === "takeover") {
+      if (!session || !STAFF_ROLES.includes(session.role)) {
+        return NextResponse.json(
+          { error: "Akses ditolak (403). Hanya mekanik atau staf berwenang yang dapat mengambil alih percakapan." },
+          { status: 403 }
+        );
+      }
+      const staffLabel = formatMechanicSenderName(session.user);
+      const sysMsg: ChatMessage = {
+        id: `sys-takeover-${convId}-${Date.now()}`,
+        conversationId: convId,
+        senderId: session.user.id,
+        senderType: "system",
+        senderSource: "system",
+        senderName: "Jati Motor Atelier (MOTOCRAFT)",
+        text: `${staffLabel} mengambil alih percakapan secara langsung. Asisten AI Mekanik dinonaktifkan sementara agar balasan tidak bertabrakan.`,
+        timestamp: nowTimeWib(),
+        deliveryStatus: "read",
+        read: true,
+      };
+
+      await persistChatMessage({
+        conversationId: convId,
+        message: sysMsg,
+        senderId: session.user.id,
+        setStatus: "in_progress",
+        setAiAutopilot: false,
+        assignedStaffId: session.user.id,
+        assignedStaffName: staffLabel,
+        markCustomerMessagesRead: true,
+        staffViewingBy: staffLabel,
+      });
+
+      await markStaffNotificationsReadDb({ conversationId: convId });
+
+      publishChatEvent({
+        type: "meta",
+        timestamp: new Date().toISOString(),
+        conversationId: convId,
+        message: sysMsg,
+        status: "in_progress",
+        assignedStaffId: session.user.id,
+        assignedStaffName: staffLabel,
+      });
+
+      const updated = await getConversationById(convId);
+      return NextResponse.json({ ok: true, conversation: updated });
+    }
+
+    // 6. MECHANIC / STAFF SENDS MANUAL HUMAN REPLY (auto-takes over & suppresses AI!)
     if (d.action === "send_staff" || (d.action === "message" && d.message?.senderType === "staff")) {
       if (!session || !STAFF_ROLES.includes(session.role)) {
         return NextResponse.json(
-          { error: "Akses ditolak (403). Hanya mekanik atau staf berwenang yang dapat mengirim balasan staf." },
+          { error: "Akses ditolak (403). Hanya mekanik atau staf berwenang yang dapat mengirim balasan manual." },
           { status: 403 }
         );
       }
       if (!d.message) {
         return NextResponse.json({ error: "Balasan tidak boleh kosong." }, { status: 400 });
       }
-      const roleLabel = formatStaffRoleLabel(session.user);
-      const assignedLabel = `${session.user.fullName} (${roleLabel})`;
-
+      const staffLabel = formatMechanicSenderName(session.user);
       const staffMsg: ChatMessage = {
         ...(d.message as ChatMessage),
         conversationId: convId,
         senderId: session.user.id,
         senderType: "staff",
-        senderName: session.user.fullName,
-        senderRoleLabel: roleLabel,
+        senderSource: "mechanic_manual",
+        senderName: staffLabel,
+        senderRoleLabel: "Balasan Langsung Mekanik",
+        senderAvatarUrl: session.user.avatarUrl,
+        senderSpecialty: session.user.specialtyMake || formatStaffRoleLabel(session.user),
         timestamp: d.message.timestamp || nowTimeWib(),
         deliveryStatus: "delivered",
         read: true,
@@ -403,12 +490,13 @@ export async function POST(req: Request) {
         message: staffMsg,
         senderId: session.user.id,
         setStatus: "in_progress",
+        setAiAutopilot: false, // Mechanic manual reply automatically disables AI to prevent duplicate responses
         assignedStaffId: session.user.id,
-        assignedStaffName: assignedLabel,
+        assignedStaffName: staffLabel,
         clearUnanswered: true,
         markCustomerMessagesRead: true,
         incrementUnreadForCustomer: true,
-        staffViewingBy: assignedLabel,
+        staffViewingBy: staffLabel,
       });
 
       await markStaffNotificationsReadDb({ conversationId: convId });
@@ -420,7 +508,7 @@ export async function POST(req: Request) {
         message: saved.message,
         status: "in_progress",
         assignedStaffId: session.user.id,
-        assignedStaffName: assignedLabel,
+        assignedStaffName: staffLabel,
       });
 
       const updated = await getConversationById(convId);
@@ -432,7 +520,53 @@ export async function POST(req: Request) {
       });
     }
 
-    // 7. MANUAL ESCALATION / REASSIGNMENT TO ANOTHER ACTIVE MECHANIC/STAFF
+    // 7. RE-ENABLE AI AUTOPILOT OR RESOLVE SESSION
+    if (d.action === "resume_ai" || d.action === "resolve") {
+      if (!session || !STAFF_ROLES.includes(session.role)) {
+        return NextResponse.json({ error: "Akses ditolak (403)." }, { status: 403 });
+      }
+      const isResolve = d.action === "resolve";
+      const sysMsg: ChatMessage = {
+        id: `sys-${d.action}-${convId}-${Date.now()}`,
+        conversationId: convId,
+        senderId: session.user.id,
+        senderType: "system",
+        senderSource: "system",
+        senderName: "Jati Motor Atelier (MOTOCRAFT)",
+        text: isResolve
+          ? `Sesi penanganan langsung selesai oleh ${session.user.fullName}. Asisten AI Mekanik diaktifkan kembali untuk merespons cepat pesan berikutnya.`
+          : `Asisten AI Mekanik diaktifkan kembali oleh ${session.user.fullName}. Pertanyaan berikutnya akan langsung dijawab otomatis melalui akun mekanik ini.`,
+        timestamp: nowTimeWib(),
+        deliveryStatus: "read",
+        read: true,
+      };
+
+      await persistChatMessage({
+        conversationId: convId,
+        message: sysMsg,
+        senderId: session.user.id,
+        setStatus: isResolve ? "resolved" : "bot",
+        setAiAutopilot: true,
+        clearUnanswered: true,
+        markCustomerMessagesRead: true,
+        staffViewingBy: null,
+      });
+
+      await markStaffNotificationsReadDb({ conversationId: convId });
+
+      publishChatEvent({
+        type: "meta",
+        timestamp: new Date().toISOString(),
+        conversationId: convId,
+        message: sysMsg,
+        status: isResolve ? "resolved" : "bot",
+      });
+
+      const updated = await getConversationById(convId);
+      return NextResponse.json({ ok: true, conversation: updated });
+    }
+
+    // 8. ESCALATE / TRANSFER TO ANOTHER ACTIVE MECHANIC
     if (d.action === "escalate") {
       if (!session || !STAFF_ROLES.includes(session.role)) {
         return NextResponse.json({ error: "Akses ditolak (403)." }, { status: 403 });
@@ -441,15 +575,15 @@ export async function POST(req: Request) {
       if (!target) {
         return NextResponse.json({ error: "Mekanik/staf tujuan tidak ditemukan." }, { status: 404 });
       }
-      const targetRole = formatStaffRoleLabel(target);
-      const assignedLabel = `${target.fullName} (${targetRole})`;
+      const targetLabel = formatMechanicSenderName(target);
       const sysMsg: ChatMessage = {
         id: `sys-esc-${convId}-${Date.now()}`,
         conversationId: convId,
         senderId: session.user.id,
         senderType: "system",
+        senderSource: "system",
         senderName: "Jati Motor Atelier (MOTOCRAFT)",
-        text: `Percakapan dialihkan oleh ${session.user.fullName} kepada ${assignedLabel} yang sedang aktif agar pelanggan segera memperoleh jawaban teknis.`,
+        text: `Percakapan diteruskan oleh ${session.user.fullName} kepada ${targetLabel} untuk peninjauan lanjutan.`,
         timestamp: nowTimeWib(),
         deliveryStatus: "delivered",
         read: true,
@@ -461,7 +595,7 @@ export async function POST(req: Request) {
         senderId: session.user.id,
         setStatus: "waiting_staff",
         assignedStaffId: target.id,
-        assignedStaffName: assignedLabel,
+        assignedStaffName: targetLabel,
         markUnanswered: true,
         staffViewingBy: null,
       });
@@ -484,52 +618,7 @@ export async function POST(req: Request) {
         message: sysMsg,
         status: "waiting_staff",
         assignedStaffId: target.id,
-        assignedStaffName: assignedLabel,
-      });
-
-      const updated = await getConversationById(convId);
-      return NextResponse.json({ ok: true, conversation: updated });
-    }
-
-    // 8. RESOLVE STAFF SESSION (returns to AI Assistant ready mode while keeping full DB history)
-    if (d.action === "resolve") {
-      if (!session || !STAFF_ROLES.includes(session.role)) {
-        return NextResponse.json({ error: "Akses ditolak (403)." }, { status: 403 });
-      }
-      const sysMsg: ChatMessage = {
-        id: `sys-res-${convId}-${Date.now()}`,
-        conversationId: convId,
-        senderId: session.user.id,
-        senderType: "system",
-        senderName: "Jati Motor Atelier (MOTOCRAFT)",
-        text: `Sesi konsultasi staf ditandai Selesai oleh ${session.user.fullName}. Seluruh riwayat tetap tersimpan aman di database, dan AI Assistant siap membantu kembali kapan saja.`,
-        timestamp: nowTimeWib(),
-        deliveryStatus: "read",
-        read: true,
-      };
-
-      await persistChatMessage({
-        conversationId: convId,
-        message: sysMsg,
-        senderId: session.user.id,
-        setStatus: "resolved",
-        assignedStaffId: null,
-        assignedStaffName: null,
-        clearUnanswered: true,
-        markCustomerMessagesRead: true,
-        staffViewingBy: null,
-      });
-
-      await markStaffNotificationsReadDb({ conversationId: convId });
-
-      publishChatEvent({
-        type: "meta",
-        timestamp: new Date().toISOString(),
-        conversationId: convId,
-        message: sysMsg,
-        status: "resolved",
-        assignedStaffId: null,
-        assignedStaffName: null,
+        assignedStaffName: targetLabel,
       });
 
       const updated = await getConversationById(convId);
@@ -540,7 +629,7 @@ export async function POST(req: Request) {
   } catch (err) {
     console.error("[POST /api/chat/messages]", err);
     return NextResponse.json(
-      { error: "Gagal menyimpan pesan live chat ke database." },
+      { error: "Gagal memproses pesan live chat." },
       { status: 500 }
     );
   }

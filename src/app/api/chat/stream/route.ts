@@ -1,8 +1,5 @@
 import { subscribeChatEvents } from "@/lib/chat-bus";
-import {
-  evaluateAndEscalateOverdueConversations,
-  getLatestDbChatTimestamp,
-} from "@/lib/chat-db";
+import { getLatestDbChatTimestamp } from "@/lib/chat-db";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +28,6 @@ export async function GET(req: Request) {
         lastDbStamp = new Date().toISOString();
       }
 
-      // Immediate handshake so client knows SSE is live
       sendChunk("connected", {
         type: "connected",
         timestamp: new Date().toISOString(),
@@ -42,25 +38,9 @@ export async function GET(req: Request) {
         sendChunk(evt.type, evt);
       });
 
-      // Cross-instance serverless Postgres change detector & 5-second SLA watchdog (every 1.5s)
       const dbSyncInterval = setInterval(async () => {
         if (closed) return;
         try {
-          const escalated = await evaluateAndEscalateOverdueConversations();
-          if (escalated.length > 0) {
-            for (const esc of escalated) {
-              sendChunk("meta", {
-                type: "meta",
-                conversationId: esc.conversationId,
-                status: "waiting_staff",
-                assignedStaffId: esc.newStaffId,
-                assignedStaffName: esc.newStaffName,
-                message: esc.systemMessage,
-                timestamp: new Date().toISOString(),
-              });
-            }
-          }
-
           const latest = await getLatestDbChatTimestamp();
           if (latest && latest !== lastDbStamp) {
             lastDbStamp = latest;
@@ -70,7 +50,7 @@ export async function GET(req: Request) {
             });
           }
         } catch {
-          // Keep stream alive even on transient DB hiccup
+          // keep SSE alive
         }
       }, 1500);
 

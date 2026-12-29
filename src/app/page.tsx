@@ -115,64 +115,64 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Right Enlarged Hero Ducati Visual (7 cols — dramatic visual centerpiece!) */}
+          {/* Right Enlarged Hero Ducati Visual — Seamless Image Fade / Gradient Mask + Natural Directional Shadow */}
           <div className="lg:col-span-7 mc-fade-in mc-stagger-2">
-            <div className="relative">
-              {/* Subtle directional studio backlight behind bike */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -inset-3 rounded-3xl opacity-60 blur-2xl"
-                style={{
-                  background:
-                    "radial-gradient(ellipse at 50% 65%, var(--mc-bronze-dim), transparent 72%)",
-                }}
-              />
-              <div className="ducati-hero-stage relative aspect-[16/11] sm:aspect-[16/10] lg:min-h-[470px] w-full bg-[#0d1016]">
-                <img
-                  src="/images/motocraft/ducati_hero.jpg"
-                  alt="Ducati Panigale V4 — Flagship Superbike di Jati Motor Atelier (MOTOCRAFT)"
-                  fetchPriority="high"
-                  className="w-full h-full object-cover object-center scale-[1.03]"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#0b0e14]/92 via-[#0b0e14]/15 to-transparent"
-                />
+            <div className="ducati-hero-wrapper relative pb-5">
+              {/* Top Floating Spec Pill (positioned cleanly outside the gradient mask so text stays 100% crisp) */}
+              <div className="relative z-20 flex items-center justify-between gap-2 mb-2.5 px-1">
+                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface/90 backdrop-blur-md border border-bronze/45 text-[11px] font-mono font-bold text-ivory shadow-sm">
+                  <Gauge className="w-3.5 h-3.5 text-bronze" />
+                  DUCATI PANIGALE V4 • BIG BIKE STUDIO
+                </span>
+                <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface/90 backdrop-blur-md border border-[color:var(--mc-line)] text-[11px] font-mono font-semibold text-[color:var(--mc-teal-text)] shadow-sm">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> 16 Spesialis Aktif
+                </span>
+              </div>
 
-                {/* Top Telemetry Spec Badge */}
-                <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2 z-10">
-                  <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0d1016]/85 backdrop-blur-md border border-[#c79a5b]/45 text-[11px] font-mono font-bold text-[#f4f1eb]">
-                    <Gauge className="w-3.5 h-3.5 text-[#dab074]" />
-                    DUCATI • BMW • KAWASAKI • APRILIA
-                  </span>
-                  <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0d1016]/85 backdrop-blur-md border border-white/15 text-[11px] font-mono font-semibold text-[#6ee0d4]">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> 16 Spesialis Aktif
-                  </span>
+              {/* Unclipped Visual Stage: Studio Backlight + Natural Elliptical Ground Contact Shadow + Drop-Shadowed Gradient-Masked Motorcycle */}
+              <div className="relative">
+                {/* Ambient directional studio backlight */}
+                <div aria-hidden="true" className="ducati-hero-backlight" />
+
+                {/* Elliptical contact ground shadow aligned beneath motorcycle stance */}
+                <div aria-hidden="true" className="ducati-hero-ground-shadow" />
+
+                {/* Drop-shadow wrapper around the feathered gradient-masked image (follows masked contour, never a hard box!) */}
+                <div className="ducati-hero-drop-wrap">
+                  <div className="ducati-hero-fade-mask aspect-[16/10] sm:aspect-[16/9.6] lg:min-h-[455px] w-full">
+                    <img
+                      src="/images/motocraft/ducati_hero.jpg"
+                      alt="Ducati Panigale V4 — Flagship Superbike di Jati Motor Atelier (MOTOCRAFT)"
+                      fetchPriority="high"
+                      className="w-full h-full object-cover object-center scale-[1.03]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Bottom Workshop Capacity Strip (cleanly positioned BELOW the gradient mask so the Ducati fade & ground shadow stay 100% unobstructed!) */}
+              <div className="relative z-20 mt-2.5 mx-1 sm:mx-2 flex flex-wrap items-center justify-between gap-3">
+                <div className="rounded-xl bg-surface border border-bronze/45 px-4 py-2.5 shadow-md">
+                  <div className="font-display text-[10px] font-bold tracking-[0.14em] uppercase text-bronze">
+                    Flagship Big Bike Workshop &amp; Detailing Studio
+                  </div>
+                  <div className="text-xs sm:text-[13px] font-bold text-ivory mt-0.5">
+                    4 Service Bay + 2 Detailing Bay • Slot Terdekat 09:00 WIB
+                  </div>
                 </div>
 
-                {/* Bottom Live Workshop Capacity Overlay */}
-                <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-end justify-between gap-3 z-10">
-                  <div className="rounded-xl bg-[#0d1016]/90 backdrop-blur-md border border-[#c79a5b]/50 px-4 py-3 text-[#f4f1eb]">
-                    <div className="font-display text-[10px] font-bold tracking-[0.15em] uppercase text-[#dab074]">
-                      Flagship Big Bike Workshop &amp; Detailing Studio
+                <div className="flex items-center gap-2.5">
+                  <div className="rounded-xl bg-surface border border-[color:var(--mc-line)] px-3.5 py-2 text-right shadow-md">
+                    <div className="font-mono text-sm sm:text-base font-bold text-[color:var(--mc-teal-text)] tabular-nums">
+                      96,4%
                     </div>
-                    <div className="text-xs sm:text-sm font-bold mt-0.5">
-                      4 Service Bay + 2 Detailing Bay • Slot Terdekat 09:00 WIB
-                    </div>
+                    <div className="text-[10px] text-muted">Lulus QA Pertama</div>
                   </div>
-                  <div className="flex items-center gap-2.5">
-                    <div className="rounded-xl bg-[#0d1016]/90 backdrop-blur-md border border-white/15 px-3.5 py-2.5 text-right">
-                      <div className="font-mono text-base font-bold text-[#6ee0d4] tabular-nums">
-                        96,4%
-                      </div>
-                      <div className="text-[10px] text-[#d5d2ca]">Lulus QA Pertama</div>
+                  <div className="hidden sm:block rounded-xl bg-surface border border-[color:var(--mc-line)] px-3.5 py-2 text-right shadow-md">
+                    <div className="font-mono text-sm sm:text-base font-bold text-bronze tabular-nums">
+                      {FULL_CATALOG_PRODUCTS.length}+
                     </div>
-                    <div className="hidden sm:block rounded-xl bg-[#0d1016]/90 backdrop-blur-md border border-white/15 px-3.5 py-2.5 text-right">
-                      <div className="font-mono text-base font-bold text-[#dab074] tabular-nums">
-                        {FULL_CATALOG_PRODUCTS.length}+
-                      </div>
-                      <div className="text-[10px] text-[#d5d2ca]">SKU Part Resmi</div>
-                    </div>
+                    <div className="text-[10px] text-muted">SKU Part Resmi</div>
                   </div>
                 </div>
               </div>

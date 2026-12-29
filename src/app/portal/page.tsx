@@ -704,38 +704,47 @@ function CustomerPortalInner() {
                     4. Reservasi Sparepart Bersama Booking (Opsional — Stok Transaksional)
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {products.slice(0, 4).map((p) => {
-                      const checked = bkProducts.includes(p.id);
-                      const avail = getAvailableStock(p);
-                      return (
-                        <label
-                          key={p.id}
-                          className={`mc-panel-subtle p-2.5 flex items-center gap-2.5 cursor-pointer text-xs ${
-                            checked ? "border-bronze" : ""
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            disabled={avail <= 0}
-                            checked={checked}
-                            onChange={() =>
-                              setBkProducts((prev) =>
-                                prev.includes(p.id)
-                                  ? prev.filter((x) => x !== p.id)
-                                  : [...prev, p.id]
-                              )
-                            }
-                            className="accent-[#B38A52]"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <div className="font-bold truncate">{p.name}</div>
-                            <div className="font-mono text-[10.5px] text-muted">
-                              {formatIdr(p.price)} • Sisa {avail}
+                    {products
+                      .filter((p) => Boolean(p.imageUrl && p.imageUrl.trim()))
+                      .slice(0, 6)
+                      .map((p) => {
+                        const checked = bkProducts.includes(p.id);
+                        const avail = getAvailableStock(p);
+                        return (
+                          <label
+                            key={p.id}
+                            className={`mc-panel-subtle p-2.5 flex items-center gap-2.5 cursor-pointer text-xs transition-colors ${
+                              checked ? "border-bronze bg-bronze/5" : ""
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              disabled={avail <= 0}
+                              checked={checked}
+                              onChange={() =>
+                                setBkProducts((prev) =>
+                                  prev.includes(p.id)
+                                    ? prev.filter((x) => x !== p.id)
+                                    : [...prev, p.id]
+                                )
+                              }
+                              className="accent-[#B38A52] shrink-0"
+                            />
+                            <img
+                              src={p.imageUrl}
+                              alt={p.name}
+                              loading="lazy"
+                              className="w-11 h-11 rounded-md object-cover object-center border border-[color:var(--mc-line)] bg-obsidian shrink-0"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="font-bold truncate text-ivory">{p.name}</div>
+                              <div className="font-mono text-[10.5px] text-muted">
+                                {formatIdr(p.price)} • Sisa {avail}
+                              </div>
                             </div>
-                          </div>
-                        </label>
-                      );
-                    })}
+                          </label>
+                        );
+                      })}
                   </div>
                 </div>
 
@@ -794,23 +803,42 @@ function CustomerPortalInner() {
                     <span className="mc-eyebrow">Reservasi Sparepart Aktif ({reservations.length})</span>
                     <Package className="w-4 h-4 text-bronze" />
                   </div>
-                  <div className="space-y-2">
-                    {reservations.slice(0, 4).map((r) => (
-                      <div
-                        key={r.id}
-                        className="mc-panel-subtle p-3 flex items-center justify-between gap-2 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <div className="font-bold truncate">{r.productName}</div>
-                          <div className="font-mono text-[10.5px] text-muted">
-                            {r.code} • {r.sku} ×{r.qty}
+                  <div className="space-y-2.5">
+                    {reservations.slice(0, 5).map((r) => {
+                      const matchedPart = products.find(
+                        (p) => p.id === r.productId || p.sku === r.sku
+                      );
+                      return (
+                        <div
+                          key={r.id}
+                          className="mc-panel-subtle p-2.5 flex items-center justify-between gap-2.5 text-xs"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {matchedPart?.imageUrl ? (
+                              <img
+                                src={matchedPart.imageUrl}
+                                alt={r.productName}
+                                loading="lazy"
+                                className="w-11 h-11 rounded-md object-cover object-center border border-[color:var(--mc-line)] bg-obsidian shrink-0"
+                              />
+                            ) : (
+                              <div className="w-11 h-11 rounded-md border border-[color:var(--mc-line)] bg-obsidian flex items-center justify-center shrink-0">
+                                <Package className="w-4 h-4 text-bronze" />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <div className="font-bold truncate text-ivory">{r.productName}</div>
+                              <div className="font-mono text-[10.5px] text-muted">
+                                {r.code} • {r.sku} ×{r.qty} • {formatIdr(r.unitPrice * r.qty)}
+                              </div>
+                            </div>
                           </div>
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal/15 text-[color:var(--mc-teal-text)] shrink-0">
+                            {r.status}
+                          </span>
                         </div>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal/15 text-[color:var(--mc-teal-text)] shrink-0">
-                          {r.status}
-                        </span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </section>
               </div>

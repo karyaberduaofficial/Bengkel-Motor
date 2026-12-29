@@ -318,27 +318,33 @@ model AuditLog {
 }
 
 model ChatConversation {
-  id                String                    @id
-  customerId        String                    @map("customer_id")
-  customerName      String                    @map("customer_name")
-  vehicleContext    String                    @map("vehicle_context")
-  status            String                    @default("bot")
-  assignedStaffId   String?                   @map("assigned_staff_id")
-  assignedStaffName String?                   @map("assigned_staff_name")
-  targetMake        String?                   @map("target_make")
-  unansweredSince   DateTime?                 @map("unanswered_since")
-  escalationCount   Int                       @default(0) @map("escalation_count")
-  escalatedFromIds  String[]                  @default([]) @map("escalated_from_ids")
-  lastEscalatedAt   DateTime?                 @map("last_escalated_at")
-  staffViewingBy    String?                   @map("staff_viewing_by")
-  staffViewingAt    DateTime?                 @map("staff_viewing_at")
-  unreadForStaff    Int                       @default(0) @map("unread_for_staff")
-  unreadForCustomer Int                       @default(0) @map("unread_for_customer")
-  updatedAt         DateTime                  @default(now()) @map("updated_at")
-  messages          ChatMessageRecord[]
-  notifications     StaffNotificationRecord[]
+  id                 String                    @id
+  customerId         String                    @map("customer_id")
+  customerName       String                    @map("customer_name")
+  vehicleContext     String                    @map("vehicle_context")
+  status             String                    @default("bot")
+  mechanicId         String                    @default("usr-mech-4") @map("mechanic_id")
+  mechanicName       String                    @default("Andi Kusnadi") @map("mechanic_name")
+  mechanicAvatarUrl  String?                   @map("mechanic_avatar_url")
+  mechanicSpecialty  String?                   @map("mechanic_specialty")
+  aiAutopilotEnabled Boolean                   @default(true) @map("ai_autopilot_enabled")
+  assignedStaffId    String?                   @map("assigned_staff_id")
+  assignedStaffName  String?                   @map("assigned_staff_name")
+  targetMake         String?                   @map("target_make")
+  unansweredSince    DateTime?                 @map("unanswered_since")
+  escalationCount    Int                       @default(0) @map("escalation_count")
+  escalatedFromIds   String[]                  @default([]) @map("escalated_from_ids")
+  lastEscalatedAt    DateTime?                 @map("last_escalated_at")
+  staffViewingBy     String?                   @map("staff_viewing_by")
+  staffViewingAt     DateTime?                 @map("staff_viewing_at")
+  unreadForStaff     Int                       @default(0) @map("unread_for_staff")
+  unreadForCustomer  Int                       @default(0) @map("unread_for_customer")
+  updatedAt          DateTime                  @default(now()) @map("updated_at")
+  messages           ChatMessageRecord[]
+  notifications      StaffNotificationRecord[]
 
   @@index([customerId])
+  @@index([mechanicId, updatedAt])
   @@index([assignedStaffId, status, updatedAt])
   @@map("mc_chat_conversations")
 }
@@ -349,8 +355,10 @@ model ChatMessageRecord {
   conversation    ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   senderId        String           @map("sender_id")
   senderType      String           @map("sender_type")
+  senderSource    String?          @map("sender_source")
   senderName      String           @map("sender_name")
   senderRoleLabel String?          @map("sender_role_label")
+  senderAvatarUrl String?          @map("sender_avatar_url")
   text            String
   payloadJson     Json?            @map("payload_json")
   deliveryStatus  String           @default("delivered") @map("delivery_status")
