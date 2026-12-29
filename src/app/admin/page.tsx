@@ -25,6 +25,7 @@ import { RoleGuard } from "@/components/RoleGuard";
 import { StaffShell, type StaffNavItem } from "@/components/StaffShell";
 import { useMotocraft } from "@/lib/store";
 import { PRODUCT_CATEGORIES } from "@/data/motocraft-data";
+import { auditCatalogPhotoUniqueness } from "@/data/catalog-products";
 import { VEHICLE_MODELS } from "@/data/vehicle-models";
 import { formatIdr, getAvailableStock } from "@/lib/format";
 import { getRoleLabel } from "@/lib/rbac";
@@ -56,6 +57,7 @@ function AdminDashboardInner() {
     verifyBooking,
     checkInVehicleAndCreateWO,
     adjustStock,
+    updateCatalogProduct,
     addCatalogProduct,
     addManagedUser,
     addManagedArticle,
@@ -121,6 +123,26 @@ function AdminDashboardInner() {
   const [pPrice, setPPrice] = useState(2500000);
   const [pStock, setPStock] = useState(5);
   const [pDesc, setPDesc] = useState("");
+  const [pImageUrl, setPImageUrl] = useState("");
+
+  // Catalog search, photo-audit filter & inline edit
+  const [catSearch, setCatSearch] = useState("");
+  const [onlyNeedsPhoto, setOnlyNeedsPhoto] = useState(false);
+  const [editingProdId, setEditingProdId] = useState<string | null>(null);
+  const [editPrice, setEditPrice] = useState<number>(0);
+  const [editImgUrl, setEditImgUrl] = useState<string>("");
+
+  const photoAudit = auditCatalogPhotoUniqueness(products);
+  const filteredAdminProducts = products.filter((p) => {
+    if (onlyNeedsPhoto && p.imageUrl && p.imageUrl.trim()) return false;
+    if (catSearch.trim()) {
+      const q = catSearch.trim().toLowerCase();
+      return `${p.sku} ${p.name} ${p.brand} ${p.category} ${p.featuredForMake}`
+        .toLowerCase()
+        .includes(q);
+    }
+    return true;
+  });
 
   // New User form
   const [uName, setUName] = useState("");
@@ -404,6 +426,31 @@ function AdminDashboardInner() {
       {/* TAB: CATALOG & VEHICLES MANAGEMENT */}
       {activeTab === "catalog" ? (
         <div className="space-y-6">
+          {/* Product Photo Integrity Audit Banner */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="mc-panel p-4">
+              <div className="text-[11px] font-bold uppercase text-muted">Foto Produk Unik Terverifikasi</div>
+              <div className="font-mono text-2xl font-bold text-[color:var(--mc-teal-text)] mt-1 tabular-nums">
+                {photoAudit.verifiedPhotoCount} SKU
+              </div>
+              <div className="text-[11px] text-muted mt-0.5">1 foto = 1 produk (0 duplikat foto)</div>
+            </div>
+            <div className="mc-panel p-4">
+              <div className="text-[11px] font-bold uppercase text-muted">Menunggu Foto Produk Resmi</div>
+              <div className="font-mono text-2xl font-bold text-[color:var(--mc-amber-text)] mt-1 tabular-nums">
+                {photoAudit.needsPhotoCount} SKU
+              </div>
+              <div className="text-[11px] text-muted mt-0.5">Ditandai placeholder informatif — siap dilengkapi</div>
+            </div>
+            <div className="mc-panel p-4">
+              <div className="text-[11px] font-bold uppercase text-muted">Audit Duplikasi Gambar</div>
+              <div className="font-mono text-2xl font-bold text-ivory mt-1 tabular-nums">
+                {photoAudit.duplicateCount} Duplikat
+              </div>
+              <div className="text-[11px] text-muted mt-0.5">Sinkron otomatis ke Katalog &amp; Live Chat</div>
+            </div>
+          </div>
+
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -420,10 +467,12 @@ function AdminDashboardInner() {
                 price: pPrice,
                 physicalStock: pStock,
                 description: pDesc || `Produk ${pType} ${pBrand} terverifikasi untuk ${pMake} ${pModel}.`,
+                imageUrl: pImageUrl.trim(),
               });
               setPSku("");
               setPName("");
               setPDesc("");
+              setPImageUrl("");
             }}
             className="mc-panel p-5 space-y-4"
           >
@@ -491,6 +540,24 @@ function AdminDashboardInner() {
                 <label className="block font-semibold text-ivory mb-1">Stok Awal</label>
                 <input type="number" min={0} value={pStock} onChange={(e) => setPStock(Number(e.target.value))} className="mc-input font-mono text-xs" />
               </div>
+              <div>
+                <label className="block font-semibold text-ivory mb-1">URL Foto Unik (Opsional)</label>
+                <input
+                  placeholder="Kosongkan jika belum ada foto resmi"
+                  value={pImageUrl}
+                  onChange={(e) => setPImageUrl(e.target.value)}
+                  className="mc-input text-xs"
+                />
+              </div>
+              <div className="sm:col-span-2 lg:col-span-3">
+                <label className="block font-semibold text-ivory mb-1">Deskripsi Produk</label>
+                <input
+                  placeholder="Spesifikasi singkat & catatan pemasangan..."
+                  value={pDesc}
+                  onChange={(e) => setPDesc(e.target.value)}
+                  className="mc-input text-xs"
+                />
+              </div>
               <div className="flex items-end">
                 <button type="submit" className="mc-btn-primary w-full h-[42px] text-xs">
                   <Plus className="w-4 h-4" /> Tambah ke Katalog
@@ -499,57 +566,160 @@ function AdminDashboardInner() {
             </div>
           </form>
 
-          <section className="mc-panel p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="mc-eyebrow">Kontrol Stok Inventori (20 Produk Teratas)</div>
+          <section className="mc-panel p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="mc-eyebrow">Kontrol Stok, Harga &amp; Foto Produk ({filteredAdminProducts.length} SKU)</div>
+                <div className="text-xs text-muted mt-0.5">
+                  Pembaruan langsung tersinkron ke halaman Katalog Utama dan rekomendasi Live Chat.
+                </div>
+              </div>
               <span className="text-xs text-muted flex items-center gap-1.5">
                 <Bike className="w-3.5 h-3.5 text-bronze" /> {VEHICLE_MODELS.length} Model Motor Terintegrasi
               </span>
             </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <input
+                value={catSearch}
+                onChange={(e) => setCatSearch(e.target.value)}
+                placeholder="Cari SKU, nama produk, merek (mis. ZX-4RR, Akrapovic)..."
+                className="mc-input text-xs max-w-md"
+              />
+              <label className="inline-flex items-center gap-2 text-xs text-ivory cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={onlyNeedsPhoto}
+                  onChange={(e) => setOnlyNeedsPhoto(e.target.checked)}
+                  className="w-4 h-4 accent-[#c79a5b]"
+                />
+                <span>Hanya SKU butuh foto resmi ({photoAudit.needsPhotoCount})</span>
+              </label>
+            </div>
+
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[color:var(--mc-line)] text-[10.5px] uppercase text-muted">
                     <th className="py-2 px-2">SKU</th>
-                    <th className="py-2 px-2">Produk &amp; Jenis</th>
+                    <th className="py-2 px-2">Produk &amp; Status Foto</th>
                     <th className="py-2 px-2">Harga</th>
                     <th className="py-2 px-2 text-right">Fisik</th>
                     <th className="py-2 px-2 text-right">Tersedia</th>
-                    <th className="py-2 px-2 text-right">Stok</th>
+                    <th className="py-2 px-2 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {products.slice(0, 20).map((p) => (
-                    <tr key={p.id} className="border-b border-[color:var(--mc-line)]/50">
-                      <td className="py-2.5 px-2 font-mono font-bold text-ivory">{p.sku}</td>
-                      <td className="py-2.5 px-2">
-                        <strong className="text-ivory">{p.name}</strong>
-                        <div className="text-[11px] text-muted">
-                          {p.category} • {p.type} ({p.featuredForMake})
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-2 font-mono tabular-nums">{formatIdr(p.price)}</td>
-                      <td className="py-2.5 px-2 text-right font-mono">{p.physicalStock}</td>
-                      <td className="py-2.5 px-2 text-right font-mono font-bold text-[color:var(--mc-teal-text)]">
-                        {getAvailableStock(p)}
-                      </td>
-                      <td className="py-2.5 px-2 text-right space-x-1">
-                        <button
-                          type="button"
-                          onClick={() => adjustStock(p.id, 5, "PO-RESTOCK-ADMIN")}
-                          className="mc-btn-secondary h-7 px-2 text-[11px]"
-                        >
-                          +5
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => adjustStock(p.id, -1, "ADJ-AUDIT")}
-                          className="mc-btn-secondary h-7 px-2 text-[11px]"
-                        >
-                          -1
-                        </button>
-                      </td>
-                    </tr>
+                  {filteredAdminProducts.slice(0, 25).map((p) => (
+                    <React.Fragment key={p.id}>
+                      <tr className="border-b border-[color:var(--mc-line)]/50">
+                        <td className="py-2.5 px-2 font-mono font-bold text-ivory">{p.sku}</td>
+                        <td className="py-2.5 px-2">
+                          <strong className="text-ivory">{p.name}</strong>
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted mt-0.5">
+                            <span>
+                              {p.brand} • {p.category} • {p.type}
+                            </span>
+                            {p.imageUrl ? (
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[color:var(--mc-teal-bg)] text-[color:var(--mc-teal-text)]">
+                                Foto Unik ✓
+                              </span>
+                            ) : (
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[color:var(--mc-amber-bg)] text-[color:var(--mc-amber-text)]">
+                                Butuh Foto Produk
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-2 font-mono tabular-nums">{formatIdr(p.price)}</td>
+                        <td className="py-2.5 px-2 text-right font-mono">{p.physicalStock}</td>
+                        <td className="py-2.5 px-2 text-right font-mono font-bold text-[color:var(--mc-teal-text)]">
+                          {getAvailableStock(p)}
+                        </td>
+                        <td className="py-2.5 px-2 text-right whitespace-nowrap space-x-1">
+                          <button
+                            type="button"
+                            onClick={() => adjustStock(p.id, 5, "PO-RESTOCK-ADMIN")}
+                            className="mc-btn-secondary h-7 px-2 text-[11px]"
+                          >
+                            +5
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => adjustStock(p.id, -1, "ADJ-AUDIT")}
+                            className="mc-btn-secondary h-7 px-2 text-[11px]"
+                          >
+                            -1
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (editingProdId === p.id) {
+                                setEditingProdId(null);
+                              } else {
+                                setEditingProdId(p.id);
+                                setEditPrice(p.price);
+                                setEditImgUrl(p.imageUrl);
+                              }
+                            }}
+                            className="mc-btn-primary h-7 px-2.5 text-[11px]"
+                          >
+                            Edit
+                          </button>
+                        </td>
+                      </tr>
+                      {editingProdId === p.id ? (
+                        <tr className="bg-obsidian/60 border-b border-[color:var(--mc-line)]">
+                          <td colSpan={6} className="p-3">
+                            <div className="flex flex-wrap items-end gap-2.5 text-xs">
+                              <div>
+                                <label className="block text-[10.5px] font-bold text-muted mb-1">
+                                  Harga Baru (IDR)
+                                </label>
+                                <input
+                                  type="number"
+                                  min={10000}
+                                  value={editPrice}
+                                  onChange={(e) => setEditPrice(Number(e.target.value))}
+                                  className="mc-input h-9 min-h-0 font-mono text-xs w-40"
+                                />
+                              </div>
+                              <div className="flex-1 min-w-[220px]">
+                                <label className="block text-[10.5px] font-bold text-muted mb-1">
+                                  URL Foto Produk Unik (kosongkan jika belum tersedia)
+                                </label>
+                                <input
+                                  value={editImgUrl}
+                                  onChange={(e) => setEditImgUrl(e.target.value)}
+                                  placeholder="/images/motocraft/nama_file_unik.jpg"
+                                  className="mc-input h-9 min-h-0 font-mono text-xs"
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const ok = await updateCatalogProduct(p.id, {
+                                    price: editPrice,
+                                    imageUrl: editImgUrl,
+                                  });
+                                  if (ok) setEditingProdId(null);
+                                }}
+                                className="mc-btn-primary h-9 px-3.5 text-xs"
+                              >
+                                <Save className="w-3.5 h-3.5" /> Simpan &amp; Sinkronkan
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingProdId(null)}
+                                className="mc-btn-secondary h-9 px-3 text-xs"
+                              >
+                                Batal
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : null}
+                    </React.Fragment>
                   ))}
                 </tbody>
               </table>

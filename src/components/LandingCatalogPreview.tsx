@@ -14,17 +14,15 @@ export function LandingCatalogPreview() {
   const [tab, setTab] = useState<PreviewTab>("Semua");
 
   const items = useMemo(() => {
+    const withPhoto = products.filter((p) => Boolean(p.imageUrl && p.imageUrl.trim().length > 0));
     if (tab === "Semua") {
-      // Balanced showcase: 2 OEM + 2 Aftermarket + 2 Modifikasi across distinct categories
-      const oems = products.filter((p) => p.type === "Genuine OEM").filter((_, i) => i % 15 === 0).slice(0, 2);
-      const afters = products.filter((p) => p.type === "Aftermarket").filter((_, i) => i % 15 === 0).slice(0, 2);
-      const mods = products.filter((p) => p.type === "Modifikasi").filter((_, i) => i % 12 === 0).slice(0, 2);
+      // Showcase 2 unique-photo Genuine OEM + 2 unique-photo Aftermarket + 2 unique-photo Modifikasi
+      const oems = withPhoto.filter((p) => p.type === "Genuine OEM").slice(0, 2);
+      const afters = withPhoto.filter((p) => p.type === "Aftermarket").slice(0, 2);
+      const mods = withPhoto.filter((p) => p.type === "Modifikasi").slice(0, 2);
       return [...oems, ...afters, ...mods];
     }
-    return products
-      .filter((p) => p.type === tab)
-      .filter((_, i) => i % 10 === 0)
-      .slice(0, 6);
+    return withPhoto.filter((p) => p.type === tab).slice(0, 6);
   }, [products, tab]);
 
   return (

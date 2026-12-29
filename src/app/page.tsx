@@ -19,6 +19,7 @@ import { PublicFooter } from "@/components/PublicFooter";
 import { LandingCatalogPreview } from "@/components/LandingCatalogPreview";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { EDITORIAL_ARTICLES, STAFF_DIRECTORY } from "@/data/motocraft-data";
+import { FULL_CATALOG_PRODUCTS } from "@/data/catalog-products";
 import { INITIAL_DETAILING_SERVICES } from "@/data/detailing-services";
 import { VEHICLE_MODELS } from "@/data/vehicle-models";
 import { formatIdr } from "@/lib/format";
@@ -68,7 +69,7 @@ export default function HomePage() {
                 Bengkel spesialis motor sport &amp; big bike{" "}
                 <strong className="text-ivory">Jati Motor Atelier (MOTOCRAFT)</strong> untuk Ducati,
                 BMW Motorrad, Kawasaki, dan Aprilia. Mengintegrasikan servis berkala presisi,
-                katalog 336 spare part terverifikasi, Detailing &amp; Coating Studio, hingga Riwayat
+                katalog {FULL_CATALOG_PRODUCTS.length} spare part terverifikasi, Detailing &amp; Coating Studio, hingga Riwayat
                 Servis &amp; Digital Service Passport.
               </p>
 
@@ -168,7 +169,7 @@ export default function HomePage() {
                     </div>
                     <div className="hidden sm:block rounded-xl bg-[#0d1016]/90 backdrop-blur-md border border-white/15 px-3.5 py-2.5 text-right">
                       <div className="font-mono text-base font-bold text-[#dab074] tabular-nums">
-                        336+
+                        {FULL_CATALOG_PRODUCTS.length}+
                       </div>
                       <div className="text-[10px] text-[#d5d2ca]">SKU Part Resmi</div>
                     </div>
@@ -264,7 +265,7 @@ export default function HomePage() {
                 <div>
                   <div className="mc-eyebrow">Compatibility Checker</div>
                   <h2 className="font-display text-lg font-bold text-ivory mt-1">
-                    48 Model Motor &amp; 336 SKU Part
+                    {VEHICLE_MODELS.length} Model Motor &amp; {FULL_CATALOG_PRODUCTS.length} SKU Part
                   </h2>
                   <p className="text-xs text-muted mt-2 leading-relaxed">
                     Cocokkan spare part OEM, aftermarket, dan modifikasi berdasarkan model &amp;

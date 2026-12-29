@@ -25,7 +25,7 @@ export default function InvoicePdfPage() {
 
   if (!inv) {
     return (
-      <main className="min-h-screen flex flex-col items-center justify-center p-6 text-center space-y-4 bg-obsidian text-ivory">
+      <main className="min-h-screen flex flex-col items-center justify-center p-6 text-center space-y-4 bg-transparent text-ivory">
         <h1 className="font-display text-xl font-bold">Invoice Belum Diterbitkan</h1>
         <p className="text-xs text-muted max-w-md">
           Invoice resmi diterbitkan setelah Work Order lulus inspeksi Quality Assurance 2-Lapis oleh
@@ -44,7 +44,7 @@ export default function InvoicePdfPage() {
     inv.invoiceNumber.startsWith("INV-DET-");
 
   return (
-    <div className="min-h-screen bg-obsidian py-6 px-4 print:bg-white print:p-0">
+    <div className="min-h-screen bg-transparent py-6 px-4 print:bg-white print:p-0">
       {/* Screen-only Action Toolbar (adapts cleanly to Light & Dark Mode) */}
       <div className="no-print max-w-[820px] mx-auto mb-4 flex flex-wrap items-center justify-between gap-3">
         <Link href="/portal?tab=passport" className="mc-btn-secondary h-9 text-xs">

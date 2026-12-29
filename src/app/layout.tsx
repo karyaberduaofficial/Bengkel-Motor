@@ -62,8 +62,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <MotocraftProvider>
           <PageBackdropOrnaments />
-          <PwaManager />
-          {children}
+          <div className="relative z-10 min-h-screen">
+            <PwaManager />
+            {children}
+          </div>
           <FloatingContactWidget />
         </MotocraftProvider>
       </body>

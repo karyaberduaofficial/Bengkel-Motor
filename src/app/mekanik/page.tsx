@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Award,
   Camera,
@@ -8,30 +9,45 @@ import {
   ClipboardList,
   FileCheck2,
   Lock,
+  MessageSquare,
   Pause,
   Play,
   ShieldCheck,
   Wrench,
 } from "lucide-react";
+import { LiveChatPanel } from "@/components/LiveChatPanel";
 import { RoleGuard } from "@/components/RoleGuard";
 import { StaffShell, type StaffNavItem } from "@/components/StaffShell";
 import { useMotocraft } from "@/lib/store";
 import { SERVICE_STAGES, SOP_TORQUE_REFERENCE } from "@/data/motocraft-data";
 
-type MechanicTab = "queue" | "workbench" | "sop" | "points";
+type MechanicTab = "queue" | "workbench" | "chat" | "sop" | "points";
 
 function MechanicDashboardInner() {
+  const searchParams = useSearchParams();
   const {
     currentUser,
     workOrders,
     mechanicPointsLedger,
+    staffNotifications,
     toggleSopStep,
     toggleWorkTimer,
     updateMechanicDocumentation,
     submitWorkOrderToQa,
   } = useMotocraft();
 
-  const [activeTab, setActiveTab] = useState<MechanicTab>("queue");
+  const tabFromUrl = searchParams.get("tab") as MechanicTab | null;
+  const [activeTab, setActiveTab] = useState<MechanicTab>(
+    tabFromUrl && ["queue", "workbench", "chat", "sop", "points"].includes(tabFromUrl)
+      ? tabFromUrl
+      : "queue"
+  );
+
+  useEffect(() => {
+    if (tabFromUrl && ["queue", "workbench", "chat", "sop", "points"].includes(tabFromUrl)) {
+      setActiveTab(tabFromUrl);
+    }
+  }, [tabFromUrl]);
 
   // Strict Data Ownership: Mechanic sees ONLY Work Orders assigned to them!
   const myWorkOrders = currentUser
@@ -50,9 +66,12 @@ function MechanicDashboardInner() {
     currentUser?.mechanicPoints ??
     myPointsLedger.reduce((sum, item) => sum + item.pointsEarned, 0);
 
+  const unreadNotifs = staffNotifications.filter((n) => !n.read).length;
+
   const navItems: StaffNavItem[] = [
     { id: "queue", label: "Antrean Tugas Saya", icon: <ClipboardList className="w-4 h-4" />, badge: myWorkOrders.length },
     { id: "workbench", label: "Detail & Dokumentasi Kerja", icon: <Wrench className="w-4 h-4" /> },
+    { id: "chat", label: "Live Chat Pelanggan", icon: <MessageSquare className="w-4 h-4" />, badge: unreadNotifs || undefined },
     { id: "sop", label: "Digital SOP & Torsi", icon: <FileCheck2 className="w-4 h-4" /> },
     { id: "points", label: "Riwayat & Poin Mekanik", icon: <Award className="w-4 h-4" />, badge: totalPoints },
   ];
@@ -60,10 +79,11 @@ function MechanicDashboardInner() {
   return (
     <StaffShell
       roleHeading="Workbench Mekanik Spesialis"
-      roleSubtitle="Antrean Pribadi • Hasil Pemeriksaan & Dokumentasi • SOP Torsi • Poin Mekanik"
+      roleSubtitle="Antrean Pribadi • Konsultasi Live Chat • SOP Torsi • Poin Mekanik"
       navItems={navItems}
       activeTab={activeTab}
       onSelectTab={(id) => setActiveTab(id as MechanicTab)}
+      onOpenChatFromNotification={() => setActiveTab("chat")}
     >
       {/* RBAC Scope Banner — clearly demonstrates pricing/finance/user restrictions */}
       <div className="mc-panel-subtle p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -293,7 +313,22 @@ function MechanicDashboardInner() {
         </div>
       ) : null}
 
-      {/* TAB 3: DIGITAL SOP & TORQUE */}
+      {/* TAB 3: REAL-TIME CUSTOMER LIVE CHAT & MECHANIC ESCALATION */}
+      {activeTab === "chat" ? (
+        <div className="space-y-4">
+          <div className="mc-panel-subtle p-3.5 text-xs text-muted flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong className="text-ivory">Konsultasi Teknis Real-Time:</strong> Pesan masuk dari
+              pelanggan tampil langsung tanpa refresh. Jika Anda sedang menangani pekerjaan di bay,
+              gunakan menu <strong className="text-bronze">Alihkan / Eskalasi</strong> untuk
+              meneruskan ke mekanik aktif lainnya.
+            </span>
+          </div>
+          <LiveChatPanel mode="staff" />
+        </div>
+      ) : null}
+
+      {/* TAB 4: DIGITAL SOP & TORQUE */}
       {activeTab === "sop" ? (
         <section className="mc-panel p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -374,7 +409,9 @@ function MechanicDashboardInner() {
 export default function MechanicPage() {
   return (
     <RoleGuard allowedRoles={["mechanic"]} resourceName="Workbench Mekanik Spesialis">
-      <MechanicDashboardInner />
+      <Suspense fallback={<div className="min-h-screen bg-obsidian" />}>
+        <MechanicDashboardInner />
+      </Suspense>
     </RoleGuard>
   );
 }

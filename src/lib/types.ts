@@ -365,6 +365,7 @@ export interface ProductItem {
   type: "Genuine OEM" | "Aftermarket" | "Modifikasi";
   price: number;
   imageUrl: string;
+  needsProductPhoto?: boolean;
   description: string;
   specs: string[];
   warrantyLabel: string;
@@ -488,8 +489,15 @@ export interface ChatMessage {
   id: string;
   senderType: "customer" | "ai" | "staff" | "system";
   senderName: string;
+  senderRoleLabel?: string;
   text: string;
   safetyWarning?: string;
+  recommendationId?: string;
+  recommendationTitle?: string;
+  oemProducts?: ChatProductCard[];
+  aftermarketProducts?: ChatProductCard[];
+  oemEmptyNote?: string;
+  aftermarketEmptyNote?: string;
   products?: ChatProductCard[];
   detailingServices?: ChatDetailingCard[];
   actions?: ChatActionLink[];

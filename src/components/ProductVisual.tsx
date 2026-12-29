@@ -117,10 +117,14 @@ export function ProductVisual({ product, className = "", compact = false }: Prod
             {product.subcategory}
           </div>
           {!compact ? (
-            <div className="text-[10px] text-muted font-mono">
-              SKU {product.sku} • Visual Teknis
+            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface/90 border border-[color:var(--mc-line)] text-[10px] text-muted font-mono mt-0.5">
+              <span>Foto Produk Belum Tersedia • {product.sku}</span>
             </div>
-          ) : null}
+          ) : (
+            <div className="text-[9.5px] text-muted font-mono">
+              Menunggu Foto Produk
+            </div>
+          )}
         </div>
       </div>
     </div>

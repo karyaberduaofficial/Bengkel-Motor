@@ -42,6 +42,31 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+/**
+ * Safely renders **bold** and *italic* emphasis inside chat messages as pure React nodes
+ * without innerHTML or raw markdown symbols leaking to users.
+ */
+function renderFormattedChatText(text: string): React.ReactNode {
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return parts.map((segment, idx) => {
+    if (segment.startsWith("**") && segment.endsWith("**") && segment.length > 4) {
+      return (
+        <strong key={idx} className="font-bold text-ivory">
+          {segment.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (segment.startsWith("*") && segment.endsWith("*") && segment.length > 2) {
+      return (
+        <em key={idx} className="italic text-muted">
+          {segment.slice(1, -1)}
+        </em>
+      );
+    }
+    return <React.Fragment key={idx}>{segment}</React.Fragment>;
+  });
+}
+
 const MAX_IMAGE_PDF_BYTES = 5 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 15 * 1024 * 1024;
 const ACCEPTED_TYPES =
@@ -50,6 +75,7 @@ const ACCEPTED_TYPES =
 export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: LiveChatPanelProps) {
   const {
     currentUser,
+    accounts,
     products,
     detailingServices,
     motorcycles,
@@ -61,12 +87,20 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
     retryCustomerChatMessage,
     requestStaffHandover,
     claimStaffChat,
+    escalateStaffChat,
     resolveStaffChat,
     sendStaffReply,
     reserveProduct,
     createDetailingBooking,
     pushToast,
   } = useMotocraft();
+
+  const [escalateTargetId, setEscalateTargetId] = useState<string>("");
+  const activeMechanics = accounts.filter(
+    (a) =>
+      (a.role === "mechanic" || a.role === "head_mechanic" || a.role === "admin") &&
+      a.id !== currentUser?.id
+  );
 
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -309,14 +343,45 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
                 <UserCheck className="w-3.5 h-3.5" /> Tangani Percakapan
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={resolveStaffChat}
-                className="mc-btn-secondary h-9 px-3.5 text-xs"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5 text-[color:var(--mc-teal-text)]" /> Tandai
-                Selesai
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {activeMechanics.length > 0 ? (
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      aria-label="Pilih mekanik atau staf aktif untuk eskalasi"
+                      value={escalateTargetId}
+                      onChange={(e) => setEscalateTargetId(e.target.value)}
+                      className="mc-input h-9 min-h-0 py-1 px-2.5 text-[11px] w-44 sm:w-52"
+                    >
+                      <option value="">Alihkan ke Mekanik/Staf...</option>
+                      {activeMechanics.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.fullName} ({m.specialtyMake || m.department || m.role})
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={!escalateTargetId}
+                      onClick={() => {
+                        if (!escalateTargetId) return;
+                        escalateStaffChat(escalateTargetId);
+                        setEscalateTargetId("");
+                      }}
+                      className="mc-btn-secondary h-9 px-2.5 text-[11px]"
+                    >
+                      Eskalasi
+                    </button>
+                  </div>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={resolveStaffChat}
+                  className="mc-btn-secondary h-9 px-3.5 text-xs"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[color:var(--mc-teal-text)]" /> Tandai
+                  Selesai
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -364,7 +429,8 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
                 <div className="flex items-center gap-1.5 text-[10.5px] text-muted mb-1">
                   {m.senderType === "ai" ? (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-bronze/15 text-bronze font-semibold">
-                      <Sparkles className="w-3 h-3" /> {m.senderName}
+                      <Sparkles className="w-3 h-3" /> {m.senderRoleLabel || "AI Assistant"} •{" "}
+                      Jati Motor Atelier
                     </span>
                   ) : m.senderType === "staff" ? (
                     <span
@@ -374,7 +440,7 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
                         color: "var(--mc-teal-text)",
                       }}
                     >
-                      {m.senderName}
+                      {m.senderName} ({m.senderRoleLabel || "Mekanik / Staf"})
                     </span>
                   ) : (
                     <span className="font-semibold text-ivory">{m.senderName}</span>
@@ -421,7 +487,7 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
                     </div>
                   ) : null}
 
-                  <div className="whitespace-pre-line">{m.text}</div>
+                  <div className="whitespace-pre-line">{renderFormattedChatText(m.text)}</div>
 
                   {/* Safe Retry Action on Connection Failure */}
                   {m.deliveryStatus === "failed" ? (
@@ -436,16 +502,195 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
                     </div>
                   ) : null}
 
-                  {/* Interactive Spare Part Cards INSIDE Chat (opens In-Chat Modal without leaving chat!) */}
-                  {m.products && m.products.length > 0 ? (
+                  {/* TWO-OPTION STRUCTURED PRODUCT RECOMMENDATIONS INSIDE LIVE CHAT: OPSI 1 OEM & OPSI 2 AFTERMARKET */}
+                  {(m.oemProducts && m.oemProducts.length > 0) ||
+                  (m.aftermarketProducts && m.aftermarketProducts.length > 0) ||
+                  m.oemEmptyNote ||
+                  m.aftermarketEmptyNote ? (
+                    <div className="space-y-3 pt-1.5">
+                      {m.recommendationTitle ? (
+                        <div className="text-xs font-display font-bold text-ivory border-b border-[color:var(--mc-line)] pb-1.5">
+                          {m.recommendationTitle}
+                        </div>
+                      ) : null}
+
+                      {/* OPSI 1 — GENUINE OEM */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10.5px] font-bold bg-[color:var(--mc-teal-bg)] text-[color:var(--mc-teal-text)] border border-[color:var(--mc-teal)]/35">
+                            Opsi 1 — Genuine OEM
+                          </span>
+                          <span className="font-mono text-[10px] text-muted">
+                            {m.oemProducts?.length ?? 0} pilihan tersedia
+                          </span>
+                        </div>
+
+                        {m.oemProducts && m.oemProducts.length > 0 ? (
+                          <div
+                            className={`grid grid-cols-1 ${
+                              compact ? "gap-2.5" : "sm:grid-cols-2 gap-2.5"
+                            }`}
+                          >
+                            {Array.from(
+                              new Map(m.oemProducts.map((item) => [item.id, item])).values()
+                            ).map((prod) => (
+                              <div
+                                key={`oem-${prod.id}`}
+                                data-chat-product-id={prod.id}
+                                data-chat-group="oem"
+                                className="rounded-lg border border-[color:var(--mc-line)] bg-obsidian overflow-hidden flex flex-col"
+                              >
+                                <div className="relative aspect-[4/3] w-full bg-surface overflow-hidden">
+                                  <ProductVisual
+                                    product={{
+                                      ...prod,
+                                      featuredForMake: prod.compatibleSummary.startsWith("Ducati")
+                                        ? "Ducati"
+                                        : prod.compatibleSummary.startsWith("BMW")
+                                        ? "BMW Motorrad"
+                                        : prod.compatibleSummary.startsWith("Aprilia")
+                                        ? "Aprilia"
+                                        : "Kawasaki",
+                                    }}
+                                    compact
+                                  />
+                                  <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[#0d1016]/90 text-[#6ee0d4]">
+                                    Genuine OEM
+                                  </span>
+                                </div>
+                                <div className="p-2.5 flex-1 flex flex-col gap-1 text-[11px]">
+                                  <div className="text-[10px] text-muted truncate">
+                                    {prod.brand} • {prod.category}
+                                  </div>
+                                  <div className="font-bold text-ivory line-clamp-2 leading-snug">
+                                    {prod.name}
+                                  </div>
+                                  <div className="text-[10px] text-[color:var(--mc-teal-text)] font-medium truncate">
+                                    Cocok: {prod.compatibleSummary}
+                                  </div>
+                                  <div className="mt-auto pt-2 border-t border-[color:var(--mc-line)] flex items-center justify-between gap-1.5">
+                                    <div className="min-w-0">
+                                      <div className="font-mono font-bold text-xs text-ivory tabular-nums">
+                                        {formatIdr(prod.price)}
+                                      </div>
+                                      <div className="text-[10px] text-muted font-mono">
+                                        Stok: {prod.availableStock} unit
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => openInChatProductModal(prod)}
+                                      className="mc-btn-primary h-7 px-2.5 text-[10.5px] shrink-0"
+                                    >
+                                      Detail / Reservasi
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="rounded-lg border border-dashed border-[color:var(--mc-line)] bg-obsidian/60 px-3 py-2 text-[11px] text-muted">
+                            {m.oemEmptyNote || "Belum tersedia pilihan Genuine OEM untuk kombinasi ini."}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* OPSI 2 — AFTERMARKET & PERFORMA */}
+                      <div className="space-y-2 pt-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10.5px] font-bold bg-bronze/15 text-bronze border border-bronze/40">
+                            Opsi 2 — Aftermarket &amp; Performa
+                          </span>
+                          <span className="font-mono text-[10px] text-muted">
+                            {m.aftermarketProducts?.length ?? 0} pilihan merek
+                          </span>
+                        </div>
+
+                        {m.aftermarketProducts && m.aftermarketProducts.length > 0 ? (
+                          <div
+                            className={`grid grid-cols-1 ${
+                              compact ? "gap-2.5" : "sm:grid-cols-2 gap-2.5"
+                            }`}
+                          >
+                            {Array.from(
+                              new Map(m.aftermarketProducts.map((item) => [item.id, item])).values()
+                            ).map((prod) => (
+                              <div
+                                key={`aft-${prod.id}`}
+                                data-chat-product-id={prod.id}
+                                data-chat-group="aftermarket"
+                                className="rounded-lg border border-[color:var(--mc-line)] bg-obsidian overflow-hidden flex flex-col"
+                              >
+                                <div className="relative aspect-[4/3] w-full bg-surface overflow-hidden">
+                                  <ProductVisual
+                                    product={{
+                                      ...prod,
+                                      featuredForMake: prod.compatibleSummary.startsWith("Ducati")
+                                        ? "Ducati"
+                                        : prod.compatibleSummary.startsWith("BMW")
+                                        ? "BMW Motorrad"
+                                        : prod.compatibleSummary.startsWith("Aprilia")
+                                        ? "Aprilia"
+                                        : "Kawasaki",
+                                    }}
+                                    compact
+                                  />
+                                  <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[#0d1016]/90 text-[#f4f1eb]">
+                                    {prod.type}
+                                  </span>
+                                </div>
+                                <div className="p-2.5 flex-1 flex flex-col gap-1 text-[11px]">
+                                  <div className="text-[10px] text-muted truncate">
+                                    {prod.brand} • {prod.category}
+                                  </div>
+                                  <div className="font-bold text-ivory line-clamp-2 leading-snug">
+                                    {prod.name}
+                                  </div>
+                                  <div className="text-[10px] text-[color:var(--mc-teal-text)] font-medium truncate">
+                                    Cocok: {prod.compatibleSummary}
+                                  </div>
+                                  <div className="mt-auto pt-2 border-t border-[color:var(--mc-line)] flex items-center justify-between gap-1.5">
+                                    <div className="min-w-0">
+                                      <div className="font-mono font-bold text-xs text-ivory tabular-nums">
+                                        {formatIdr(prod.price)}
+                                      </div>
+                                      <div className="text-[10px] text-muted font-mono">
+                                        Stok: {prod.availableStock} unit
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => openInChatProductModal(prod)}
+                                      className="mc-btn-primary h-7 px-2.5 text-[10.5px] shrink-0"
+                                    >
+                                      Detail / Reservasi
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="rounded-lg border border-dashed border-[color:var(--mc-line)] bg-obsidian/60 px-3 py-2 text-[11px] text-muted">
+                            {m.aftermarketEmptyNote ||
+                              "Belum tersedia pilihan Aftermarket terverifikasi untuk kombinasi ini."}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : m.products && m.products.length > 0 ? (
                     <div
                       className={`grid grid-cols-1 ${
                         compact ? "gap-2.5" : "sm:grid-cols-3 gap-2.5"
                       } pt-1`}
                     >
-                      {m.products.map((prod) => (
+                      {Array.from(
+                        new Map(m.products.map((item) => [item.id, item])).values()
+                      ).map((prod) => (
                         <div
                           key={prod.id}
+                          data-chat-product-id={prod.id}
                           className="rounded-lg border border-[color:var(--mc-line)] bg-obsidian overflow-hidden flex flex-col"
                         >
                           <div className="relative aspect-[4/3] w-full bg-surface overflow-hidden">
@@ -696,15 +941,15 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
               {(compact
                 ? [
                     "Haloo",
-                    "Saya mencari knalpot aftermarket untuk Kawasaki Ninja ZX-10R",
+                    "Saya ingin mengganti knalpot Ninja ZX-4RR, ada rekomendasi?",
                     "Info layanan Ceramic Coating & Detailing",
                   ]
                 : [
                     "Haloo",
-                    "Saya mencari knalpot aftermarket untuk Kawasaki Ninja ZX-10R",
-                    "Rekomendasi kampas rem Brembo Ducati Panigale V4",
+                    "Saya ingin mengganti knalpot Ninja ZX-4RR, ada rekomendasi?",
+                    "Rekomendasi kampas rem OEM dan aftermarket Ducati Panigale V4",
+                    "Apa perbedaan spare part OEM dan aftermarket?",
                     "Info layanan Ceramic Coating dan PPF",
-                    "Motor saya rem depan berdecit parah, aman dipakai?",
                   ]
               ).map((prompt) => (
                 <button
