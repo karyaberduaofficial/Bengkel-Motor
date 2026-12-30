@@ -78,7 +78,7 @@ export function ProductVisual({ product, className = "", compact = false }: Prod
         alt={product.name}
         loading="lazy"
         onError={() => setImgFailed(true)}
-        className={`w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.05] ${className}`}
+        className={`w-full h-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06] ${className}`}
       />
     );
   }

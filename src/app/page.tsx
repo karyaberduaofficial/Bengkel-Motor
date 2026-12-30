@@ -50,12 +50,12 @@ export default function HomePage() {
           {/* Left Typography & Strategic Actions (5 cols) */}
           <div className="lg:col-span-5 flex flex-col justify-between gap-7 mc-fade-in">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-bronze/45 bg-bronze/10 mb-5">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-bronze/45 bg-bronze/10 mb-5 mc-fade-in">
                 <span className="w-2 h-2 rounded-full bg-bronze" aria-hidden="true" />
                 <span className="mc-eyebrow">Jati Motor Atelier (MOTOCRAFT) • Big Bike Studio</span>
               </div>
 
-              <h1 className="font-display text-4xl sm:text-5xl xl:text-[52px] font-bold leading-[1.04] tracking-tight text-ivory mc-text-reveal">
+              <h1 className="font-display text-4xl sm:text-5xl xl:text-[52px] font-bold leading-[1.04] tracking-tight text-ivory mc-text-reveal mc-stagger-1">
                 ENGINEERED FOR
                 <span className="block text-bronze mt-1">PERFORMANCE.</span>
                 <span className="block text-2xl sm:text-3xl font-semibold text-ivory/90 mt-2">
@@ -63,7 +63,7 @@ export default function HomePage() {
                 </span>
               </h1>
 
-              <p className="text-muted text-sm sm:text-[15px] max-w-xl leading-relaxed mt-5">
+              <p className="text-muted text-sm sm:text-[15px] max-w-xl leading-relaxed mt-5 mc-fade-in mc-stagger-2">
                 Bengkel spesialis motor sport &amp; big bike{" "}
                 <strong className="text-ivory">Jati Motor Atelier (MOTOCRAFT)</strong> untuk Ducati,
                 BMW Motorrad, Kawasaki, dan Aprilia. Mengintegrasikan servis berkala presisi,
@@ -71,7 +71,7 @@ export default function HomePage() {
                 Servis &amp; Digital Service Passport.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 mt-7">
+              <div className="flex flex-wrap items-center gap-3 mt-7 mc-fade-in mc-stagger-3">
                 <Link href="/portal?tab=booking" className="mc-btn-primary h-11 px-5 text-sm">
                   <Calendar className="w-4 h-4" />
                   <span>Booking Servis</span>
@@ -88,7 +88,7 @@ export default function HomePage() {
             </div>
 
             {/* 3 Architectural Trust Pillars */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-[color:var(--mc-line)]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-[color:var(--mc-line)] mc-catalog-grid-stagger">
               <div className="space-y-1">
                 <div className="font-mono text-xs font-bold text-bronze">01 • TRANSPARAN</div>
                 <div className="font-bold text-xs text-ivory">Estimasi Disetujui</div>
@@ -127,15 +127,15 @@ export default function HomePage() {
                 </span>
               </div>
 
-              {/* Unclipped Visual Stage: Studio Backlight + Natural Elliptical Ground Contact Shadow + Drop-Shadowed Gradient-Masked Motorcycle */}
+              {/* Unclipped Visual Stage: Breathing Ambient Glow + Natural Tire Contact Shadow + Seamless Gradient-Masked Motorcycle */}
               <div className="relative">
-                {/* Ambient directional studio backlight */}
-                <div aria-hidden="true" className="ducati-hero-backlight" />
+                {/* Ambient directional studio backlight synced with theme */}
+                <div aria-hidden="true" className="ducati-hero-backlight mc-hero-glow-breathe" />
 
                 {/* Elliptical contact ground shadow aligned directly beneath motorcycle tire stance */}
                 <div aria-hidden="true" className="ducati-hero-ground-shadow" />
 
-                {/* Drop-shadow wrapper around the feathered gradient-masked 4:3 motorcycle (follows feathered contour naturally, zero hard box!) */}
+                {/* Unframed contour-masked motorcycle + theme-matched atmospheric perimeter dissolve */}
                 <div className="ducati-hero-drop-wrap">
                   <div className="ducati-hero-fade-mask aspect-[4/3] w-full max-w-[780px] mx-auto">
                     <img
@@ -144,8 +144,9 @@ export default function HomePage() {
                       width={1400}
                       height={1050}
                       fetchPriority="high"
-                      className="w-full h-full object-cover object-[50%_54%] scale-[1.06] mc-img-enter"
+                      className="w-full h-full object-cover object-[50%_54%] scale-[1.07] mc-img-enter"
                     />
+                    <div aria-hidden="true" className="ducati-hero-edge-blend" />
                   </div>
                 </div>
               </div>
@@ -310,7 +311,7 @@ export default function HomePage() {
         </ScrollReveal>
 
         {/* 4. New Dedicated Motorcycle Detailing & Treatment Studio Spotlight (Point 9) */}
-        <ScrollReveal>
+        <ScrollReveal variant="fade-up">
           <section className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 py-8">
             <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
               <div>
@@ -331,7 +332,7 @@ export default function HomePage() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mc-catalog-grid-stagger">
               {featuredDetailing.map((svc) => (
                 <article
                   key={svc.id}
@@ -342,7 +343,7 @@ export default function HomePage() {
                       src={svc.imageUrl}
                       alt={svc.name}
                       loading="lazy"
-                      className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.04]"
+                      className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.06]"
                     />
                     <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md text-[10.5px] font-bold bg-[#0d1016]/90 text-[#f4f1eb] border border-[#c79a5b]/50 backdrop-blur-sm">
                       {svc.category}
@@ -379,12 +380,12 @@ export default function HomePage() {
         </ScrollReveal>
 
         {/* 5. Uniform-Height Landing Page Catalog Preview */}
-        <ScrollReveal>
+        <ScrollReveal variant="scale">
           <LandingCatalogPreview />
         </ScrollReveal>
 
         {/* 6. Specialist Team (21 Profiles) & Deep Editorial Guides */}
-        <ScrollReveal>
+        <ScrollReveal variant="fade-up">
           <section className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-6 mc-panel p-6">
               <div className="flex items-center justify-between gap-3 mb-5">
@@ -400,7 +401,7 @@ export default function HomePage() {
                   Lihat {STAFF_DIRECTORY.length} Profil →
                 </Link>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mc-catalog-grid-stagger">
                 {[
                   STAFF_DIRECTORY.find((s) => s.id === "stf-1")!,
                   STAFF_DIRECTORY.find((s) => s.id === "stf-duc-1")!,
@@ -436,18 +437,18 @@ export default function HomePage() {
                   Baca Semua →
                 </Link>
               </div>
-              <div className="space-y-3">
+              <div className="space-y-3 mc-catalog-grid-stagger">
                 {EDITORIAL_ARTICLES.slice(0, 3).map((a) => (
                   <Link
                     key={a.id}
                     href={`/panduan?article=${a.slug}`}
-                    className="mc-panel-subtle p-3 flex items-center gap-3.5 hover:border-bronze transition-colors"
+                    className="group mc-panel-subtle mc-card-interactive p-3 flex items-center gap-3.5 hover:border-bronze"
                   >
                     <img
                       src={a.coverImage}
                       alt={a.title}
                       loading="lazy"
-                      className="w-24 h-16 rounded-md object-cover object-center shrink-0 border border-[color:var(--mc-line)]"
+                      className="w-24 h-16 rounded-md object-cover object-center shrink-0 border border-[color:var(--mc-line)] transition-transform duration-500 ease-out group-hover:scale-[1.05]"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="text-[11px] text-bronze font-semibold">

@@ -53,8 +53,8 @@ export default function MasukPage() {
             <button
               type="button"
               onClick={() => setMode("login")}
-              className={`h-9 rounded-md font-bold transition-colors ${
-                mode === "login" ? "bg-bronze text-[color:var(--mc-bronze-fg)]" : "text-muted hover:text-ivory"
+              className={`mc-tab-pill h-9 rounded-md font-bold ${
+                mode === "login" ? "bg-bronze text-[color:var(--mc-bronze-fg)] shadow-sm" : "text-muted hover:text-ivory"
               }`}
             >
               Masuk
@@ -62,15 +62,15 @@ export default function MasukPage() {
             <button
               type="button"
               onClick={() => setMode("register")}
-              className={`h-9 rounded-md font-bold transition-colors ${
-                mode === "register" ? "bg-bronze text-[color:var(--mc-bronze-fg)]" : "text-muted hover:text-ivory"
+              className={`mc-tab-pill h-9 rounded-md font-bold ${
+                mode === "register" ? "bg-bronze text-[color:var(--mc-bronze-fg)] shadow-sm" : "text-muted hover:text-ivory"
               }`}
             >
               Daftar Baru
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form key={mode} onSubmit={handleSubmit} className="space-y-4 mc-tab-panel-enter">
             {mode === "register" ? (
               <div>
                 <label htmlFor="reg-name" className="block text-xs font-semibold text-ivory mb-1.5">

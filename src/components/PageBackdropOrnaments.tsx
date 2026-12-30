@@ -38,52 +38,58 @@ export function PageBackdropOrnaments() {
       data-backdrop-variant={variant}
       className="no-print pointer-events-none select-none fixed inset-0 z-0 overflow-hidden"
     >
+      {/* 0. Slow-drifting multi-stop ambient aurora gradient mesh (Light & Dark calibrated) */}
+      <div className="mc-backdrop-aurora mc-aurora-anim absolute -inset-[12%]" />
+
       {/* 1. Ultra-subtle diagonal carbon-fiber micro-weave */}
       <div className="mc-backdrop-carbon absolute inset-0" />
 
       {/* 2. Precision workshop blueprint coordinate grid */}
       <div className="mc-backdrop-grid absolute inset-0" />
 
-      {/* 3. Soft ambient radial studio glows (warm bronze + atelier teal) */}
-      <div className="mc-backdrop-glow-top mc-ambient-glow-drift absolute -top-28 -right-24 w-[580px] h-[580px] rounded-full" />
-      <div className="mc-backdrop-glow-bottom mc-ambient-glow-drift-rev absolute -bottom-32 -left-24 w-[540px] h-[540px] rounded-full" />
+      {/* 3. Soft ambient radial studio glows (top-right, bottom-left & mid-stage drifting light) */}
+      <div className="mc-backdrop-glow-top mc-ambient-glow-drift absolute -top-28 -right-24 w-[600px] h-[600px] rounded-full" />
+      <div className="mc-backdrop-glow-bottom mc-ambient-glow-drift-rev absolute -bottom-32 -left-24 w-[560px] h-[560px] rounded-full" />
+      <div className="mc-backdrop-glow-mid mc-mid-glow-anim absolute top-[34%] left-[28%] w-[520px] h-[420px] rounded-full" />
 
-      {/* 4. UPPER-RIGHT PRIMARY MOTIF: Vented Floating Brake Rotor */}
-      <svg
-        width="440"
-        height="440"
-        viewBox="0 0 360 360"
-        fill="none"
-        className={`mc-backdrop-motif mc-rotor-float absolute -top-24 -right-20 w-[260px] h-[260px] sm:w-[410px] sm:h-[410px] ${
-          variant === "auth" ? "opacity-95" : ""
-        }`}
-      >
-        <circle
-          cx="180"
-          cy="180"
-          r="164"
-          stroke="currentColor"
-          strokeWidth="1.25"
-          strokeDasharray="10 8"
-        />
-        <circle cx="180" cy="180" r="134" stroke="currentColor" strokeWidth="1.5" />
-        <circle
-          cx="180"
-          cy="180"
-          r="102"
-          stroke="currentColor"
-          strokeWidth="1"
-          strokeDasharray="3 7"
-        />
-        <circle cx="180" cy="180" r="64" stroke="currentColor" strokeWidth="1.35" />
-        <circle cx="180" cy="180" r="28" stroke="currentColor" strokeWidth="1.5" />
-        {[0, 36, 72, 108, 144, 180, 216, 252, 288, 324].map((deg) => (
-          <g key={deg} transform={`rotate(${deg} 180 180)`}>
-            <line x1="180" y1="46" x2="180" y2="78" stroke="currentColor" strokeWidth="1.2" />
-            <circle cx="180" cy="96" r="3" stroke="currentColor" strokeWidth="1" />
-          </g>
-        ))}
-      </svg>
+      {/* 4. UPPER-RIGHT PRIMARY MOTIF: Vented Floating Brake Rotor with Subtle Scroll Parallax */}
+      <div className="mc-parallax-rev absolute -top-24 -right-20">
+        <svg
+          width="440"
+          height="440"
+          viewBox="0 0 360 360"
+          fill="none"
+          className={`mc-backdrop-motif mc-rotor-float w-[260px] h-[260px] sm:w-[410px] sm:h-[410px] ${
+            variant === "auth" ? "opacity-95" : ""
+          }`}
+        >
+          <circle
+            cx="180"
+            cy="180"
+            r="164"
+            stroke="currentColor"
+            strokeWidth="1.25"
+            strokeDasharray="10 8"
+          />
+          <circle cx="180" cy="180" r="134" stroke="currentColor" strokeWidth="1.5" />
+          <circle
+            cx="180"
+            cy="180"
+            r="102"
+            stroke="currentColor"
+            strokeWidth="1"
+            strokeDasharray="3 7"
+          />
+          <circle cx="180" cy="180" r="64" stroke="currentColor" strokeWidth="1.35" />
+          <circle cx="180" cy="180" r="28" stroke="currentColor" strokeWidth="1.5" />
+          {[0, 36, 72, 108, 144, 180, 216, 252, 288, 324].map((deg) => (
+            <g key={deg} transform={`rotate(${deg} 180 180)`}>
+              <line x1="180" y1="46" x2="180" y2="78" stroke="currentColor" strokeWidth="1.2" />
+              <circle cx="180" cy="96" r="3" stroke="currentColor" strokeWidth="1" />
+            </g>
+          ))}
+        </svg>
+      </div>
 
       {/* 5. LOWER-LEFT MOTIF: Aerodynamic Telemetry & Speed Lines */}
       <svg
@@ -115,16 +121,19 @@ export function PageBackdropOrnaments() {
         <circle cx="352" cy="156" r="2.5" stroke="currentColor" strokeWidth="1" />
       </svg>
 
-      {/* 6. LOWER-RIGHT MOTIF: Minimalist Sportbike Aerodynamic Silhouette Line-Art */}
-      <svg
-        width="460"
-        height="220"
-        viewBox="0 0 460 220"
-        fill="none"
-        className={`mc-backdrop-silhouette mc-silhouette-glide absolute bottom-4 right-4 w-[260px] sm:w-[400px] lg:w-[460px] ${
+      {/* 6. LOWER-RIGHT MOTIF: Minimalist Sportbike Aerodynamic Silhouette Line-Art with Scroll Parallax */}
+      <div
+        className={`mc-parallax-slow absolute bottom-4 right-4 ${
           variant === "catalog" ? "hidden sm:block" : ""
         }`}
       >
+        <svg
+          width="460"
+          height="220"
+          viewBox="0 0 460 220"
+          fill="none"
+          className="mc-backdrop-silhouette mc-silhouette-glide w-[260px] sm:w-[400px] lg:w-[460px]"
+        >
         <circle cx="104" cy="154" r="44" stroke="currentColor" strokeWidth="1.35" />
         <circle
           cx="104"
@@ -185,15 +194,16 @@ export function PageBackdropOrnaments() {
           strokeWidth="0.9"
           strokeDasharray="8 6"
         />
-        <path
-          d="M148 70 C216 58 296 58 438 84"
-          stroke="currentColor"
-          strokeWidth="0.8"
-          strokeDasharray="4 8"
-        />
-      </svg>
+          <path
+            d="M148 70 C216 58 296 58 438 84"
+            stroke="currentColor"
+            strokeWidth="0.8"
+            strokeDasharray="4 8"
+          />
+        </svg>
+      </div>
 
-      {/* 7. ROUTE-SPECIFIC SECONDARY MOTIF (Upper Left — tailored to page role without crowding) */}
+      {/* 7. ROUTE-SPECIFIC SECONDARY MOTIF (Upper Left — gently floating across all page variants) */}
       {variant === "auth" ? (
         /* Auth (/masuk): Precision Interlocking Workshop Gears + Blueprint Corner Brackets */
         <svg
@@ -201,7 +211,7 @@ export function PageBackdropOrnaments() {
           height="300"
           viewBox="0 0 280 280"
           fill="none"
-          className="mc-backdrop-motif absolute top-20 left-4 hidden sm:block w-[220px] h-[220px]"
+          className="mc-backdrop-motif mc-motif-float absolute top-20 left-4 hidden sm:block w-[220px] h-[220px]"
         >
           <path d="M16 54 L16 16 L54 16" stroke="currentColor" strokeWidth="1.5" />
           <g className="mc-gear-spin-slow">
@@ -222,7 +232,7 @@ export function PageBackdropOrnaments() {
           height="280"
           viewBox="0 0 240 240"
           fill="none"
-          className="mc-backdrop-motif absolute top-20 left-4 hidden md:block w-[210px] h-[210px]"
+          className="mc-backdrop-motif mc-motif-float absolute top-20 left-4 hidden md:block w-[210px] h-[210px]"
         >
           <rect x="64" y="34" width="76" height="58" rx="6" stroke="currentColor" strokeWidth="1.3" />
           <line x1="64" y1="50" x2="140" y2="50" stroke="currentColor" strokeWidth="1" />
@@ -241,7 +251,7 @@ export function PageBackdropOrnaments() {
           height="280"
           viewBox="0 0 240 240"
           fill="none"
-          className="mc-backdrop-motif absolute top-16 left-6 hidden md:block w-[205px] h-[205px]"
+          className="mc-backdrop-motif mc-motif-float absolute top-16 left-6 hidden md:block w-[205px] h-[205px]"
         >
           <path
             d="M40 162 A90 90 0 1 1 200 162"
@@ -261,7 +271,7 @@ export function PageBackdropOrnaments() {
           height="240"
           viewBox="0 0 220 220"
           fill="none"
-          className="mc-backdrop-motif absolute top-20 left-5 hidden lg:block w-[180px] h-[180px]"
+          className="mc-backdrop-motif mc-motif-float absolute top-20 left-5 hidden lg:block w-[180px] h-[180px]"
         >
           <path d="M18 74 L18 18 L74 18" stroke="currentColor" strokeWidth="1.3" />
           <circle cx="44" cy="44" r="14" stroke="currentColor" strokeWidth="1" strokeDasharray="3 4" />

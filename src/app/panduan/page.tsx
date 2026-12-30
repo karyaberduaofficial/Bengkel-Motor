@@ -60,9 +60,9 @@ function PanduanInner() {
               type="button"
               onClick={() => setSelectedCategory(cat)}
               aria-pressed={selectedCategory === cat}
-              className={`h-9 px-3 rounded-lg text-xs font-semibold border transition-colors ${
+              className={`mc-tab-pill h-9 px-3 rounded-lg text-xs font-semibold border ${
                 selectedCategory === cat
-                  ? "bg-bronze text-[color:var(--mc-bronze-fg)] border-bronze"
+                  ? "bg-bronze text-[color:var(--mc-bronze-fg)] border-bronze shadow-sm"
                   : "bg-surface text-muted border-[color:var(--mc-slate)] hover:text-ivory hover:border-bronze"
               }`}
             >
@@ -74,12 +74,12 @@ function PanduanInner() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Deep Structured Article Reader */}
-        <article className="lg:col-span-8 mc-panel overflow-hidden">
-          <div className="relative aspect-[16/9] max-h-[360px] w-full bg-[#12151a]">
+        <article key={activeArticle.id} className="lg:col-span-8 mc-panel overflow-hidden mc-tab-panel-enter">
+          <div className="relative aspect-[16/9] max-h-[360px] w-full bg-[#12151a] overflow-hidden">
             <img
               src={activeArticle.coverImage}
               alt={activeArticle.title}
-              className="w-full h-full object-cover object-center"
+              className="w-full h-full object-cover object-center mc-img-swap"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0f1115] via-[#0f1115]/40 to-transparent" />
             <div className="absolute bottom-5 left-5 right-5 text-[#f2efe9]">
@@ -181,6 +181,7 @@ function PanduanInner() {
             <span className="mc-eyebrow">Daftar Artikel ({visibleArticles.length})</span>
             <BookOpen className="w-4 h-4 text-bronze" />
           </div>
+          <div key={selectedCategory} className="space-y-2.5 mc-catalog-grid-stagger">
           {visibleArticles.map((art, idx) => {
             const isSelected = art.id === activeArticle.id;
             return (
@@ -188,7 +189,7 @@ function PanduanInner() {
                 key={art.id}
                 type="button"
                 onClick={() => setSelectedId(art.id)}
-                className={`w-full text-left mc-panel p-3.5 flex items-center gap-3.5 transition-colors ${
+                className={`group w-full text-left mc-panel mc-card-interactive p-3.5 flex items-center gap-3.5 ${
                   isSelected ? "border-bronze bg-bronze/10" : "hover:border-bronze/60"
                 }`}
               >
@@ -196,7 +197,7 @@ function PanduanInner() {
                   src={art.coverImage}
                   alt=""
                   loading="lazy"
-                  className="w-16 h-14 rounded-md object-cover object-center shrink-0 border border-[color:var(--mc-line)]"
+                  className="w-16 h-14 rounded-md object-cover object-center shrink-0 border border-[color:var(--mc-line)] transition-transform duration-500 ease-out group-hover:scale-[1.06]"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] font-semibold text-bronze">
@@ -212,6 +213,7 @@ function PanduanInner() {
               </button>
             );
           })}
+          </div>
         </aside>
       </div>
     </main>

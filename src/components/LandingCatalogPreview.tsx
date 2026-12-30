@@ -52,9 +52,9 @@ export function LandingCatalogPreview() {
                 role="tab"
                 aria-selected={tab === t}
                 onClick={() => setTab(t)}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                className={`mc-tab-pill px-3 py-1.5 rounded-md text-xs font-semibold ${
                   tab === t
-                    ? "bg-bronze text-[color:var(--mc-bronze-fg)]"
+                    ? "bg-bronze text-[color:var(--mc-bronze-fg)] shadow-sm"
                     : "text-muted hover:text-ivory"
                 }`}
               >
@@ -70,7 +70,10 @@ export function LandingCatalogPreview() {
       </div>
 
       {/* Consistent Uniform Card Grid — max 3 columns so buttons & info NEVER clip */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div
+        key={tab}
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mc-catalog-grid-stagger"
+      >
         {items.map((p) => {
           const avail = getAvailableStock(p);
           const firstFit = p.fitments[0];

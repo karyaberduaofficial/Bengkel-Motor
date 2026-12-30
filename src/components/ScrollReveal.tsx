@@ -6,13 +6,19 @@ interface ScrollRevealProps {
   children: React.ReactNode;
   className?: string;
   delayMs?: number;
+  variant?: "fade-up" | "slide-left" | "slide-right" | "scale";
 }
 
 /**
  * Lightweight IntersectionObserver scroll-reveal wrapper.
- * Animates opacity + subtle translateY on the compositor thread and respects prefers-reduced-motion.
+ * Animates opacity + subtle transform on the compositor thread and respects prefers-reduced-motion.
  */
-export function ScrollReveal({ children, className = "", delayMs = 0 }: ScrollRevealProps) {
+export function ScrollReveal({
+  children,
+  className = "",
+  delayMs = 0,
+  variant = "fade-up",
+}: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(false);
 
@@ -40,10 +46,19 @@ export function ScrollReveal({ children, className = "", delayMs = 0 }: ScrollRe
     return () => observer.disconnect();
   }, []);
 
+  const baseClass =
+    variant === "slide-left"
+      ? "mc-reveal-left"
+      : variant === "slide-right"
+      ? "mc-reveal-right"
+      : variant === "scale"
+      ? "mc-reveal-scale"
+      : "mc-reveal";
+
   return (
     <div
       ref={ref}
-      className={`mc-reveal ${visible ? "mc-reveal-visible" : ""} ${className}`}
+      className={`${baseClass} ${visible ? "mc-reveal-visible" : ""} ${className}`}
       style={delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
     >
       {children}

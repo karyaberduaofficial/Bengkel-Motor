@@ -76,9 +76,9 @@ export default function KendaraanPage() {
                   role="tab"
                   aria-selected={selectedMake === mk}
                   onClick={() => setSelectedMake(mk)}
-                  className={`h-9 px-3.5 rounded-lg text-xs font-semibold border transition-colors ${
+                  className={`mc-tab-pill h-9 px-3.5 rounded-lg text-xs font-semibold border ${
                     selectedMake === mk
-                      ? "bg-bronze text-[color:var(--mc-bronze-fg)] border-bronze"
+                      ? "bg-bronze text-[color:var(--mc-bronze-fg)] border-bronze shadow-sm"
                       : "bg-obsidian text-muted border-[color:var(--mc-slate)] hover:text-ivory"
                   }`}
                 >
@@ -149,7 +149,10 @@ export default function KendaraanPage() {
                 </Link>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div
+                key={`${group.make}|${selectedMake}|${searchQuery}`}
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mc-catalog-grid-stagger"
+              >
                 {group.models.map((v) => (
                   <article key={v.id} className="group mc-panel mc-card-interactive overflow-hidden flex flex-col h-full">
                     <div className="relative aspect-[16/10] w-full bg-[#12151a] border-b border-[color:var(--mc-line)] overflow-hidden">
@@ -157,7 +160,7 @@ export default function KendaraanPage() {
                         src={v.imageUrl}
                         alt={`${v.make} ${v.model} ${v.variant}`}
                         loading="lazy"
-                        className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                        className="w-full h-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
                       />
                       <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#0e1116]/90 text-[#f2efe9] border border-white/15">
                         {v.category}

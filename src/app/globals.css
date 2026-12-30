@@ -65,8 +65,14 @@
   --mc-carbon-b: rgba(199, 154, 91, 0.018);
   --mc-motif-color: rgba(199, 154, 91, 0.11);
   --mc-silhouette-color: rgba(199, 154, 91, 0.095);
-  --mc-glow-top: radial-gradient(circle, rgba(199, 154, 91, 0.13) 0%, transparent 70%);
-  --mc-glow-bottom: radial-gradient(circle, rgba(46, 163, 151, 0.11) 0%, transparent 72%);
+  --mc-glow-top: radial-gradient(circle, rgba(199, 154, 91, 0.16) 0%, transparent 68%);
+  --mc-glow-bottom: radial-gradient(circle, rgba(46, 163, 151, 0.13) 0%, transparent 72%);
+  --mc-glow-mid: radial-gradient(ellipse 65% 55% at 50% 50%, rgba(199, 154, 91, 0.085) 0%, rgba(46, 163, 151, 0.045) 48%, transparent 76%);
+  --mc-aurora-bg: radial-gradient(ellipse 52% 44% at 22% 28%, rgba(199, 154, 91, 0.11) 0%, transparent 66%),
+    radial-gradient(ellipse 48% 42% at 78% 72%, rgba(46, 163, 151, 0.09) 0%, transparent 68%),
+    radial-gradient(ellipse 40% 34% at 56% 18%, rgba(199, 154, 91, 0.06) 0%, transparent 70%);
+  --mc-hero-canvas-edge: #0d121b;
+  --mc-hero-canvas-mid: rgba(15, 20, 30, 0.72);
 }
 
 [data-theme="light"] {
@@ -114,8 +120,14 @@
   --mc-carbon-b: rgba(135, 94, 37, 0.022);
   --mc-motif-color: rgba(135, 94, 37, 0.13);
   --mc-silhouette-color: rgba(135, 94, 37, 0.11);
-  --mc-glow-top: radial-gradient(circle, rgba(199, 154, 91, 0.19) 0%, transparent 68%);
-  --mc-glow-bottom: radial-gradient(circle, rgba(21, 117, 107, 0.12) 0%, transparent 72%);
+  --mc-glow-top: radial-gradient(circle, rgba(199, 154, 91, 0.2) 0%, transparent 68%);
+  --mc-glow-bottom: radial-gradient(circle, rgba(21, 117, 107, 0.13) 0%, transparent 72%);
+  --mc-glow-mid: radial-gradient(ellipse 65% 55% at 50% 50%, rgba(182, 134, 68, 0.11) 0%, rgba(21, 117, 107, 0.05) 48%, transparent 76%);
+  --mc-aurora-bg: radial-gradient(ellipse 52% 44% at 24% 26%, rgba(199, 154, 91, 0.13) 0%, transparent 66%),
+    radial-gradient(ellipse 48% 42% at 78% 74%, rgba(21, 117, 107, 0.08) 0%, transparent 68%),
+    radial-gradient(ellipse 42% 34% at 54% 16%, rgba(255, 252, 246, 0.55) 0%, transparent 70%);
+  --mc-hero-canvas-edge: #f2ebe0;
+  --mc-hero-canvas-mid: rgba(242, 235, 224, 0.78);
 }
 
 html {
@@ -162,6 +174,14 @@ body {
 
 .mc-backdrop-glow-bottom {
   background: var(--mc-glow-bottom);
+}
+
+.mc-backdrop-glow-mid {
+  background: var(--mc-glow-mid);
+}
+
+.mc-backdrop-aurora {
+  background: var(--mc-aurora-bg);
 }
 
 .mc-backdrop-motif {
@@ -212,18 +232,37 @@ body {
     }
   }
 
-  /* Smooth hover elevation & border feedback for catalog and model cards */
+  /* Smooth hover elevation, micro-scale & border feedback for catalog and model cards */
   .mc-card-interactive {
-    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transition: transform 260ms var(--mc-smooth-ease),
+      box-shadow 260ms var(--mc-smooth-ease),
       border-color 200ms ease;
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .mc-card-interactive:hover {
-      transform: translateY(-3px);
+      transform: translateY(-4px) scale(1.008);
       box-shadow: var(--mc-card-hover-shadow);
       border-color: var(--mc-bronze);
+    }
+  }
+
+  /* Smooth interactive tab & filter pill micro-transitions */
+  .mc-tab-pill {
+    transition: background-color 180ms ease,
+      color 180ms ease,
+      border-color 180ms ease,
+      transform 160ms var(--mc-smooth-ease),
+      box-shadow 180ms ease;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mc-tab-pill:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .mc-tab-pill:active:not(:disabled) {
+      transform: scale(0.975);
     }
   }
 
@@ -240,15 +279,22 @@ body {
     font-size: 0.84rem;
     line-height: 1.2;
     white-space: nowrap;
-    transition: background-color 160ms ease, transform 140ms ease, box-shadow 160ms ease;
+    transition: background-color 180ms ease, transform 180ms var(--mc-smooth-ease), box-shadow 200ms ease;
   }
 
   .mc-btn-primary:hover:not(:disabled) {
     background-color: var(--mc-bronze-hi);
+    box-shadow: 0 8px 20px -10px var(--mc-bronze);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mc-btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
   }
 
   .mc-btn-primary:active:not(:disabled) {
-    transform: scale(0.985);
+    transform: scale(0.98);
   }
 
   .mc-btn-primary:disabled {
@@ -270,11 +316,18 @@ body {
     font-size: 0.82rem;
     line-height: 1.2;
     white-space: nowrap;
-    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 140ms ease;
+    transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease, transform 180ms var(--mc-smooth-ease), box-shadow 200ms ease;
   }
 
   .mc-btn-secondary:hover:not(:disabled) {
     border-color: var(--mc-bronze);
+    box-shadow: 0 6px 16px -12px var(--mc-bronze);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mc-btn-secondary:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
   }
 
   .mc-btn-secondary:active:not(:disabled) {
@@ -460,8 +513,9 @@ body {
   }
 }
 
-/* Ducati Hero Presentation — Image Fade / Gradient Mask + Natural Directional Depth Shadow
-   (Standard CSS mask-image + mask-composite: intersect + filter: drop-shadow + oklab studio lighting) */
+/* Ducati Hero Presentation — Seamless Organic Image Fade / Gradient Mask + Theme-Matched Atmosphere
+   Combines radial-gradient + linear-gradient mask-image & -webkit-mask-image with theme-aware perimeter
+   dissolve, controlled ambient aura, and natural tire-contact shadow (ZERO rectangular frame or sticker edge!) */
 :root {
   --mc-in-oklab: ;
 }
@@ -479,97 +533,196 @@ body {
 .ducati-hero-backlight {
   pointer-events: none;
   position: absolute;
-  inset: -16px -14px 4px -14px;
+  inset: -12px -10px 8px -10px;
   border-radius: 999px;
-  filter: blur(42px);
+  filter: blur(48px);
   z-index: 0;
-  opacity: 0.78;
+}
+
+[data-theme="dark"] .ducati-hero-backlight {
+  opacity: 0.82;
   background: radial-gradient(
-    ellipse 74% 66% at 50% 54% var(--mc-in-oklab),
-    var(--mc-bronze-dim) 0%,
+    ellipse 64% 56% at 52% 54% var(--mc-in-oklab),
+    rgba(199, 154, 91, 0.24) 0%,
+    rgba(46, 163, 151, 0.08) 46%,
     transparent 74%
   );
 }
 
+[data-theme="light"] .ducati-hero-backlight {
+  opacity: 0.72;
+  background: radial-gradient(
+    ellipse 66% 56% at 52% 54% var(--mc-in-oklab),
+    rgba(199, 154, 91, 0.22) 0%,
+    rgba(242, 235, 224, 0.4) 48%,
+    transparent 76%
+  );
+}
+
+/* Realistic elliptical contact ground shadow aligned strictly beneath the Ducati tire stance */
 .ducati-hero-ground-shadow {
   pointer-events: none;
   position: absolute;
-  left: 9%;
-  right: 9%;
-  bottom: 6px;
-  height: 50px;
+  left: 17%;
+  right: 15%;
+  bottom: 5%;
+  height: 44px;
   border-radius: 50%;
-  z-index: 1;
-  filter: blur(20px);
+  z-index: 2;
+  filter: blur(18px);
 }
 
 [data-theme="dark"] .ducati-hero-ground-shadow {
   background: radial-gradient(
-    ellipse 76% 76% at 50% 50% var(--mc-in-oklab),
+    ellipse 74% 72% at 50% 50% var(--mc-in-oklab),
     rgba(0, 0, 0, 0.92) 0%,
-    rgba(199, 154, 91, 0.18) 56%,
+    rgba(199, 154, 91, 0.14) 56%,
     transparent 100%
   );
 }
 
 [data-theme="light"] .ducati-hero-ground-shadow {
   background: radial-gradient(
-    ellipse 78% 76% at 50% 50% var(--mc-in-oklab),
-    rgba(18, 22, 29, 0.34) 0%,
-    rgba(135, 94, 37, 0.18) 56%,
+    ellipse 76% 70% at 50% 50% var(--mc-in-oklab),
+    rgba(30, 24, 18, 0.28) 0%,
+    rgba(135, 94, 37, 0.14) 54%,
     transparent 100%
   );
 }
 
-/* Drop-shadow applied on outer unclipped parent so shadow follows the feathered mask shape naturally */
+/* Outer unclipped stage wrapper: subtle natural depth without casting a dark rectangular box shadow on Light Mode */
 .ducati-hero-drop-wrap {
   position: relative;
   z-index: 10;
-  transition: filter 280ms ease, transform 320ms var(--mc-smooth-ease);
+  transition: filter 280ms ease, transform 360ms var(--mc-smooth-ease);
 }
 
 [data-theme="dark"] .ducati-hero-drop-wrap {
-  filter: drop-shadow(0 32px 38px rgba(0, 0, 0, 0.85))
-    drop-shadow(0 14px 26px rgba(199, 154, 91, 0.24));
+  filter: drop-shadow(0 26px 34px rgba(0, 0, 0, 0.72))
+    drop-shadow(0 8px 22px rgba(199, 154, 91, 0.16));
 }
 
 [data-theme="light"] .ducati-hero-drop-wrap {
-  filter: drop-shadow(0 28px 34px rgba(18, 22, 29, 0.28))
-    drop-shadow(0 14px 24px rgba(135, 94, 37, 0.2));
+  filter: drop-shadow(0 18px 26px rgba(42, 34, 24, 0.13));
 }
 
-/* Standard CSS Gradient Mask: 3-axis feathering calibrated to native 4:3 Tricolore Ducati Panigale V4 S
-   (bike occupies 18%-83% width and 18%-90% height) so studio wall & floor perimeter edges dissolve
-   organically into both Light Mode & Dark Mode while 100% of the superbike remains razor-sharp! */
+/* Organic Dual-Prefix Gradient Mask (radial contour + vertical ground dissolve + horizontal side feather):
+   No border-radius rectangle box! Center 0%-60% stays 100% razor-sharp on the entire Ducati fairing, mirrors,
+   windscreen, gold Ohlins fork, and both tires, while outer studio corners & floor dissolve invisibly. */
 .ducati-hero-fade-mask {
   position: relative;
-  border-radius: 26px;
   overflow: hidden;
-  mask-image: linear-gradient(
+  -webkit-mask-image: radial-gradient(
+      ellipse 56% 53% at 51% 55%,
+      #000 0%,
+      #000 59%,
+      rgba(0, 0, 0, 0.9) 70%,
+      rgba(0, 0, 0, 0.44) 83%,
+      rgba(0, 0, 0, 0.08) 93%,
+      transparent 100%
+    ),
+    linear-gradient(
       to bottom,
       transparent 0%,
-      rgba(0, 0, 0, 0.72) 7%,
-      #000 17%,
-      #000 83%,
-      rgba(0, 0, 0, 0.56) 93%,
+      rgba(0, 0, 0, 0.42) 8%,
+      rgba(0, 0, 0, 0.94) 17%,
+      #000 24%,
+      #000 82%,
+      rgba(0, 0, 0, 0.72) 89%,
+      rgba(0, 0, 0, 0.16) 96%,
       transparent 100%
     ),
     linear-gradient(
       to right,
       transparent 0%,
-      rgba(0, 0, 0, 0.84) 7%,
-      #000 16%,
-      #000 84%,
-      rgba(0, 0, 0, 0.84) 93%,
+      rgba(0, 0, 0, 0.55) 9%,
+      #000 20%,
+      #000 81%,
+      rgba(0, 0, 0, 0.55) 92%,
+      transparent 100%
+    );
+  -webkit-mask-composite: source-in;
+  mask-image: radial-gradient(
+      ellipse 56% 53% at 51% 55%,
+      #000 0%,
+      #000 59%,
+      rgba(0, 0, 0, 0.9) 70%,
+      rgba(0, 0, 0, 0.44) 83%,
+      rgba(0, 0, 0, 0.08) 93%,
       transparent 100%
     ),
-    radial-gradient(
-      ellipse 94% 92% at 50% 53%,
-      #000 68%,
-      rgba(0, 0, 0, 0.84) 84%,
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(0, 0, 0, 0.42) 8%,
+      rgba(0, 0, 0, 0.94) 17%,
+      #000 24%,
+      #000 82%,
+      rgba(0, 0, 0, 0.72) 89%,
+      rgba(0, 0, 0, 0.16) 96%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.55) 9%,
+      #000 20%,
+      #000 81%,
+      rgba(0, 0, 0, 0.55) 92%,
       transparent 100%
     );
   mask-composite: intersect;
+}
+
+/* Theme-matched atmospheric perimeter veil inside the hero stage:
+   Keeps the entire Ducati (center 0%-55%) 100% untouched & crystal-clear (zero haze on mirrors or tires),
+   while harmonizing the outer dark studio concrete wall/floor into the exact actual Light Mode (#f2ebe0)
+   or Dark Mode (#0d121b) page background color so ZERO dark patch or sticker edge ever appears! */
+.ducati-hero-edge-blend {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+[data-theme="light"] .ducati-hero-edge-blend {
+  background: radial-gradient(
+      ellipse 51% 48% at 51% 55% var(--mc-in-oklab),
+      transparent 0%,
+      transparent 57%,
+      rgba(242, 235, 224, 0.22) 69%,
+      rgba(242, 235, 224, 0.76) 84%,
+      var(--mc-hero-canvas-edge) 96%
+    ),
+    linear-gradient(
+      to bottom var(--mc-in-oklab),
+      var(--mc-hero-canvas-edge) 0%,
+      rgba(242, 235, 224, 0.48) 11%,
+      transparent 23%,
+      transparent 82%,
+      rgba(242, 235, 224, 0.52) 91%,
+      var(--mc-hero-canvas-edge) 100%
+    );
+}
+
+[data-theme="dark"] .ducati-hero-edge-blend {
+  background: radial-gradient(
+      ellipse 52% 49% at 51% 55% var(--mc-in-oklab),
+      transparent 0%,
+      transparent 58%,
+      rgba(13, 18, 27, 0.34) 72%,
+      rgba(13, 18, 27, 0.82) 87%,
+      var(--mc-hero-canvas-edge) 98%
+    ),
+    linear-gradient(
+      to bottom var(--mc-in-oklab),
+      var(--mc-hero-canvas-edge) 0%,
+      rgba(13, 18, 27, 0.42) 10%,
+      transparent 22%,
+      transparent 82%,
+      rgba(13, 18, 27, 0.58) 92%,
+      var(--mc-hero-canvas-edge) 100%
+    );
 }
 
 /* Compositor-Only Full-System Motion Library — Varied Character by Element Role */
@@ -774,10 +927,93 @@ body {
 @keyframes mc-telemetry-soft {
   0%,
   100% {
-    opacity: 0.85;
+    opacity: 0.72;
+    transform: translate3d(0, 0, 0);
   }
   50% {
     opacity: 1;
+    transform: translate3d(10px, -4px, 0);
+  }
+}
+
+@keyframes mc-aurora-drift {
+  0% {
+    opacity: 0.78;
+    transform: translate3d(-2%, -1.5%, 0) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(2.5%, 1.8%, 0) scale(1.06);
+  }
+  100% {
+    opacity: 0.82;
+    transform: translate3d(-1.5%, 2%, 0) scale(1.02);
+  }
+}
+
+@keyframes mc-mid-glow-float {
+  0% {
+    opacity: 0.55;
+    transform: translate3d(-36px, 20px, 0) scale(0.96);
+  }
+  50% {
+    opacity: 0.92;
+    transform: translate3d(38px, -24px, 0) scale(1.08);
+  }
+  100% {
+    opacity: 0.6;
+    transform: translate3d(-16px, -10px, 0) scale(1);
+  }
+}
+
+@keyframes mc-motif-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes mc-hero-glow-breathe {
+  0%,
+  100% {
+    opacity: 0.68;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.94;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes mc-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mc-scroll-parallax-slow {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -56px, 0);
+  }
+}
+
+@keyframes mc-scroll-parallax-rev {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 42px, 0);
   }
 }
 
@@ -845,6 +1081,71 @@ body {
 
   .mc-card-stagger {
     animation: mc-card-pop-in 440ms var(--mc-smooth-ease) both;
+  }
+
+  .mc-scale-in {
+    animation: mc-scale-in 380ms var(--mc-smooth-ease) both;
+  }
+
+  /* Dynamic sibling-staggered entrance for all product, detailing, vehicle & team catalog grids
+     (Modern Web Guidance sibling-index() with safe @supports-gated :nth-child() fallback) */
+  .mc-catalog-grid-stagger > * {
+    --mc-stagger-step: 48ms;
+    animation: mc-card-pop-in 440ms var(--mc-smooth-ease) both;
+  }
+
+  @supports (animation-delay: calc(sibling-index() * 0.05s)) {
+    .mc-catalog-grid-stagger > * {
+      animation-delay: calc(min(sibling-index() - 1, 11) * var(--mc-stagger-step));
+    }
+  }
+
+  @supports not (animation-delay: calc(sibling-index() * 0.05s)) {
+    .mc-catalog-grid-stagger > *:nth-child(1) { animation-delay: 0ms; }
+    .mc-catalog-grid-stagger > *:nth-child(2) { animation-delay: 48ms; }
+    .mc-catalog-grid-stagger > *:nth-child(3) { animation-delay: 96ms; }
+    .mc-catalog-grid-stagger > *:nth-child(4) { animation-delay: 144ms; }
+    .mc-catalog-grid-stagger > *:nth-child(5) { animation-delay: 192ms; }
+    .mc-catalog-grid-stagger > *:nth-child(6) { animation-delay: 240ms; }
+    .mc-catalog-grid-stagger > *:nth-child(7) { animation-delay: 288ms; }
+    .mc-catalog-grid-stagger > *:nth-child(8) { animation-delay: 336ms; }
+    .mc-catalog-grid-stagger > *:nth-child(9) { animation-delay: 384ms; }
+    .mc-catalog-grid-stagger > *:nth-child(10) { animation-delay: 432ms; }
+    .mc-catalog-grid-stagger > *:nth-child(11) { animation-delay: 480ms; }
+    .mc-catalog-grid-stagger > *:nth-child(n + 12) { animation-delay: 520ms; }
+  }
+
+  .mc-hero-glow-breathe {
+    animation: mc-hero-glow-breathe 9s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .mc-aurora-anim {
+    animation: mc-aurora-drift 28s ease-in-out infinite alternate;
+    will-change: transform, opacity;
+  }
+
+  .mc-mid-glow-anim {
+    animation: mc-mid-glow-float 24s ease-in-out infinite alternate;
+    will-change: transform, opacity;
+  }
+
+  .mc-motif-float {
+    animation: mc-motif-float 11s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  /* Pure CSS Scroll-Driven Parallax on decorative background layers (progressive enhancement, zero JS listeners) */
+  @supports ((animation-timeline: scroll()) and (animation-range: entry)) {
+    .mc-parallax-slow {
+      animation: mc-scroll-parallax-slow linear both;
+      animation-timeline: scroll(root);
+    }
+
+    .mc-parallax-rev {
+      animation: mc-scroll-parallax-rev linear both;
+      animation-timeline: scroll(root);
+    }
   }
 
   .mc-chat-bubble-in {
@@ -936,14 +1237,38 @@ body {
 
   .mc-reveal {
     opacity: 0;
-    transform: translateY(14px);
-    transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translateY(16px);
+    transition: opacity 480ms var(--mc-smooth-ease),
+      transform 480ms var(--mc-smooth-ease);
   }
 
-  .mc-reveal.mc-reveal-visible {
+  .mc-reveal-left {
+    opacity: 0;
+    transform: translateX(-18px);
+    transition: opacity 480ms var(--mc-smooth-ease),
+      transform 480ms var(--mc-smooth-ease);
+  }
+
+  .mc-reveal-right {
+    opacity: 0;
+    transform: translateX(18px);
+    transition: opacity 480ms var(--mc-smooth-ease),
+      transform 480ms var(--mc-smooth-ease);
+  }
+
+  .mc-reveal-scale {
+    opacity: 0;
+    transform: translateY(12px) scale(0.975);
+    transition: opacity 480ms var(--mc-smooth-ease),
+      transform 480ms var(--mc-smooth-ease);
+  }
+
+  .mc-reveal.mc-reveal-visible,
+  .mc-reveal-left.mc-reveal-visible,
+  .mc-reveal-right.mc-reveal-visible,
+  .mc-reveal-scale.mc-reveal-visible {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 
   .mc-gear-spin-slow {

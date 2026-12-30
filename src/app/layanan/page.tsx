@@ -221,9 +221,9 @@ function DetailingCatalogInner() {
                   key={c}
                   type="button"
                   onClick={() => setCategory(c)}
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                  className={`mc-tab-pill px-3 py-1.5 rounded-md text-xs font-semibold ${
                     category === c
-                      ? "bg-bronze text-[color:var(--mc-bronze-fg)]"
+                      ? "bg-bronze text-[color:var(--mc-bronze-fg)] shadow-sm"
                       : "bg-graphite/60 text-muted hover:text-ivory border border-[color:var(--mc-line)]"
                   }`}
                 >
@@ -240,7 +240,10 @@ function DetailingCatalogInner() {
 
         {/* Standardized 3-Column Detailing Service Card Grid */}
         <section aria-label="Daftar Layanan Detailing & Treatment">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div
+            key={`${category}|${vehicleType}|${query}`}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mc-catalog-grid-stagger"
+          >
             {filtered.map((svc) => {
               const staffList = getAssignedStaffProfiles(svc.assignedStaffIds);
               return (
@@ -253,7 +256,7 @@ function DetailingCatalogInner() {
                       src={svc.imageUrl}
                       alt={svc.name}
                       loading="lazy"
-                      className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                      className="w-full h-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
                     />
                     <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
                       <span className="px-2.5 py-1 rounded-md text-[10.5px] font-bold bg-[#0d1016]/90 text-[#f4f1eb] border border-[#c79a5b]/60 backdrop-blur-sm">

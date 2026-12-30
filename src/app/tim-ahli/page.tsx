@@ -191,9 +191,9 @@ export default function TimAhliPage() {
                     role="tab"
                     aria-selected={selectedMake === mk}
                     onClick={() => setSelectedMake(mk)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                    className={`mc-tab-pill px-3 py-1.5 rounded-md text-xs font-semibold ${
                       selectedMake === mk
-                        ? "bg-bronze text-[color:var(--mc-bronze-fg)]"
+                        ? "bg-bronze text-[color:var(--mc-bronze-fg)] shadow-sm"
                         : "bg-surface text-muted hover:text-ivory border border-[color:var(--mc-line)]"
                     }`}
                   >
@@ -204,7 +204,10 @@ export default function TimAhliPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div
+            key={selectedMake}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mc-catalog-grid-stagger"
+          >
             {filteredMechanics.map((s) => (
               <StaffCard key={s.id} s={s} />
             ))}
@@ -233,7 +236,7 @@ export default function TimAhliPage() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mc-catalog-grid-stagger">
               {detailingStaff.map((s) => (
                 <StaffCard key={s.id} s={s} />
               ))}
@@ -253,7 +256,7 @@ export default function TimAhliPage() {
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5 mc-catalog-grid-stagger">
               {operationsStaff.map((s) => (
                 <StaffCard key={s.id} s={s} />
               ))}

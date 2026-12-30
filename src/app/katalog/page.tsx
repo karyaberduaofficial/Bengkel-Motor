@@ -695,9 +695,9 @@ function CatalogInner() {
                 type="button"
                 onClick={() => setPartType(t)}
                 aria-pressed={partType === t}
-                className={`h-9 px-3.5 rounded-lg text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                className={`mc-tab-pill h-9 px-3.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 ${
                   partType === t
-                    ? "bg-bronze text-[color:var(--mc-bronze-fg)] border-bronze"
+                    ? "bg-bronze text-[color:var(--mc-bronze-fg)] border-bronze shadow-sm"
                     : "bg-obsidian text-muted border-[color:var(--mc-slate)] hover:text-ivory hover:border-bronze"
                 }`}
               >
@@ -744,8 +744,11 @@ function CatalogInner() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {paginatedProducts.map((p, idx) => {
+          <div
+            key={`${selectedMake}|${selectedModel}|${selectedYear}|${selectedCategory}|${partType}|${selectedBrand}|${priceRange}|${onlyInStock}|${onlyMatchingMake}|${sortBy}|${page}|${query}`}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mc-catalog-grid-stagger"
+          >
+            {paginatedProducts.map((p) => {
               const avail = getAvailableStock(p);
               const fit = resolveFitment(p);
               const fitBadgeClass =
@@ -760,23 +763,10 @@ function CatalogInner() {
               const stockLabel =
                 avail <= 0 ? "Stok Habis" : avail <= p.reorderLevel ? `Terbatas (${avail})` : `Tersedia (${avail})`;
 
-              const staggerClass =
-                idx % 6 === 0
-                  ? ""
-                  : idx % 6 === 1
-                  ? "mc-stagger-1"
-                  : idx % 6 === 2
-                  ? "mc-stagger-2"
-                  : idx % 6 === 3
-                  ? "mc-stagger-3"
-                  : idx % 6 === 4
-                  ? "mc-stagger-4"
-                  : "mc-stagger-5";
-
               return (
                 <article
                   key={p.id}
-                  className={`group mc-panel mc-card-interactive mc-card-stagger ${staggerClass} overflow-hidden flex flex-col h-full`}
+                  className="group mc-panel mc-card-interactive overflow-hidden flex flex-col h-full"
                 >
                   {/* Uniform 4:3 Accurate HD Image or Technical Spec Placeholder */}
                   <div className="relative aspect-[4/3] w-full bg-obsidian border-b border-[color:var(--mc-line)] overflow-hidden">
@@ -916,9 +906,9 @@ function CatalogInner() {
                         window.scrollTo({ top: 380, behavior: "smooth" });
                       }}
                       aria-current={page === pageNum ? "page" : undefined}
-                      className={`h-9 min-w-[36px] px-2.5 rounded-lg text-xs font-mono font-bold border transition-colors ${
+                      className={`mc-tab-pill h-9 min-w-[36px] px-2.5 rounded-lg text-xs font-mono font-bold border ${
                         page === pageNum
-                          ? "bg-bronze text-[color:var(--mc-bronze-fg)] border-bronze"
+                          ? "bg-bronze text-[color:var(--mc-bronze-fg)] border-bronze shadow-sm"
                           : "bg-surface text-ivory border-[color:var(--mc-slate)] hover:border-bronze"
                       }`}
                     >
