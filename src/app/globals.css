@@ -4,6 +4,11 @@
 
 :root {
   --in-oklab: ;
+  --mc-smooth-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --mc-spring-ease: linear(
+    0, 0.016 1%, 0.068 2.2%, 0.24 4.8%, 0.89 15.5%, 1.045 22.8%,
+    1.072 28.5%, 1.032 39%, 0.992 53%, 1.004 72%, 1
+  );
 }
 
 @supports (background: linear-gradient(in oklab, white, black)) {
@@ -510,64 +515,130 @@ body {
 .ducati-hero-drop-wrap {
   position: relative;
   z-index: 10;
-  transition: filter 260ms ease, transform 260ms ease;
+  transition: filter 280ms ease, transform 320ms var(--mc-smooth-ease);
 }
 
 [data-theme="dark"] .ducati-hero-drop-wrap {
-  filter: drop-shadow(0 28px 34px rgba(0, 0, 0, 0.78))
-    drop-shadow(0 10px 22px rgba(199, 154, 91, 0.2));
+  filter: drop-shadow(0 30px 36px rgba(0, 0, 0, 0.82))
+    drop-shadow(0 12px 24px rgba(199, 154, 91, 0.24));
 }
 
 [data-theme="light"] .ducati-hero-drop-wrap {
-  filter: drop-shadow(0 24px 30px rgba(18, 22, 29, 0.28))
-    drop-shadow(0 10px 20px rgba(135, 94, 37, 0.18));
+  filter: drop-shadow(0 26px 32px rgba(18, 22, 29, 0.3))
+    drop-shadow(0 12px 22px rgba(135, 94, 37, 0.2));
 }
 
-/* Standard CSS Gradient Mask: softly fades outer perimeter & lower floor edge into the page background
-   while keeping 100% of the Ducati fairing, wheels, headlight, and metallic body crisp and sharp! */
+/* Standard CSS Gradient Mask: 3-axis feathering (vertical floor fade + horizontal side dissolve +
+   elliptical studio mask) so ALL outer perimeter edges blend seamlessly into Light & Dark backgrounds
+   while keeping 100% of the Ducati fairing, headlight, engine, and wheels razor-sharp! */
 .ducati-hero-fade-mask {
   position: relative;
-  border-radius: 20px;
+  border-radius: 22px;
   overflow: hidden;
   mask-image: linear-gradient(
       to bottom,
-      rgba(0, 0, 0, 0.96) 0%,
-      #000 7%,
-      #000 74%,
-      rgba(0, 0, 0, 0.65) 89%,
+      transparent 0%,
+      rgba(0, 0, 0, 0.94) 5%,
+      #000 12%,
+      #000 72%,
+      rgba(0, 0, 0, 0.62) 86%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.92) 6%,
+      #000 14%,
+      #000 88%,
+      rgba(0, 0, 0, 0.92) 95%,
       transparent 100%
     ),
     radial-gradient(
-      ellipse 98% 96% at 50% 45%,
-      #000 68%,
-      rgba(0, 0, 0, 0.84) 86%,
+      ellipse 94% 92% at 52% 45%,
+      #000 66%,
+      rgba(0, 0, 0, 0.82) 84%,
       transparent 100%
     );
   mask-composite: intersect;
 }
 
-/* Compositor-Only Full-System Motion: Text, Cards, Chat, Dialogs, & Ambient Ornaments */
+/* Compositor-Only Full-System Motion Library — Varied Character by Element Role */
 @keyframes mc-fade-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes mc-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mc-slide-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes mc-slide-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
   }
 }
 
 @keyframes mc-text-blur-reveal {
   from {
     opacity: 0;
-    transform: translateY(8px);
-    filter: blur(4px);
+    transform: translateY(9px);
+    filter: blur(5px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
     filter: blur(0);
+  }
+}
+
+@keyframes mc-img-reveal {
+  from {
+    opacity: 0.15;
+    transform: scale(1.045);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mc-card-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -579,6 +650,58 @@ body {
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mc-bubble-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-12px) translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) translateY(0) scale(1);
+  }
+}
+
+@keyframes mc-bubble-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(12px) translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) translateY(0) scale(1);
+  }
+}
+
+@keyframes mc-chat-drawer-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mc-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes mc-highlight-pulse {
+  0%,
+  100% {
+    text-shadow: 0 0 0 transparent;
+  }
+  50% {
+    text-shadow: 0 0 18px var(--mc-bronze-dim);
   }
 }
 
@@ -679,23 +802,98 @@ body {
 
 @media (prefers-reduced-motion: no-preference) {
   .mc-fade-in {
-    animation: mc-fade-up 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: mc-fade-up 380ms var(--mc-smooth-ease) both;
+  }
+
+  .mc-slide-down {
+    animation: mc-slide-down 340ms var(--mc-smooth-ease) both;
+  }
+
+  .mc-slide-left {
+    animation: mc-slide-from-left 440ms var(--mc-smooth-ease) both;
+  }
+
+  .mc-slide-right {
+    animation: mc-slide-from-right 440ms var(--mc-smooth-ease) both;
   }
 
   .mc-text-reveal {
-    animation: mc-text-blur-reveal 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: mc-text-blur-reveal 460ms var(--mc-smooth-ease) both;
+  }
+
+  .mc-highlight-sweep {
+    animation: mc-highlight-pulse 5.5s ease-in-out infinite;
+  }
+
+  .mc-img-enter {
+    animation: mc-img-reveal 520ms var(--mc-smooth-ease) both;
   }
 
   .mc-card-enter {
-    animation: mc-fade-up 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: mc-fade-up 400ms var(--mc-smooth-ease) both;
+  }
+
+  .mc-card-stagger {
+    animation: mc-card-pop-in 440ms var(--mc-smooth-ease) both;
   }
 
   .mc-chat-bubble-in {
-    animation: mc-chat-slide-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: mc-chat-slide-in 260ms var(--mc-smooth-ease) both;
+  }
+
+  .mc-bubble-left {
+    animation: mc-bubble-in-left 280ms var(--mc-smooth-ease) both;
+  }
+
+  .mc-bubble-right {
+    animation: mc-bubble-in-right 280ms var(--mc-smooth-ease) both;
+  }
+
+  .mc-chat-pop {
+    animation: mc-chat-drawer-pop 340ms ease-out both;
+    animation-timing-function: var(--mc-spring-ease);
+    transform-origin: bottom right;
+  }
+
+  .mc-drawer-in {
+    animation: mc-slide-from-left 280ms var(--mc-smooth-ease) both;
   }
 
   .mc-tab-panel-enter {
-    animation: mc-fade-up 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: mc-fade-up 300ms var(--mc-smooth-ease) both;
+  }
+
+  .mc-skeleton {
+    background: linear-gradient(
+      90deg,
+      var(--mc-graphite-soft) 25%,
+      var(--mc-graphite) 50%,
+      var(--mc-graphite-soft) 75%
+    );
+    background-size: 200% 100%;
+    animation: mc-shimmer 1.6s linear infinite;
+  }
+
+  /* Native accessible <details> accordion smooth intrinsic-size transition */
+  details.mc-accordion::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+    transition: block-size, content-visibility, display;
+    transition-duration: 280ms;
+    transition-timing-function: var(--mc-smooth-ease);
+    transition-behavior: allow-discrete;
+  }
+
+  details.mc-accordion:not([open])::details-content {
+    block-size: 0;
+  }
+
+  /* Subtle button icon micro-interaction */
+  .mc-btn-primary:hover:not(:disabled) svg,
+  .mc-btn-secondary:hover:not(:disabled) svg {
+    transform: translateX(1.5px);
+    transition: transform 180ms var(--mc-smooth-ease);
   }
 
   .mc-stagger-1 {

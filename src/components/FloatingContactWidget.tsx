@@ -114,7 +114,7 @@ export function FloatingContactWidget() {
       {chatOpen ? (
         <div
           aria-label="Jendela Live Chat MOTOCRAFT"
-          className="fixed bottom-4 right-4 sm:right-6 z-50 w-[min(460px,calc(100vw-1.5rem))] shadow-2xl rounded-xl overflow-hidden border border-bronze/50 bg-surface mc-fade-in"
+          className="fixed bottom-4 right-4 sm:right-6 z-50 w-[min(460px,calc(100vw-1.5rem))] shadow-2xl rounded-xl overflow-hidden border border-bronze/50 bg-surface mc-chat-pop"
         >
           <div className="flex items-center justify-between px-3.5 py-2.5 bg-surface border-b border-[color:var(--mc-line)]">
             <div className="flex items-center gap-2 min-w-0">

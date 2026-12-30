@@ -558,7 +558,7 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
                 data-sender-source={
                   m.senderSource || (isAiViaMechanic ? "ai_via_mechanic" : m.senderType)
                 }
-                className={`flex flex-col ${isOwnBubble ? "items-end" : "items-start"} mc-chat-bubble-in`}
+                className={`flex flex-col ${isOwnBubble ? "items-end mc-bubble-right" : "items-start mc-bubble-left"}`}
               >
                 <div
                   className={`flex items-center gap-2 text-[10.5px] text-muted mb-1.5 ${

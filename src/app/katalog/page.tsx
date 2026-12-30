@@ -41,7 +41,7 @@ function CatalogInner() {
   const searchParams = useSearchParams();
   const { products, motorcycles, reserveProduct } = useMotocraft();
 
-  const initialMake = searchParams.get("make") || "Kawasaki";
+  const initialMake = searchParams.get("make") || "Semua Merek";
   const initialModel =
     searchParams.get("model") ||
     (initialMake === "Semua Merek"
@@ -70,8 +70,10 @@ function CatalogInner() {
     searchParams.get("brand") || "Semua Produsen"
   );
   const [sortBy, setSortBy] = useState<"relevance" | "price_asc" | "price_desc">("relevance");
+  const [priceRange, setPriceRange] = useState<
+    "all" | "under_1m" | "1m_5m" | "5m_15m" | "over_15m"
+  >("all");
   const [onlyInStock, setOnlyInStock] = useState<boolean>(false);
-  const [onlyWithPhoto, setOnlyWithPhoto] = useState<boolean>(false);
   const [onlyMatchingMake, setOnlyMatchingMake] = useState<boolean>(false);
   const [page, setPage] = useState<number>(1);
   const [activeProduct, setActiveProduct] = useState<ProductItem | null>(null);
@@ -115,7 +117,7 @@ function CatalogInner() {
   // Reset pagination when filters change
   useEffect(() => {
     setPage(1);
-  }, [selectedCategory, selectedMake, selectedModel, selectedYear, partType, selectedBrand, query, sortBy, onlyInStock, onlyWithPhoto, onlyMatchingMake]);
+  }, [selectedCategory, selectedMake, selectedModel, selectedYear, partType, selectedBrand, query, sortBy, priceRange, onlyInStock, onlyMatchingMake]);
 
   const brandOptions = useMemo(() => {
     return ["Semua Produsen", ...Array.from(new Set(products.map((p) => p.brand))).sort()];
@@ -201,8 +203,12 @@ function CatalogInner() {
       if (selectedCategory !== "Semua Kategori" && p.category !== selectedCategory) return false;
       if (partType !== "Semua" && p.type !== partType) return false;
       if (selectedBrand !== "Semua Produsen" && p.brand !== selectedBrand) return false;
+      if (priceRange === "under_1m" && p.price >= 1000000) return false;
+      if (priceRange === "1m_5m" && (p.price < 1000000 || p.price > 5000000)) return false;
+      if (priceRange === "5m_15m" && (p.price <= 5000000 || p.price > 15000000)) return false;
+      if (priceRange === "over_15m" && p.price <= 15000000) return false;
       if (onlyInStock && getAvailableStock(p) <= 0) return false;
-      if (onlyWithPhoto && (!p.imageUrl || !p.imageUrl.trim())) return false;
+      if (!p.imageUrl || !p.imageUrl.trim()) return false;
       if (onlyMatchingMake && selectedMake !== "Semua Merek") {
         const fit = resolveFitment(p);
         if (!fit || fit.state === "Not Compatible") return false;
@@ -235,8 +241,8 @@ function CatalogInner() {
     selectedCategory,
     partType,
     selectedBrand,
+    priceRange,
     onlyInStock,
-    onlyWithPhoto,
     onlyMatchingMake,
     selectedMake,
     selectedModel,
@@ -257,9 +263,9 @@ function CatalogInner() {
     setSelectedModel("Semua Model");
     setPartType("Semua");
     setSelectedBrand("Semua Produsen");
+    setPriceRange("all");
     setQuery("");
     setOnlyInStock(false);
-    setOnlyWithPhoto(false);
     setOnlyMatchingMake(false);
     setSortBy("relevance");
     setPage(1);
@@ -556,7 +562,7 @@ function CatalogInner() {
               htmlFor="category-dropdown"
               className="block text-[11.5px] font-semibold text-ivory mb-1.5"
             >
-              Kategori (12)
+              Kategori Komponen (12)
             </label>
             <div className="mc-select-box border-bronze/55">
               <Filter className="w-4 h-4 text-bronze shrink-0" aria-hidden="true" />
@@ -575,13 +581,13 @@ function CatalogInner() {
             </div>
           </div>
 
-          {/* Product Manufacturer / Brand Dropdown (6th Catalog Grouping Dimension) */}
-          <div className="md:col-span-3">
+          {/* Product Manufacturer / Brand Dropdown */}
+          <div className="md:col-span-2">
             <label
               htmlFor="brand-dropdown"
               className="block text-[11.5px] font-semibold text-ivory mb-1.5"
             >
-              Merek Produsen Produk
+              Merek Produk
             </label>
             <div className="mc-select-box">
               <select
@@ -599,13 +605,37 @@ function CatalogInner() {
             </div>
           </div>
 
+          {/* Price Range Filter Dropdown (Requirement 2C) */}
+          <div className="md:col-span-2">
+            <label
+              htmlFor="price-range-dropdown"
+              className="block text-[11.5px] font-semibold text-ivory mb-1.5"
+            >
+              Rentang Harga
+            </label>
+            <div className="mc-select-box">
+              <select
+                id="price-range-dropdown"
+                value={priceRange}
+                onChange={(e) => setPriceRange(e.target.value as typeof priceRange)}
+              >
+                <option value="all">Semua Harga</option>
+                <option value="under_1m">&lt; Rp 1 Juta</option>
+                <option value="1m_5m">Rp 1 Jt – 5 Jt</option>
+                <option value="5m_15m">Rp 5 Jt – 15 Jt</option>
+                <option value="over_15m">&gt; Rp 15 Juta</option>
+              </select>
+              <ChevronDown className="w-4 h-4 mc-select-chevron" aria-hidden="true" />
+            </div>
+          </div>
+
           {/* Search Input — Flex container guarantees magnifying glass NEVER overlaps placeholder/text */}
-          <div className="md:col-span-4">
+          <div className="md:col-span-3">
             <label
               htmlFor="catalog-search"
               className="block text-[11.5px] font-semibold text-ivory mb-1.5"
             >
-              Pencarian Produk, SKU, Merek, atau Model Motor
+              Pencarian Produk, SKU, atau Motor
             </label>
             <div className="mc-search-box">
               <Search className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
@@ -614,7 +644,7 @@ function CatalogInner() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Cari ZX-4RR, Akrapovic, Brembo, SKU..."
+                placeholder="Cari piston, baut, ZX-4RR, Brembo..."
               />
               {query ? (
                 <button
@@ -687,15 +717,9 @@ function CatalogInner() {
               />
               <span>Tersedia saja</span>
             </label>
-            <label className="inline-flex items-center gap-2 text-ivory font-medium cursor-pointer">
-              <input
-                type="checkbox"
-                checked={onlyWithPhoto}
-                onChange={(e) => setOnlyWithPhoto(e.target.checked)}
-                className="w-4 h-4 accent-[#855e28]"
-              />
-              <span>Foto produk resmi</span>
-            </label>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[color:var(--mc-teal-bg)] text-[color:var(--mc-teal-text)] font-semibold text-[11px]">
+              <CheckCircle2 className="w-3.5 h-3.5" /> 100% Foto Produk Unik
+            </span>
             <span className="text-muted font-mono">
               Menampilkan <strong className="text-ivory">{filteredProducts.length}</strong> produk
             </span>
@@ -752,7 +776,7 @@ function CatalogInner() {
               return (
                 <article
                   key={p.id}
-                  className={`group mc-panel mc-card-interactive mc-card-enter ${staggerClass} overflow-hidden flex flex-col h-full`}
+                  className={`group mc-panel mc-card-interactive mc-card-stagger ${staggerClass} overflow-hidden flex flex-col h-full`}
                 >
                   {/* Uniform 4:3 Accurate HD Image or Technical Spec Placeholder */}
                   <div className="relative aspect-[4/3] w-full bg-obsidian border-b border-[color:var(--mc-line)] overflow-hidden">

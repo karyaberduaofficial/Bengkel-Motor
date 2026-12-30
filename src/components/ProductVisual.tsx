@@ -28,28 +28,30 @@ interface ProductVisualProps {
 
 function getCategoryIcon(category: string) {
   switch (category) {
+    case "Engine & Internal Components":
+      return <Cog className="w-7 h-7" />;
+    case "Fuel & Air Intake System":
+      return <Wind className="w-7 h-7" />;
     case "Exhaust System":
       return <Flame className="w-7 h-7" />;
     case "Brake System":
       return <Disc className="w-7 h-7" />;
-    case "Suspension":
+    case "Suspension & Steering":
       return <SlidersHorizontal className="w-7 h-7" />;
-    case "Handlebar & Steering":
-      return <Compass className="w-7 h-7" />;
-    case "Footstep & Rearset":
-      return <Footprints className="w-7 h-7" />;
-    case "Body Kit & Fairing":
-      return <Layers className="w-7 h-7" />;
-    case "Wheel & Tire":
-      return <Gauge className="w-7 h-7" />;
-    case "Lighting & Electrical":
-      return <BatteryCharging className="w-7 h-7" />;
-    case "Air Filter & Intake":
-      return <Wind className="w-7 h-7" />;
-    case "Engine, Oil & Filters":
-      return <Wrench className="w-7 h-7" />;
-    case "Chain & Sprocket":
+    case "Transmission & Drivetrain":
       return <Cog className="w-7 h-7" />;
+    case "Electrical & Electronic Components":
+      return <BatteryCharging className="w-7 h-7" />;
+    case "Cooling System":
+      return <Compass className="w-7 h-7" />;
+    case "Wheels & Tires":
+      return <Gauge className="w-7 h-7" />;
+    case "Bodywork & Exterior":
+      return <Layers className="w-7 h-7" />;
+    case "Small Parts & Fasteners":
+      return <Wrench className="w-7 h-7" />;
+    case "Maintenance & Consumables":
+      return <Footprints className="w-7 h-7" />;
     default:
       return <Shield className="w-7 h-7" />;
   }

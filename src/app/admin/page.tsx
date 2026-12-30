@@ -25,7 +25,10 @@ import { RoleGuard } from "@/components/RoleGuard";
 import { StaffShell, type StaffNavItem } from "@/components/StaffShell";
 import { useMotocraft } from "@/lib/store";
 import { PRODUCT_CATEGORIES } from "@/data/motocraft-data";
-import { auditCatalogPhotoUniqueness } from "@/data/catalog-products";
+import {
+  auditCatalogPhotoUniqueness,
+  PENDING_PHOTO_ADMIN_QUEUE,
+} from "@/data/catalog-products";
 import { VEHICLE_MODELS } from "@/data/vehicle-models";
 import { formatIdr, getAvailableStock } from "@/lib/format";
 import { getRoleLabel } from "@/lib/rbac";
@@ -431,16 +434,16 @@ function AdminDashboardInner() {
             <div className="mc-panel p-4">
               <div className="text-[11px] font-bold uppercase text-muted">Foto Produk Unik Terverifikasi</div>
               <div className="font-mono text-2xl font-bold text-[color:var(--mc-teal-text)] mt-1 tabular-nums">
-                {photoAudit.verifiedPhotoCount} SKU
+                {photoAudit.verifiedPhotoCount} / {photoAudit.totalProducts} SKU
               </div>
-              <div className="text-[11px] text-muted mt-0.5">1 foto = 1 produk (0 duplikat foto)</div>
+              <div className="text-[11px] text-muted mt-0.5">100% katalog publik berfoto nyata unik (0 kosong)</div>
             </div>
             <div className="mc-panel p-4">
-              <div className="text-[11px] font-bold uppercase text-muted">Menunggu Foto Produk Resmi</div>
+              <div className="text-[11px] font-bold uppercase text-muted">Antrean Gudang Menunggu Foto</div>
               <div className="font-mono text-2xl font-bold text-[color:var(--mc-amber-text)] mt-1 tabular-nums">
-                {photoAudit.needsPhotoCount} SKU
+                {PENDING_PHOTO_ADMIN_QUEUE.length + photoAudit.needsPhotoCount} SKU
               </div>
-              <div className="text-[11px] text-muted mt-0.5">Ditandai placeholder informatif — siap dilengkapi</div>
+              <div className="text-[11px] text-muted mt-0.5">Ditahan dari katalog publik hingga foto resmi valid</div>
             </div>
             <div className="mc-panel p-4">
               <div className="text-[11px] font-bold uppercase text-muted">Audit Duplikasi Gambar</div>
@@ -450,6 +453,37 @@ function AdminDashboardInner() {
               <div className="text-[11px] text-muted mt-0.5">Sinkron otomatis ke Katalog &amp; Live Chat</div>
             </div>
           </div>
+
+          {/* Pending Studio Photo Queue (Requirement 3C — tracked in Admin, never shown blank to customers!) */}
+          <details className="mc-panel mc-accordion p-4">
+            <summary className="cursor-pointer font-display font-bold text-xs sm:text-sm text-ivory flex items-center justify-between gap-2">
+              <span>
+                Status Kelengkapan Foto Gudang ({PENDING_PHOTO_ADMIN_QUEUE.length} SKU Menunggu Foto Resmi)
+              </span>
+              <span className="font-mono text-[11px] text-[color:var(--mc-amber-text)]">
+                Klik untuk rincian ▾
+              </span>
+            </summary>
+            <div className="pt-3 mt-3 border-t border-[color:var(--mc-line)] grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+              {PENDING_PHOTO_ADMIN_QUEUE.map((q) => (
+                <div
+                  key={q.id}
+                  className="mc-panel-subtle p-3 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="font-mono text-[10.5px] font-bold text-bronze">
+                      {q.sku} • {q.category}
+                    </div>
+                    <div className="font-semibold text-ivory truncate">{q.name}</div>
+                    <div className="text-[11px] text-muted truncate">{q.description}</div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[color:var(--mc-amber-bg)] text-[color:var(--mc-amber-text)] shrink-0">
+                    Butuh Foto
+                  </span>
+                </div>
+              ))}
+            </div>
+          </details>
 
           <form
             onSubmit={(e) => {

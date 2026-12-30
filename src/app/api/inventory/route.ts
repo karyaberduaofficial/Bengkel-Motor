@@ -42,6 +42,8 @@ export async function GET(req: Request) {
   const make = searchParams.get("make");
   const model = searchParams.get("model");
   const brand = searchParams.get("brand");
+  const minPrice = Number(searchParams.get("minPrice") || 0);
+  const maxPrice = Number(searchParams.get("maxPrice") || 0);
   const q = searchParams.get("q")?.trim().toLowerCase();
   const limitParam = searchParams.get("limit");
 
@@ -66,6 +68,12 @@ export async function GET(req: Request) {
   }
   if (brand && brand !== "Semua Produsen") {
     items = items.filter((p) => p.brand.toLowerCase() === brand.toLowerCase());
+  }
+  if (minPrice > 0) {
+    items = items.filter((p) => p.price >= minPrice);
+  }
+  if (maxPrice > 0) {
+    items = items.filter((p) => p.price <= maxPrice);
   }
   if (q) {
     items = items.filter((p) => {
@@ -144,7 +152,7 @@ export async function POST(req: Request) {
         reservedStock: 0,
         allocatedStock: 0,
         reorderLevel: 2,
-        safetyCritical: d.category === "Brake System" || d.category === "Wheel & Tire",
+        safetyCritical: d.category === "Brake System" || d.category === "Wheels & Tires",
         fitments: [
           {
             make: d.featuredForMake,

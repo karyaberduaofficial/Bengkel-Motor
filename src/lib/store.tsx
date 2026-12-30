@@ -86,7 +86,7 @@ interface PersistedState {
   lastSync: string;
 }
 
-const STORAGE_KEY = "motocraft_state_v5";
+const STORAGE_KEY = "motocraft_state_v6";
 
 function getDefaultState(): PersistedState {
   return {
@@ -2385,7 +2385,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         reservedStock: 0,
         allocatedStock: 0,
         reorderLevel: 2,
-        safetyCritical: input.category === "Brake System" || input.category === "Wheel & Tire",
+        safetyCritical: input.category === "Brake System" || input.category === "Wheels & Tires",
         fitments: [
           {
             make: input.featuredForMake,

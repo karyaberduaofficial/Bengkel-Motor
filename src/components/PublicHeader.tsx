@@ -137,7 +137,7 @@ export function PublicHeader() {
       {mobileOpen ? (
         <nav
           aria-label="Navigasi Mobile"
-          className="xl:hidden border-b border-[color:var(--mc-header-border)] bg-surface px-4 py-3.5 flex flex-col gap-1.5 shadow-xl mc-fade-in"
+          className="xl:hidden border-b border-[color:var(--mc-header-border)] bg-surface px-4 py-3.5 flex flex-col gap-1.5 shadow-xl mc-slide-down"
         >
           {PUBLIC_NAV_LINKS.map((item) => {
             const active =

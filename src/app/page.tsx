@@ -3,12 +3,10 @@ import Link from "next/link";
 import {
   ArrowRight,
   Award,
-  Bike,
   Calendar,
   CheckCircle2,
   Droplets,
   Gauge,
-  MessageSquare,
   Search,
   ShieldCheck,
   Sparkles,
@@ -139,12 +137,12 @@ export default function HomePage() {
 
                 {/* Drop-shadow wrapper around the feathered gradient-masked image (follows masked contour, never a hard box!) */}
                 <div className="ducati-hero-drop-wrap">
-                  <div className="ducati-hero-fade-mask aspect-[16/10] sm:aspect-[16/9.6] lg:min-h-[455px] w-full">
+                  <div className="ducati-hero-fade-mask aspect-[16/10] sm:aspect-[16/9.6] lg:min-h-[460px] w-full">
                     <img
                       src="/images/motocraft/ducati_hero.jpg"
                       alt="Ducati Panigale V4 — Flagship Superbike di Jati Motor Atelier (MOTOCRAFT)"
                       fetchPriority="high"
-                      className="w-full h-full object-cover object-center scale-[1.03]"
+                      className="w-full h-full object-cover object-[56%_46%] scale-[1.07] mc-img-enter"
                     />
                   </div>
                 </div>
@@ -465,37 +463,233 @@ export default function HomePage() {
           </section>
         </ScrollReveal>
 
-        {/* 7. Direct Role Ecosystem Entry Strip */}
+        {/* 7. Customer-Facing Editorial Flagship Section: Precision Service. Premium Performance. */}
         <ScrollReveal>
-          <section className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 pt-2">
-            <div className="mc-panel-subtle p-6 flex flex-wrap items-center justify-between gap-4 border-bronze/35">
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-lg bg-bronze/15 border border-bronze/40 flex items-center justify-center text-bronze shrink-0">
-                  <Wrench className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="font-display font-bold text-base text-ivory">
-                    Ekosistem Terintegrasi 6 Peran RBAC — Jati Motor Atelier (MOTOCRAFT)
+          <section
+            aria-labelledby="precision-performance-heading"
+            className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 pt-6 pb-4"
+          >
+            <div className="mc-panel overflow-hidden border-bronze/40 p-6 sm:p-8 lg:p-10 space-y-8">
+              {/* Editorial Header */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-6 border-b border-[color:var(--mc-line)]">
+                <div className="lg:col-span-7 space-y-2.5 mc-slide-left">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md border border-bronze/45 bg-bronze/10">
+                    <Sparkles className="w-3.5 h-3.5 text-bronze" />
+                    <span className="mc-eyebrow">Premium Motorcycle Care &amp; Performance</span>
                   </div>
-                  <p className="text-xs text-muted mt-0.5 max-w-2xl">
-                    Pelanggan, Admin, 12 Mekanik Pabrikan &amp; 4 Spesialis Detailing, Kepala
-                    Mekanik, Kasir, dan Owner bekerja dalam satu alur kerja terverifikasi.
+                  <h2
+                    id="precision-performance-heading"
+                    className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ivory leading-[1.08]"
+                  >
+                    Precision Service.{" "}
+                    <span className="text-bronze mc-highlight-sweep">Premium Performance.</span>
+                  </h2>
+                  <p className="text-sm sm:text-[15px] text-muted leading-relaxed max-w-2xl">
+                    Perawatan, perbaikan, dan peningkatan performa motor premium dengan pengerjaan
+                    presisi, teknisi berpengalaman, serta standar layanan yang mengutamakan kualitas.
                   </p>
                 </div>
+
+                <div className="lg:col-span-5 flex flex-wrap lg:justify-end gap-3 mc-slide-right">
+                  <Link href="/portal?tab=booking" className="mc-btn-primary h-11 px-5 text-xs sm:text-sm">
+                    <Calendar className="w-4 h-4" />
+                    <span>Jadwalkan Perawatan</span>
+                  </Link>
+                  <Link href="/katalog" className="mc-btn-secondary h-11 px-4 text-xs sm:text-sm">
+                    <Search className="w-4 h-4 text-bronze" />
+                    <span>Eksplorasi Katalog Part</span>
+                  </Link>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2.5">
-                <Link href="/portal" className="mc-btn-primary h-10 text-xs">
-                  <Award className="w-3.5 h-3.5" /> Portal Pelanggan
-                </Link>
-                <Link href="/layanan" className="mc-btn-secondary h-10 text-xs">
-                  <Droplets className="w-3.5 h-3.5 text-bronze" /> Detailing &amp; Treatment
-                </Link>
-                <Link href="/kendaraan" className="mc-btn-secondary h-10 text-xs">
-                  <Bike className="w-3.5 h-3.5 text-bronze" /> 48 Model Motor
-                </Link>
-                <Link href="/masuk" className="mc-btn-secondary h-10 text-xs">
-                  <MessageSquare className="w-3.5 h-3.5 text-bronze" /> Masuk / Pilih Role
-                </Link>
+
+              {/* Asymmetric Editorial Mosaic: Featured Atelier Showcase + 5 Core Excellence Pillars */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                {/* Featured Visual Story Card (Left 5 cols) */}
+                <article className="lg:col-span-5 group relative rounded-xl overflow-hidden border border-[color:var(--mc-line)] bg-obsidian flex flex-col justify-between min-h-[380px] mc-card-interactive">
+                  <div className="relative h-60 sm:h-72 w-full overflow-hidden">
+                    <img
+                      src="/images/motocraft/workshop_garage.jpg"
+                      alt="Atelier pengerjaan presisi motor premium Jati Motor Atelier (MOTOCRAFT)"
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-[#0d1016] via-[#0d1016]/25 to-transparent"
+                    />
+                    <div className="absolute top-3.5 left-3.5 flex flex-wrap gap-2">
+                      <span className="px-2.5 py-1 rounded-md text-[10.5px] font-mono font-bold bg-[#0d1016]/85 text-[#dab074] border border-[#c79a5b]/50 backdrop-blur-sm">
+                        STANDAR ATELIER PRESISI
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-6 bg-surface flex-1 flex flex-col justify-between gap-5">
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <h3 className="font-display text-xl font-bold text-ivory leading-snug">
+                          Standar Pengerjaan Pabrikan untuk Setiap Kilometer Berkendara
+                        </h3>
+                        <p className="text-xs sm:text-[13px] text-muted leading-relaxed">
+                          Setiap motor yang masuk ke <strong className="text-ivory">Jati Motor Atelier (MOTOCRAFT)</strong>{" "}
+                          ditangani dengan kunci torsi terkalibrasi, alat diagnostik khusus pabrikan,
+                          dokumentasi foto transparan, dan inspeksi kualitas berlapis sebelum serah terima.
+                        </p>
+                      </div>
+
+                      <ul className="space-y-2.5 pt-2 border-t border-[color:var(--mc-line)] text-xs text-ivory">
+                        <li className="flex items-start gap-2.5">
+                          <CheckCircle2 className="w-4 h-4 text-[color:var(--mc-teal-text)] shrink-0 mt-0.5" />
+                          <span>
+                            <strong>Digital SOP &amp; Kalibrasi Torsi:</strong> Setiap baut kritis kaliper,
+                            as roda, dan mesin dikencangkan sesuai spesifikasi manual pabrikan.
+                          </span>
+                        </li>
+                        <li className="flex items-start gap-2.5">
+                          <CheckCircle2 className="w-4 h-4 text-[color:var(--mc-teal-text)] shrink-0 mt-0.5" />
+                          <span>
+                            <strong>Transparansi Estimasi &amp; Dokumentasi:</strong> Foto temuan dikirim
+                            sebelum tindakan; tanpa persetujuan pemilik, pekerjaan tambahan tidak dilakukan.
+                          </span>
+                        </li>
+                        <li className="flex items-start gap-2.5">
+                          <CheckCircle2 className="w-4 h-4 text-[color:var(--mc-teal-text)] shrink-0 mt-0.5" />
+                          <span>
+                            <strong>Digital Service Passport &amp; Garansi:</strong> Riwayat servis &amp;
+                            detailing terekam permanen beserta invoice resmi ber-QR verifikasi.
+                          </span>
+                        </li>
+                      </ul>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2.5 pt-4 border-t border-[color:var(--mc-line)] text-center">
+                      <div className="mc-panel-subtle py-2.5 px-2">
+                        <div className="font-mono font-bold text-sm text-bronze tabular-nums">12+4</div>
+                        <div className="text-[10.5px] text-muted mt-0.5">Teknisi &amp; Detailer</div>
+                      </div>
+                      <div className="mc-panel-subtle py-2.5 px-2">
+                        <div className="font-mono font-bold text-sm text-[color:var(--mc-teal-text)] tabular-nums">
+                          96,4%
+                        </div>
+                        <div className="text-[10.5px] text-muted mt-0.5">Lulus QC Pertama</div>
+                      </div>
+                      <div className="mc-panel-subtle py-2.5 px-2">
+                        <div className="font-mono font-bold text-sm text-ivory tabular-nums">3×24j</div>
+                        <div className="text-[10.5px] text-muted mt-0.5">Garansi Kerja</div>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+
+                {/* 5 Core Service Pillars Grid (Right 7 cols) */}
+                <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {[
+                    {
+                      num: "01",
+                      title: "Premium Motorcycle Service",
+                      desc: "Servis berkala, Desmo, kalibrasi ECU, kelistrikan, serta penyetelan mesin sesuai toleransi torsi pabrikan.",
+                      img: "/images/motocraft/workshop_service.jpg",
+                      href: "/portal?tab=booking",
+                      cta: "Booking Servis",
+                      icon: Wrench,
+                      spanTwo: false,
+                    },
+                    {
+                      num: "02",
+                      title: "Performance & Modification",
+                      desc: "Upgrade knalpot titanium, suspensi Ohlins, pengereman Brembo, dan ergonomi balap yang aman serta terukur.",
+                      img: "/images/motocraft/part_ex_akrapovic_carbon.jpg",
+                      href: "/katalog?type=Modifikasi",
+                      cta: "Opsi Performa",
+                      icon: Gauge,
+                      spanTwo: false,
+                    },
+                    {
+                      num: "03",
+                      title: "Genuine Parts & Quality Aftermarket",
+                      desc: "Katalog lengkap dari baut, gasket, & komponen internal mesin hingga part OEM dan aftermarket resmi terverifikasi.",
+                      img: "/images/motocraft/part_brembo.jpg",
+                      href: "/katalog",
+                      cta: "Cek Katalog",
+                      icon: Award,
+                      spanTwo: false,
+                    },
+                    {
+                      num: "04",
+                      title: "Detailing & Surface Treatment",
+                      desc: "Cuci premium pH-neutral, paint correction, 2-layer ceramic coating, hingga PPF di bay detailing steril terpisah.",
+                      img: "/images/detailing/ceramic_coating.jpg",
+                      href: "/layanan",
+                      cta: "Detailing Studio",
+                      icon: Droplets,
+                      spanTwo: false,
+                    },
+                    {
+                      num: "05",
+                      title: "Professional Inspection & Quality Control",
+                      desc: "Inspeksi menyeluruh pra-touring & uji kualitas 2-lapis oleh Kepala Mekanik lengkap dengan foto pengerjaan dan Digital Service Passport.",
+                      img: "/images/motocraft/bmw_s1000rr.jpg",
+                      href: "/tim-ahli",
+                      cta: "Kenali Tim Ahli",
+                      icon: ShieldCheck,
+                      spanTwo: true,
+                    },
+                  ].map((item, idx) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.title}
+                        href={item.href}
+                        className={`group mc-panel-subtle mc-card-interactive mc-card-stagger overflow-hidden flex ${
+                          item.spanTwo
+                            ? "sm:col-span-2 flex-col sm:flex-row"
+                            : "flex-col"
+                        }`}
+                        style={{ animationDelay: `${idx * 70}ms` }}
+                      >
+                        <div
+                          className={`relative bg-obsidian overflow-hidden shrink-0 ${
+                            item.spanTwo
+                              ? "aspect-[16/9] sm:aspect-auto sm:w-56"
+                              : "aspect-[16/9] w-full"
+                          }`}
+                        >
+                          <img
+                            src={item.img}
+                            alt={item.title}
+                            loading="lazy"
+                            className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.06]"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-gradient-to-t from-[#0d1016]/80 via-transparent to-transparent"
+                          />
+                          <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-[#0d1016]/85 text-[#dab074] border border-[#c79a5b]/45">
+                            {item.num}
+                          </span>
+                        </div>
+
+                        <div className="p-4 flex-1 flex flex-col justify-between gap-2.5">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <Icon className="w-4 h-4 text-bronze shrink-0" />
+                              <h3 className="font-display font-bold text-sm text-ivory group-hover:text-bronze transition-colors">
+                                {item.title}
+                              </h3>
+                            </div>
+                            <p className="text-xs text-muted leading-relaxed mt-1.5 line-clamp-3">
+                              {item.desc}
+                            </p>
+                          </div>
+                          <div className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-bronze pt-1">
+                            <span>{item.cta}</span>
+                            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </section>

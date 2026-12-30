@@ -122,6 +122,57 @@ const SAFETY_CRITICAL_PATTERNS = [
 const CATEGORY_KEYWORDS: { terms: string[]; category: string; label: string }[] = [
   {
     terms: [
+      "piston",
+      "ring piston",
+      "blok silinder",
+      "cylinder",
+      "klep",
+      "valve",
+      "noken as",
+      "camshaft",
+      "kruk as",
+      "crankshaft",
+      "stang seher",
+      "connecting rod",
+      "gasket",
+      "paking",
+      "packing",
+      "oil seal",
+      "timing chain",
+      "rantai keteng",
+      "tensioner",
+      "pompa oli",
+      "water pump",
+      "kopling",
+      "clutch",
+      "internal mesin",
+    ],
+    category: "Engine & Internal Components",
+    label: "Engine & Internal Components",
+  },
+  {
+    terms: [
+      "filter udara",
+      "air filter",
+      "intake",
+      "bmc",
+      "sprint filter",
+      "k&n",
+      "velocity stack",
+      "fuel pump",
+      "pompa bensin",
+      "injektor",
+      "injector",
+      "throttle body",
+      "filter bensin",
+      "fuel filter",
+      "selang bensin",
+    ],
+    category: "Fuel & Air Intake System",
+    label: "Fuel & Air Intake System",
+  },
+  {
+    terms: [
       "knalpot",
       "exhaust",
       "muffler",
@@ -129,6 +180,8 @@ const CATEGORY_KEYWORDS: { terms: string[]; category: string; label: string }[] 
       "slip-on",
       "slip on",
       "full system",
+      "header",
+      "mid-pipe",
       "akrapovic",
       "sc-project",
       "sc project",
@@ -142,59 +195,208 @@ const CATEGORY_KEYWORDS: { terms: string[]; category: string; label: string }[] 
     label: "Exhaust System (Knalpot)",
   },
   {
-    terms: ["rem", "kampas", "kaliper", "cakram", "disc", "rotor", "brembo", "brake", "master rem"],
+    terms: [
+      "rem",
+      "kampas",
+      "kaliper",
+      "cakram",
+      "disc",
+      "rotor",
+      "brembo",
+      "brake",
+      "master rem",
+      "selang rem",
+      "tuas rem",
+      "abs sensor",
+    ],
     category: "Brake System",
     label: "Brake System (Pengereman)",
   },
   {
-    terms: ["shock", "shockbreaker", "suspensi", "fork", "ohlins", "suspension", "per"],
-    category: "Suspension",
-    label: "Suspension & Shockbreaker",
+    terms: [
+      "shock",
+      "shockbreaker",
+      "suspensi",
+      "fork",
+      "ohlins",
+      "suspension",
+      "stang",
+      "setang",
+      "handlebar",
+      "clip-on",
+      "damper",
+      "steering",
+      "komstir",
+      "triple clamp",
+      "segitiga",
+      "linkage",
+    ],
+    category: "Suspension & Steering",
+    label: "Suspension & Steering",
   },
   {
-    terms: ["stang", "setang", "handlebar", "clip-on", "damper", "steering", "kemudi", "tuas", "lever", "spion"],
-    category: "Handlebar & Steering",
-    label: "Handlebar, Tuas & Kemudi",
+    terms: [
+      "rantai",
+      "sprocket",
+      "gir",
+      "gear",
+      "chain",
+      "did",
+      "drivetrain",
+      "transmisi",
+      "kabel kopling",
+      "chain slider",
+      "chain guide",
+    ],
+    category: "Transmission & Drivetrain",
+    label: "Transmission & Drivetrain",
   },
   {
-    terms: ["footstep", "rearset", "pijakan", "gilles", "bonamici", "babyface"],
-    category: "Footstep & Rearset",
-    label: "Footstep & Rearset",
+    terms: [
+      "lampu",
+      "headlamp",
+      "tail lamp",
+      "sein",
+      "led",
+      "aki",
+      "battery",
+      "baterai",
+      "kelistrikan",
+      "yuasa",
+      "busi",
+      "spark plug",
+      "ecu",
+      "kiprok",
+      "regulator",
+      "spul",
+      "stator",
+      "koil",
+      "ignition coil",
+      "dinamo starter",
+      "starter",
+      "relay",
+      "sekring",
+      "fuse",
+      "wiring",
+      "kabel bodi",
+      "saklar",
+      "switch",
+      "quickshifter",
+      "upmap",
+    ],
+    category: "Electrical & Electronic Components",
+    label: "Electrical & Electronic Components",
   },
   {
-    terms: ["fairing", "body", "bodywork", "winglet", "windshield", "windscreen", "carbon", "karbon"],
-    category: "Body Kit & Fairing",
-    label: "Bodywork & Fairing",
+    terms: [
+      "radiator",
+      "kipas radiator",
+      "thermostat",
+      "selang radiator",
+      "tutup radiator",
+      "reservoir",
+      "pendingin",
+      "cooling",
+    ],
+    category: "Cooling System",
+    label: "Cooling System (Pendinginan)",
   },
   {
-    terms: ["ban", "velg", "tire", "wheel", "pirelli", "michelin", "marchesini", "oz racing"],
-    category: "Wheel & Tire",
-    label: "Velg & Ban",
+    terms: [
+      "ban",
+      "velg",
+      "rim",
+      "tire",
+      "wheel",
+      "pirelli",
+      "michelin",
+      "marchesini",
+      "oz racing",
+      "as roda",
+      "bearing roda",
+      "pentil",
+      "tpms",
+    ],
+    category: "Wheels & Tires",
+    label: "Wheels & Tires (Velg & Ban)",
   },
   {
-    terms: ["lampu", "led", "aki", "battery", "baterai", "kelistrikan", "yuasa", "busi", "ecu", "quickshifter", "upmap"],
-    category: "Lighting & Electrical",
-    label: "Kelistrikan, Lampu & ECU",
+    terms: [
+      "fairing",
+      "body",
+      "bodywork",
+      "winglet",
+      "windshield",
+      "windscreen",
+      "spion",
+      "mirror",
+      "jok",
+      "seat",
+      "spakbor",
+      "fender",
+      "footstep",
+      "rearset",
+      "slider",
+      "crash bar",
+      "crash protector",
+      "tail tidy",
+      "under cowl",
+      "carbon",
+      "karbon",
+    ],
+    category: "Bodywork & Exterior",
+    label: "Bodywork & Exterior",
   },
   {
-    terms: ["filter udara", "air filter", "intake", "bmc", "sprint filter", "k&n", "velocity stack"],
-    category: "Air Filter & Intake",
-    label: "Air Filter & Intake",
+    terms: [
+      "baut",
+      "bolt",
+      "mur",
+      "nut",
+      "ring",
+      "washer",
+      "klip",
+      "clip",
+      "pin",
+      "bracket",
+      "klem",
+      "clamp",
+      "o-ring",
+      "oring",
+      "karet mounting",
+      "spacer",
+      "bushing",
+      "per kecil",
+      "spring",
+      "konektor",
+      "connector",
+      "banjo",
+      "fastener",
+    ],
+    category: "Small Parts & Fasteners",
+    label: "Small Parts & Fasteners",
   },
   {
-    terms: ["oli", "oil", "filter oli", "motul", "shell", "pelumas", "coolant", "radiator", "mesin"],
-    category: "Engine, Oil & Filters",
-    label: "Oli, Filter & Pendingin Mesin",
-  },
-  {
-    terms: ["rantai", "sprocket", "gir", "chain", "did", "drivetrain"],
-    category: "Chain & Sprocket",
-    label: "Rantai & Sprocket",
-  },
-  {
-    terms: ["slider", "guard", "pelindung", "radiator guard", "gb racing", "crash", "aksesoris"],
-    category: "Protection Accessories",
-    label: "Proteksi & Aksesoris",
+    terms: [
+      "oli",
+      "oil",
+      "minyak rem",
+      "brake fluid",
+      "coolant",
+      "air radiator",
+      "pelumas rantai",
+      "chain lube",
+      "grease",
+      "gemuk",
+      "pembersih",
+      "cleaner",
+      "motul",
+      "shell",
+      "maintenance kit",
+      "perawatan",
+    ],
+    category: "Maintenance & Consumables",
+    label: "Maintenance & Consumables",
   },
 ];
 
@@ -311,21 +513,25 @@ function buildConsultativeExplanation(options: {
     };
   }
 
-  if (category === "Suspension") {
+  if (category === "Suspension & Steering") {
     return {
       preCardText: `${introPrefix}pemilihan komponen **Suspensi** menentukan kestabilan motor saat menikung, mengerem, maupun melewati permukaan jalan tidak rata:\n\n• **Genuine OEM:** Menjaga geometri pabrik, tinggi jok, dan kompatibilitas penuh dengan fitur suspensi standar kendaraan Anda.\n• **Aftermarket (seperti Ohlins, K-Tech, atau SKF):** Memberikan penyetelan redaman (*preload*, kompresi, dan *rebound* — kecepatan balik shock) yang dapat disesuaikan dengan bobot pengendara. Pemasangan wajib disertai pengukuran *sag* (jarak turun suspensi saat dinaiki) agar keseimbangan depan-belakang tetap aman.\n\nBerikut pilihan **OEM** dan **Aftermarket** terverifikasi untuk **${bikeHeading}**:`,
       rationaleText: `**Alasan Pemilihan & Langkah Berikutnya:**\n• Untuk peremajaan berkala (seal & oli fork), **OEM** atau seal rendah friksi menjaga respon tabung tetap halus; untuk peningkatan kestabilan menikung, suspensi adjustable **Aftermarket** memberi kontrol jauh lebih presisi.\n• Klik kartu untuk mengecek stok atau sebutkan bobot pengendara agar kami bantu tentukan setelan pegas (*spring rate*).`,
     };
   }
 
-  if (category === "Engine, Oil & Filters" || category === "Air Filter & Intake") {
+  if (
+    category === "Engine & Internal Components" ||
+    category === "Fuel & Air Intake System" ||
+    category === "Maintenance & Consumables"
+  ) {
     return {
       preCardText: `${introPrefix}pemilihan **${categoryLabel}** berdampak langsung pada suhu kerja mesin, kebersihan ruang bakar, dan keawetan komponen internal:\n\n• **Genuine OEM:** Mematuhi viskositas oli dan efisiensi penyaringan debu standar pabrikan—pilihan paling aman untuk penggunaan harian di kondisi lalu lintas dan debu jalanan Indonesia.\n• **Aftermarket & Performa:** Oli full-synthetic berbasis *ester* menjaga ketahanan lapisan pelumas pada putaran mesin tinggi, sementara filter udara *high-flow* meningkatkan aliran udara dan dapat dicuci ulang (untuk tipe balap sangat terbuka, tetap perhatikan kondisi berdebu dan keseimbangan campuran udara-bahan bakar).\n\nBerikut pilihan **OEM** dan **Aftermarket** terverifikasi untuk **${bikeHeading}**:`,
       rationaleText: `**Alasan Pemilihan & Langkah Berikutnya:**\n• Gunakan **OEM** untuk perawatan berkala sesuai buku manual, atau **Aftermarket (${brandList})** apabila motor sering dipacu pada RPM tinggi dan cuaca panas.\n• Anda dapat mengunci stok dari kartu di atas lalu lanjut ke **Booking Servis Berkala**.`,
     };
   }
 
-  if (category === "Chain & Sprocket") {
+  if (category === "Transmission & Drivetrain") {
     return {
       preCardText: `${introPrefix}pemilihan **Rantai & Sprocket** memengaruhi kehalusan penyaluran tenaga serta keselamatan berkendara:\n\n• **Genuine OEM:** Menjaga rasio gir bawaan pabrik dan ketahanan pakai jangka panjang untuk harian maupun touring.\n• **Aftermarket (seperti D.I.D X-Ring / RK / Supersprox):** Mengurangi gesekan putaran berkat profil seal X-Ring yang menahan pelumas lebih lama. Apabila memilih konversi ukuran rantai lebih ramping (mis. pitch 520), perlu diperhatikan bahwa umur pakainya lebih singkat daripada 525 dan memerlukan penyetelan kekencangan rantai lebih rutin.\n\nBerikut pilihan **OEM** dan **Aftermarket** yang kompatibel untuk **${bikeHeading}**:`,
       rationaleText: `**Alasan Pemilihan & Langkah Berikutnya:**\n• Pemasangan wajib memakai alat sambung *rivet link* terkalibrasi dan penyetelan jarak main rantai (*chain slack*) sesuai spesifikasi **${bikeHeading}**.\n• Klik **"Detail / Reservasi"** atau lanjutkan ke **Booking Pemasangan** di bengkel kami.`,
@@ -582,35 +788,154 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
     });
   }
 
-  // 6. TECHNICAL SYMPTOM / MECHANICAL TROUBLESHOOTING BEFORE GENERIC PRODUCT FALLBACK
-  const hasExplicitSymptom =
-    /\b(keluhan|bergetar|bunyi|berisik|berdecit|susah hidup|susah starter|brebet|keras|rembes|oleng|keteng|kopling selip|mesin mati|rpm naik turun|check engine|lampu indikator)\b/.test(
+  // 6. CONSULTATIVE SAFETY-FIRST SYMPTOM & TROUBLESHOOTING ENGINE (NEVER HARD-SELLS SPARE PARTS!)
+  // Triggered whenever customer asks about a symptom, noise, vibration, leak, or riding/touring safety,
+  // unless they explicitly ask to buy/compare/recommend a specific product!
+  const explicitShoppingIntent =
+    /\b(rekomendasi|cari part|cari sparepart|beli|mau ganti|ingin mengganti|bagusnya pakai oem|harga|stok|opsi oem|lihat opsi part)\b/.test(
       norm
     );
 
-  if (hasExplicitSymptom) {
+  const hasExplicitSymptom =
+    /\b(keluhan|bergetar|getar|bunyi|berisik|berdecit|decit|mendecit|susah hidup|susah starter|brebet|tersendat|ndut|keras|rembes|bocor|oleng|limbung|mantul|keteng|kopling selip|selip|mesin mati|rpm naik turun|check engine|lampu indikator|kurang pakem|ngempos|kendor|tarikan berat|aman digunakan|aman dipakai|aman untuk touring|aman gak|aman tidak|boleh dipakai jalan|panas banget|cepat panas)\b/.test(
+      norm
+    );
+
+  if (hasExplicitSymptom && !explicitShoppingIntent) {
     const bikeMention = exactBike
       ? `${exactBike.make} ${exactBike.model}`
       : detectedMake || "motor Anda";
+    const mentionsTouring = /\b(touring|perjalanan jauh|luar kota|jarak jauh)\b/.test(norm);
 
-    const causesGuide =
-      norm.includes("keteng") || norm.includes("berisik") || norm.includes("bunyi")
-        ? "Untuk keluhan bunyi berisik/keteng yang Anda sampaikan, ada beberapa kemungkinan penyebab yang perlu diperiksa secara bertahap:\n1. **Tensioner rantai keteng (cam chain tensioner)** mulai melemah sehingga rantai sedikit kendur saat tekanan oli belum penuh ketika mesin dingin.\n2. **Viskositas atau volume oli mesin** sudah menurun/berkurang sehingga pelumasan bagian atas silinder terlambat.\n3. **Celah katup (*valve clearance*)** yang sudah mulai keluar dari toleransi pabrik."
-        : norm.includes("starter") || norm.includes("hidup")
-        ? "Untuk keluhan motor sulit dinyalakan, beberapa hal awal yang aman untuk diperiksa antara lain:\n1. **Tegangan aki (battery voltage)** saat tombol starter ditekan—pada big bike kompresi tinggi, tegangan di bawah 12,2V sering menyebabkan starter berat.\n2. **Sensor keselamatan** seperti *side-stand switch* (standar samping), *clutch switch*, dan *kill switch*.\n3. **Kondisi busi & pasokan bahan bakar** apabila motor lama tidak digunakan."
-        : norm.includes("rembes") || norm.includes("keras") || norm.includes("shock")
-        ? "Untuk keluhan pada suspensi atau kebocoran oli fork, penyebab tersering meliputi:\n1. **Oil seal dan dust seal fork** mengeras atau tergores debu halus sehingga oli merembes ke tabung bawah.\n2. **Volume atau kekentalan oli suspensi** sudah tidak seragam kiri-kanan.\n3. **Setelan preload/damping** belum sesuai bobot pengendara. *Pastikan tetesan oli tidak mengenai piringan rem depan.*"
-        : "Untuk gejala yang Anda alami, pemeriksaan awal yang aman meliputi:\n1. Mencatat kapan gejala muncul (mesin dingin vs panas, kecepatan rendah vs pengereman, atau putaran RPM tertentu).\n2. Memeriksa level cairan utama (oli mesin, coolant, minyak rem) serta tekanan angin ban.\n3. Mengambil foto atau rekaman video singkat gejala lewat ikon klip kertas di bawah.";
+    // 6A. Brake Squeak / Brake Feel / Touring Safety Consultation (Standard Benchmark Flow + Smart Multi-Turn!)
+    if (/\b(rem|kampas|cakram|kaliper|brake|berdecit|decit|mendecit)\b/.test(norm)) {
+      const answeredClarification =
+        /\b(rem depan saja|rem belakang saja|keduanya|saat mengerem|terus menerus|masih normal|masih terasa normal)\b/.test(
+          norm
+        );
+
+      if (answeredClarification) {
+        const isContinuous = /\b(terus menerus|terus-menerus)\b/.test(norm);
+        const sideLabel = norm.includes("rem belakang")
+          ? "rem belakang"
+          : norm.includes("keduanya")
+          ? "rem depan dan belakang"
+          : "rem depan";
+
+        return cacheAndReturn(idempotencyKey, {
+          reply: `Terima kasih informasinya! Karena suara muncul di **${sideLabel}** ${
+            isContinuous
+              ? "secara terus-menerus saat roda berputar, kemungkinan piston kaliper sedikit seret (*dragging*) atau cakram mengalami sedikit ketidakrataan sehingga kampas terus bergesekan ringan."
+              : "hanya saat tuas rem ditarik sementara daya pengereman masih terasa normal, kemungkinan terbesar adalah penumpukan debu kampas, permukaan kampas yang sedikit mengeras (*glazing*), atau getaran pada *pin/shim* kaliper."
+          }\n\n**Rekomendasi langkah terbaik (tanpa langsung ganti spare part):**\n1. Lakukan **pembersihan kaliper, pin pengunci, dan permukaan cakram** menggunakan *brake cleaner* khusus rem.\n2. Ukur **sisa ketebalan kampas rem** secara fisik dan pastikan keausannya rata antara sisi kiri & kanan.\n3. Bila daging kampas masih tebal dan cakram rata, pembersihan & *re-greasing* pin kaliper umumnya sudah menyelesaikan bunyi decit tanpa perlu penggantian kampas.\n\nApakah Anda ingin menjadwalkan inspeksi & pembersihan rem sebelum berkendara jauh, atau sekalian melihat perbandingan spesifikasi kampas rem OEM vs Aftermarket sebagai referensi?`,
+          suggestHandover: false,
+          autoForwardToMechanic: false,
+          recommendedTargetMake: exactBike?.make || detectedMake || mechSpec,
+          actions: [
+            { label: "Booking Inspeksi & Servis Rem", href: "/portal?tab=booking", actionType: "booking" },
+            {
+              label: "Lihat Opsi Part Rem (Referensi)",
+              actionType: "quick_reply",
+              prompt: `Rekomendasi kampas rem OEM dan aftermarket untuk ${bikeMention}`,
+            },
+          ],
+        });
+      }
+
+      const touringAnswer = mentionsTouring
+        ? `**Apakah motor masih aman digunakan untuk touring?** Belum bisa dipastikan hanya dari suara berdecit. Jika suara disertai daya pengereman berkurang, tuas rem terasa tidak normal (terlalu dalam/keras), getaran kuat saat mengerem, kebocoran minyak rem, atau bunyi gesekan logam keras, **sebaiknya jangan lanjutkan perjalanan dan segera lakukan pemeriksaan**.\n\nUntuk persiapan touring, saya sangat menyarankan pemeriksaan sistem pengereman secara menyeluruh terlebih dahulu—mencakup ketebalan kampas, kerataan permukaan cakram, kebersihan piston kaliper, serta kondisi & level minyak rem.`
+        : `**Apakah motor masih aman digunakan?** Belum bisa dipastikan hanya dari suara atau gejala awal tanpa pemeriksaan fisik. Apabila gejala disertai daya pengereman berkurang, tuas terasa tidak normal, getaran kuat, kebocoran minyak rem, atau suara gesekan logam, **sebaiknya hentikan penggunaan dan segera lakukan inspeksi bengkel**.\n\n**Langkah pemeriksaan awal yang aman:** Periksa visual ketebalan daging kampas rem dari celah kaliper, pastikan tidak ada bekas minyak/oli di permukaan cakram, dan cek jendela level minyak rem di master silinder.`;
+
+      return cacheAndReturn(idempotencyKey, {
+        reply: `Suara berdecit atau gejala tidak biasa pada rem **${bikeMention}** tidak selalu berarti komponen rem sudah rusak parah, tetapi kondisi ini **perlu diperiksa sebelum motor dipakai berkendara jauh${
+          mentionsTouring ? " seperti touring" : ""
+        }**.\n\nAda beberapa kemungkinan penyebab yang umum terjadi, antara lain:\n\n1. **Debu atau kotoran pada sistem pengereman.** Serbuk kampas, pasir halus, atau kotoran jalan yang menempel pada celah kampas dan permukaan cakram dapat menimbulkan suara saat rem bekerja.\n2. **Permukaan kampas rem atau cakram mengeras (*glazing*) / tidak rata.** Permukaan gesek yang mengilap akibat panas berulang atau alur cakram yang tidak rata dapat memicu bunyi decit.\n3. **Kondisi dan ketebalan kampas rem.** Kampas yang mulai menipis atau aus tidak merata dapat memengaruhi efektivitas serta konsistensi pengereman.\n4. **Getaran pada komponen rem.** Pin pengunci, *shim* peredam getaran, atau dudukan kaliper yang kotor/kurang presisi juga sering menimbulkan resonansi bunyi.\n\n**Dampak jika diabaikan:** Gesekan berlebih dapat menggores piringan cakram, memperpanjang jarak pengereman, dan menurunkan rasa aman terutama di jalan menurun atau kondisi hujan.\n\n${touringAnswer}\n\nAgar saya dapat membantu mengarahkan pemeriksaan dengan lebih tepat, boleh diinformasikan:\n• Apakah suara muncul saat **rem depan, rem belakang, atau keduanya**?\n• Apakah bunyi hanya muncul **saat tuas rem ditarik** atau terdengar terus-menerus saat roda berputar?\n• Apakah **daya pengereman** saat ini masih terasa normal?\n\n*Catatan:* Penjelasan ini merupakan panduan konsultasi awal dari **Asisten AI Mekanik** melalui kanal **${mechName}** (bukan diagnosis pasti). Jika dibutuhkan pemeriksaan langsung, **${mechName}** siap menangani di bengkel.`,
+        suggestHandover: false,
+        autoForwardToMechanic: false,
+        recommendedTargetMake: exactBike?.make || detectedMake || mechSpec,
+        actions: [
+          {
+            label: "Rem depan saat mengerem",
+            actionType: "quick_reply",
+            prompt: "Suara decit muncul dari rem depan saja saat mengerem, daya rem masih terasa normal.",
+          },
+          {
+            label: "Jadwalkan Inspeksi Rem",
+            href: "/portal?tab=booking",
+            actionType: "booking",
+          },
+          {
+            label: `Tanya ${mechName.split(" ")[0]} Langsung`,
+            actionType: "quick_reply",
+            prompt: "Tolong sambungkan agar mekanik asli membalas langsung keluhan ini.",
+          },
+        ],
+      });
+    }
+
+    // 6B. Engine Noise / Cam Chain / Valve / Brebet / Stalling / Overheating
+    if (
+      /\b(mesin|keteng|klep|brebet|tersendat|ndut|mati|rpm|panas|overheat|tarikan berat)\b/.test(
+        norm
+      )
+    ) {
+      return cacheAndReturn(idempotencyKey, {
+        reply: `Keluhan pada area mesin **${bikeMention}** perlu dievaluasi secara cermat sebelum memutuskan penggantian komponen apa pun, karena gejala serupa dapat berasal dari beberapa sumber berbeda.\n\n**Kemungkinan penyebab yang umum:**\n1. **Sistem pelumasan atau kekentalan oli.** Volume oli yang berkurang atau sudah melewati jadwal ganti dapat membuat suara mekanis bagian atas silinder (noken as, rantai keteng, *tensioner*) terdengar lebih kasar.\n2. **Penyetelan celah katup (*valve clearance*) atau tensioner keteng.** Terutama bila bunyi muncul saat mesin dingin atau pada putaran RPM tertentu.\n3. **Suplai udara, bahan bakar, atau pengapian.** Filter udara kotor, busi melemah, atau sensor throttle/injektor yang kotor dapat memicu tarikan tersendat (*brebet*) dan RPM tidak stabil.\n4. **Sistem pendinginan** (jika terasa panas berlebih): level *coolant* kurang, sirip radiator tersumbat, atau kipas tidak bekerja di suhu ambang.\n\n**Dampak jika diabaikan:** Pemaksaan berkendara dalam kondisi pelumasan atau pendinginan tidak optimal berisiko mempercepat keausan komponen internal mesin.\n\n**Langkah pemeriksaan awal yang aman:** Periksa kaca intip/dipstick level oli saat motor tegak, cek ketinggian cairan coolant di tabung reservoir saat mesin dingin, dan hindari memacu RPM tinggi sebelum sumber bunyi/gejala dipastikan.\n\nBoleh bantu konfirmasi:\n• Apakah gejala muncul saat **mesin dingin, saat sudah panas, atau sepanjang waktu**?\n• Kapan terakhir kali **ganti oli dan servis berkala** dilakukan?\n• Apakah ada **lampu indikator *check engine*** yang menyala di panel instrumen?`,
+        suggestHandover: false,
+        autoForwardToMechanic: false,
+        recommendedTargetMake: exactBike?.make || detectedMake || mechSpec,
+        actions: [
+          { label: "Jadwalkan Inspeksi Mesin", href: "/portal?tab=booking", actionType: "booking" },
+          {
+            label: `Tanya ${mechName.split(" ")[0]} Langsung`,
+            actionType: "quick_reply",
+            prompt: "Tolong sambungkan agar mekanik asli membalas langsung keluhan ini.",
+          },
+        ],
+      });
+    }
+
+    // 6C. Suspension / Handling / Steering / Wobble / Fork Leak
+    if (/\b(shock|suspensi|fork|rembes|keras|mantul|oleng|limbung|stang|komstir)\b/.test(norm)) {
+      return cacheAndReturn(idempotencyKey, {
+        reply: `Kendala pada suspensi atau kestabilan kemudi **${bikeMention}** berkaitan langsung dengan kendali motor di tikungan dan saat pengereman, sehingga sangat disarankan tidak langsung mengganti komponen sebelum diperiksa menyeluruh.\n\n**Kemungkinan penyebab:**\n1. **Tekanan angin ban & keausan profil ban tidak merata**—sering menjadi penyebab utama motor terasa limbung atau berat saat berbelok.\n2. **Setelan *preload* dan *damping* suspensi** belum sesuai bobot pengendara/beban barang.\n3. **Oil seal / dust seal fork melemah** atau volume oli tabung tidak seimbang kiri-kanan (bila terlihat basah/rembes di as shock).\n4. **Bearing komstir (*steering bearing*) atau bearing roda** mulai aus/longgar.\n\n**Arahan keselamatan:** Jika terdapat rembesan oli pada fork depan, **pastikan oli tidak menetes ke piringan cakram atau ban depan** karena sangat licin dan berbahaya. Untuk perjalanan jauh${
+          mentionsTouring ? " seperti touring" : ""
+        }, sebaiknya lakukan pemeriksaan suspensi, komstir, dan tekanan ban terlebih dahulu.\n\nAgar saya bisa membantu mengarahkan pengecekan:\n• Apakah kendala terasa di **bagian depan (fork/stang)** atau **belakang**?\n• Apakah terlihat **jejak basah oli** pada as shock depan atau tabung belakang?\n• Apakah tekanan ban baru dicek dalam 1 minggu terakhir?`,
+        suggestHandover: false,
+        autoForwardToMechanic: false,
+        recommendedTargetMake: exactBike?.make || detectedMake || mechSpec,
+        actions: [
+          { label: "Booking Cek Suspensi", href: "/portal?tab=booking", actionType: "booking" },
+          {
+            label: `Tanya ${mechName.split(" ")[0]} Langsung`,
+            actionType: "quick_reply",
+            prompt: "Tolong sambungkan agar mekanik asli membalas langsung keluhan ini.",
+          },
+        ],
+      });
+    }
+
+    // 6D. Drivetrain / Chain / Clutch / Battery / Electrical / General Symptom
+    const specificCauses =
+      /\b(aki|starter|hidup|lampu|kelistrikan|check engine)\b/.test(norm)
+        ? "1. **Tegangan aki menurun atau terminal longgar/berkerak** sehingga daya *cranking* starter melemah.\n2. **Sensor keselamatan** (*side-stand switch*, *clutch switch*, atau *kill switch*) kotor/tidak terhubung penuh.\n3. **Sistem pengisian (regulator/stator) atau busi/koil** perlu diukur tegangannya dengan multimeter dan *scanner* ECU."
+        : /\b(rantai|kendor|gir|kopling|selip|oper gigi)\b/.test(norm)
+        ? "1. **Kekencangan rantai (*chain slack*)** keluar dari toleransi atau rantai kering sehingga menimbulkan bunyi dan hentakan.\n2. **Kesejajaran roda belakang** bergeser atau karet *chain slider* mulai aus.\n3. **Setelan gerak bebas tuas kopling (*free play*)** terlalu rapat/longgar sehingga terasa selip atau keras saat pindah gigi."
+        : "1. **Kondisi penyetelan & kebersihan komponen terkait** (kotoran, kekencangan baut/penyetelan berkala).\n2. **Kualitas & level fluida pendukung** (oli mesin, minyak rem, cairan pendingin).\n3. **Keausan bertahap komponen bergerak** yang perlu diukur toleransinya secara fisik di bengkel.";
 
     return cacheAndReturn(idempotencyKey, {
-      reply: `Baik, saya pahami keluhan pada **${bikeMention}**.\n\n${causesGuide}\n\n*Catatan Transparansi:* Panduan awal ini diproses oleh **Asisten AI Mekanik** agar Anda segera memperoleh arahan aman tanpa menunggu lama. Kepastian diagnosis mekanis tetap memerlukan pemeriksaan fisik langsung oleh **${mechName} (Spesialis ${mechSpec})** yang telah menerima notifikasi pesan ini dan dapat mengambil alih percakapan kapan saja.`,
-      suggestHandover: true,
+      reply: `Terima kasih telah menjelaskan keluhan pada **${bikeMention}**. Gejala tersebut tidak selalu mengharuskan penggantian komponen secara langsung—langkah terbaik adalah memahami kemungkinan penyebabnya dan memastikan keamanan berkendara terlebih dahulu.\n\n**Beberapa kemungkinan penyebab awal:**\n${specificCauses}\n\n**Arahan keamanan & pemeriksaan awal:**\n• ${
+        mentionsTouring
+          ? "Sebelum menempuh perjalanan touring, sebaiknya gejala ini diperiksa terlebih dahulu agar tidak berkembang menjadi kendala di tengah rute."
+          : "Amati kapan gejala paling terasa (saat dingin/panas, kecepatan rendah/tinggi, atau akselerasi/pengereman)."
+      }\n• Jika muncul tanda bahaya seperti kehilangan daya rem, bau bahan bakar/hangus, kebocoran cairan, atau getaran ekstrem, segera hentikan pemakaian dan hubungi bengkel.\n• Anda juga dapat mengirim foto/video singkat gejala melalui tombol klip kertas agar **${mechName}** dapat melihat kondisinya.\n\nBoleh diinformasikan lebih lanjut:\n• Sejak kapan gejala ini mulai terasa?\n• Apakah terjadi setelah hujan, cuci motor, atau perjalanan jauh terakhir?`,
+      suggestHandover: false,
       autoForwardToMechanic: false,
       recommendedTargetMake: exactBike?.make || detectedMake || mechSpec,
       actions: [
         { label: "Booking Inspeksi Bengkel", href: "/portal?tab=booking", actionType: "booking" },
         {
-          label: `Minta ${mechName.split(" ")[0]} Balas Langsung`,
+          label: `Tanya ${mechName.split(" ")[0]} Langsung`,
           actionType: "quick_reply",
           prompt: "Tolong sambungkan agar mekanik asli membalas langsung keluhan ini.",
         },
