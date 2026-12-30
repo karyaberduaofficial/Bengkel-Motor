@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Moon, Printer, ShieldCheck, Sun } from "lucide-react";
-import { BrandLogo } from "@/components/BrandLogo";
+import { BrandEmblem } from "@/components/BrandLogo";
 import { QrCodeSvg } from "@/components/QrCodeSvg";
 import { useMotocraft } from "@/lib/store";
 import { APPENDIX_A_COMPLETION_MESSAGE } from "@/data/motocraft-data";
@@ -77,29 +77,95 @@ export default function InvoicePdfPage() {
         Total vertical rhythm tuned to ~195mm so Header, Customer/Bike, Table, Totals,
         Documentation Photos, AND Scannable Verification QR Code always fit cleanly on Page 1.
       */}
-      <article className="print-sheet max-w-[820px] mx-auto bg-[#FFFFFF] text-[#14171C] rounded-xl shadow-2xl p-6 sm:p-8 print:p-0 print:rounded-none print:shadow-none space-y-4 print:space-y-3 border border-[#D4CEC2] print:border-0">
-        {/* 1. Header */}
-        <header className="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b-2 border-[#14171C]">
-          <div>
-            <BrandLogo size={30} variant="mono" />
-            <div className="text-[10.5px] font-bold text-[#6B4A1C] tracking-wide mt-1">
-              Premium Motorcycle Workshop &amp; Detailing Studio
-            </div>
-            <div className="text-[10.5px] text-[#4A505A]">
-              Jl. Kemang Selatan Raya No. 88, Jakarta Selatan • Telp: +62 21-7190-4400
-            </div>
+      <article className="print-sheet max-w-[820px] mx-auto bg-[#FFFFFF] text-[#14171C] rounded-xl shadow-2xl p-6 sm:p-8 print:p-0 print:rounded-none print:shadow-none space-y-4 print:space-y-2.5 border border-[#D4CEC2] print:border-0">
+        {/* 1. Executive Official Document Header */}
+        <header className="space-y-3 print:space-y-2.5 pb-3.5 print:pb-3 border-b-[1.5px] border-[#14171C]">
+          {/* Dual-tone precision workshop letterhead rule */}
+          <div className="flex h-1 w-full rounded-full overflow-hidden">
+            <div className="w-[34%] bg-[#875E25]" />
+            <div className="flex-1 bg-[#14171C]" />
           </div>
-          <div className="text-left sm:text-right">
-            <h1 className="font-display text-lg font-bold tracking-wider uppercase text-[#14171C]">
-              {isDetailingInvoice
-                ? "Invoice Layanan Detailing & Treatment"
-                : "Invoice & Laporan Servis"}
-            </h1>
-            <div className="font-mono text-[11.5px] text-[#353B45] mt-0.5">
-              No: <strong>{inv.invoiceNumber}</strong> • {inv.issuedDate}
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 print:grid-cols-12 gap-4 items-stretch">
+            {/* Left: Official Workshop Identity */}
+            <div className="sm:col-span-7 print:col-span-7 flex flex-col justify-center gap-2.5">
+              <div className="flex items-center gap-3">
+                <div className="shrink-0 p-1 rounded-md border border-[#D8D1C4] bg-[#FAF8F4]">
+                  <BrandEmblem size={42} mono />
+                </div>
+                <div className="min-w-0">
+                  <div className="font-display text-[17px] font-extrabold tracking-[0.13em] leading-tight text-[#14171C]">
+                    JATI MOTOR ATELIER
+                  </div>
+                  <div className="text-[8.5px] font-bold uppercase tracking-[0.17em] text-[#875E25] mt-0.5">
+                    Premium Motorcycle Workshop &amp; Detailing Studio
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-l-2 border-[#C79A5B] pl-2.5 space-y-0.5 text-[10px] leading-[1.4] text-[#3F4650]">
+                <div className="font-medium text-[#1F242C]">
+                  Jl. Kemang Selatan Raya No. 88, Jakarta Selatan 12560
+                </div>
+                <div>
+                  Telp: <span className="font-mono">+62 21-7190-4400</span> • Email:{" "}
+                  <span className="font-mono">layanan@jatimotoratelier.id</span>
+                </div>
+                <div className="text-[9.5px] text-[#5A616E]">
+                  Spesialis Ducati • BMW Motorrad • Kawasaki • Aprilia
+                </div>
+              </div>
             </div>
-            <div className="font-mono text-[11px] text-[#0F5C54] font-bold">
-              Ref WO: {inv.workOrderNumber} • {inv.paymentMethod || "Menunggu Pembayaran"}
+
+            {/* Right: Official Document Identity Panel */}
+            <div className="sm:col-span-5 print:col-span-5 rounded-md border border-[#D8D1C4] bg-[#FAF8F4] px-3.5 py-2.5 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[8.5px] font-bold uppercase tracking-[0.15em] text-[#7A5724]">
+                    Dokumen Resmi • A4
+                  </span>
+                  {inv.paymentStatus === "Paid" ? (
+                    <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[8.5px] font-extrabold uppercase tracking-[0.1em] bg-[#0F5C54]/12 border border-[#0F5C54]/35 text-[#0F5C54]">
+                      <CheckCircle2 className="w-2.5 h-2.5" /> Lunas
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[8.5px] font-extrabold uppercase tracking-[0.1em] bg-[#9E6714]/12 border border-[#9E6714]/40 text-[#7A4D09]">
+                      {inv.paymentStatus === "Unpaid" ? "Belum Lunas" : inv.paymentStatus}
+                    </span>
+                  )}
+                </div>
+
+                <h1 className="font-display text-[13.5px] font-extrabold tracking-[0.05em] uppercase leading-snug text-[#14171C] mt-1 pb-1.5 border-b border-[#E3DDD2]">
+                  {isDetailingInvoice
+                    ? "Invoice Layanan Detailing & Treatment"
+                    : "Invoice & Laporan Servis"}
+                </h1>
+              </div>
+
+              <dl className="mt-1.5 space-y-0.5 text-[10px] leading-snug">
+                <div className="flex items-baseline justify-between gap-2">
+                  <dt className="text-[#5A616E]">No. Dokumen</dt>
+                  <dd className="font-mono font-bold text-[#14171C] text-right">
+                    {inv.invoiceNumber}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <dt className="text-[#5A616E]">Tanggal Terbit</dt>
+                  <dd className="font-mono text-[#2E343D] text-right">{inv.issuedDate}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <dt className="text-[#5A616E]">Ref. Work Order</dt>
+                  <dd className="font-mono font-semibold text-[#0F5C54] text-right">
+                    {inv.workOrderNumber}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <dt className="text-[#5A616E]">Metode Bayar</dt>
+                  <dd className="font-medium text-[#2E343D] text-right">
+                    {inv.paymentMethod || "Menunggu Pembayaran"}
+                  </dd>
+                </div>
+              </dl>
             </div>
           </div>
         </header>

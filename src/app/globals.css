@@ -65,6 +65,9 @@
   --mc-carbon-b: rgba(199, 154, 91, 0.018);
   --mc-motif-color: rgba(199, 154, 91, 0.11);
   --mc-silhouette-color: rgba(199, 154, 91, 0.095);
+  --mc-wheel-color: rgba(199, 154, 91, 0.165);
+  --mc-wheel-accent: rgba(46, 163, 151, 0.145);
+  --mc-wheel-aura: radial-gradient(circle, rgba(199, 154, 91, 0.16) 0%, rgba(46, 163, 151, 0.06) 48%, transparent 72%);
   --mc-glow-top: radial-gradient(circle, rgba(199, 154, 91, 0.16) 0%, transparent 68%);
   --mc-glow-bottom: radial-gradient(circle, rgba(46, 163, 151, 0.13) 0%, transparent 72%);
   --mc-glow-mid: radial-gradient(ellipse 65% 55% at 50% 50%, rgba(199, 154, 91, 0.085) 0%, rgba(46, 163, 151, 0.045) 48%, transparent 76%);
@@ -120,6 +123,9 @@
   --mc-carbon-b: rgba(135, 94, 37, 0.022);
   --mc-motif-color: rgba(135, 94, 37, 0.13);
   --mc-silhouette-color: rgba(135, 94, 37, 0.11);
+  --mc-wheel-color: rgba(135, 94, 37, 0.155);
+  --mc-wheel-accent: rgba(21, 117, 107, 0.13);
+  --mc-wheel-aura: radial-gradient(circle, rgba(182, 134, 68, 0.13) 0%, rgba(21, 117, 107, 0.05) 52%, transparent 74%);
   --mc-glow-top: radial-gradient(circle, rgba(199, 154, 91, 0.2) 0%, transparent 68%);
   --mc-glow-bottom: radial-gradient(circle, rgba(21, 117, 107, 0.13) 0%, transparent 72%);
   --mc-glow-mid: radial-gradient(ellipse 65% 55% at 50% 50%, rgba(182, 134, 68, 0.11) 0%, rgba(21, 117, 107, 0.05) 48%, transparent 76%);
@@ -190,6 +196,18 @@ body {
 
 .mc-backdrop-silhouette {
   color: var(--mc-silhouette-color);
+}
+
+.mc-backdrop-wheel {
+  color: var(--mc-wheel-color);
+}
+
+.mc-backdrop-wheel-accent {
+  color: var(--mc-wheel-accent);
+}
+
+.mc-wheel-aura {
+  background: var(--mc-wheel-aura);
 }
 
 .tabular-nums {
@@ -1645,17 +1663,50 @@ body {
 
   .mc-gear-spin-slow {
     animation: mc-gear-cw 48s linear infinite;
+    transform-box: fill-box;
     transform-origin: center;
   }
 
   .mc-gear-spin-reverse {
     animation: mc-gear-ccw 68s linear infinite;
+    transform-box: fill-box;
     transform-origin: center;
   }
 
   .mc-rotor-float {
     animation: mc-gear-cw 92s linear infinite;
     transform-origin: center;
+  }
+
+  /* Continuous smooth GPU-composited rotations for interlocking gears, forged wheel & technical sprocket rings */
+  .mc-rot-gear-cw {
+    animation: mc-gear-cw 52s linear infinite;
+    transform-box: view-box;
+    will-change: transform;
+  }
+
+  .mc-rot-pinion-ccw {
+    animation: mc-gear-ccw 32.5s linear infinite;
+    transform-box: view-box;
+    will-change: transform;
+  }
+
+  .mc-rot-wheel-ccw {
+    animation: mc-gear-ccw 74s linear infinite;
+    transform-box: view-box;
+    will-change: transform;
+  }
+
+  .mc-rot-sprocket-cw {
+    animation: mc-gear-cw 88s linear infinite;
+    transform-box: view-box;
+    will-change: transform;
+  }
+
+  .mc-rot-vernier-ccw {
+    animation: mc-gear-ccw 58s linear infinite;
+    transform-box: view-box;
+    will-change: transform;
   }
 
   .mc-ambient-glow-drift {
@@ -1797,6 +1848,11 @@ dialog.mc-dialog[open]::backdrop {
   }
   .no-print {
     display: none !important;
+  }
+  .print-sheet,
+  .print-sheet * {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
   }
   .print-sheet {
     box-shadow: none !important;
