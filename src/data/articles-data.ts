@@ -324,7 +324,7 @@ export const DEEP_EDITORIAL_ARTICLES: DeepEditorialArticle[] = [
       "Jadwalkan servis & reservasi part minimal 7 hari sebelum tanggal keberangkatan.",
       "Bawa tire repair kit tubeless, pompa portabel elektrik, sarung tangan cadangan, dan jas hujan berkualitas.",
       "Rencanakan jeda istirahat setiap 90–120 menit untuk hidrasi dan mencegah kelelahan reaksi.",
-      "Simpan salinan Digital Service Passport (tersedia offline di PWA MOTOCRAFT) untuk referensi cepat di perjalanan.",
+      "Simpan salinan Digital Service Passport (tersedia offline di PWA Jati Motor Atelier) untuk referensi cepat di perjalanan.",
     ],
     safetyNote:
       "Hindari memasang ban baru atau kampas rem baru tepat di pagi hari keberangkatan tanpa masa adaptasi (scrub-in / bedding-in) minimal 100 km secara bertahap.",
@@ -407,7 +407,7 @@ export const DEEP_EDITORIAL_ARTICLES: DeepEditorialArticle[] = [
       "Dokumentasikan setiap servis berkala agar riwayat teknis kendaraan tetap transparan dan bernilai tinggi.",
     ],
     safetyNote:
-      "Angka interval dalam artikel ini bersifat edukatif umum; acuan final setiap pekerjaan di MOTOCRAFT selalu merujuk pada Workshop Service Manual resmi sesuai nomor rangka dan tahun produksi kendaraan.",
+      "Angka interval dalam artikel ini bersifat edukatif umum; acuan final setiap pekerjaan di Jati Motor Atelier selalu merujuk pada Workshop Service Manual resmi sesuai nomor rangka dan tahun produksi kendaraan.",
     conclusion:
       "Perawatan berbasis jenis dan kapasitas mesin memastikan biaya perawatan lebih terukur, performa tetap mendekati kondisi keluar pabrik, dan keselamatan berkendara selalu terjaga.",
   },

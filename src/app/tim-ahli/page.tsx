@@ -124,7 +124,7 @@ export default function TimAhliPage() {
                 Struktur Tenaga Kerja Bengkel • {STAFF_DIRECTORY.length} Profil Terintegrasi
               </div>
               <h1 className="font-display text-2xl sm:text-4xl font-bold text-ivory mt-1 mc-text-reveal">
-                Tim Ahli Jati Motor Atelier (MOTOCRAFT)
+                Tim Ahli Jati Motor Atelier
               </h1>
               <p className="text-xs sm:text-sm text-muted max-w-3xl mt-2 leading-relaxed">
                 Menghimpun <strong className="text-ivory">12 mekanik spesialis pabrikan</strong> (3
@@ -152,7 +152,7 @@ export default function TimAhliPage() {
               halaman ini menggunakan potret dewasa berlisensi yang unik per personel sebagai
               representasi visual peran sembari pemutakhiran dokumentasi fotografi resmi internal
               bengkel. Tidak ada klaim sertifikasi pabrikan fiktif; seluruh kompetensi mengacu pada
-              standar operasional internal Jati Motor Atelier (MOTOCRAFT).
+              standar operasional internal Jati Motor Atelier.
             </span>
           </div>
         </section>
@@ -270,13 +270,13 @@ export default function TimAhliPage() {
             <div className="lg:col-span-7 mc-panel overflow-hidden grid grid-cols-1 sm:grid-cols-2">
               <img
                 src="/images/motocraft/workshop_service.jpg"
-                alt="Service bay hidrolik Jati Motor Atelier MOTOCRAFT"
+                alt="Service bay hidrolik Jati Motor Atelier"
                 loading="lazy"
                 className="w-full h-full min-h-[240px] object-cover object-center"
               />
               <img
                 src="/images/detailing/moto_detailing_studio.jpg"
-                alt="Area Detailing Studio Jati Motor Atelier MOTOCRAFT"
+                alt="Area Detailing Studio Jati Motor Atelier"
                 loading="lazy"
                 className="w-full h-full min-h-[240px] object-cover object-center border-t sm:border-t-0 sm:border-l border-[color:var(--mc-line)]"
               />
@@ -286,7 +286,7 @@ export default function TimAhliPage() {
               <div className="space-y-3">
                 <div className="mc-eyebrow">Fasilitas Bengkel &amp; Studio</div>
                 <h2 className="font-display text-2xl font-bold text-ivory">
-                  Jati Motor Atelier (MOTOCRAFT) — Flagship Workshop
+                  Jati Motor Atelier — Flagship Workshop
                 </h2>
                 <ul className="space-y-2.5 text-xs text-muted">
                   <li className="flex items-center gap-2.5">

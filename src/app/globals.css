@@ -196,6 +196,20 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Theme-aware Jati Motor Atelier logo visibility (zero SSR hydration flash) */
+.jma-logo-dark-only {
+  display: block;
+}
+.jma-logo-light-only {
+  display: none;
+}
+[data-theme="light"] .jma-logo-dark-only {
+  display: none;
+}
+[data-theme="light"] .jma-logo-light-only {
+  display: block;
+}
+
 @layer components {
   /* Scroll-invariant balanced header bar */
   .mc-header {

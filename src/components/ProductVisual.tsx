@@ -24,6 +24,7 @@ interface ProductVisualProps {
   >;
   className?: string;
   compact?: boolean;
+  showWatermark?: boolean;
 }
 
 function getCategoryIcon(category: string) {
@@ -62,7 +63,12 @@ function getCategoryIcon(category: string) {
  * informative technical-spec placeholder when an exact SKU/subcategory photo is not yet available.
  * Never shows an unrelated component photo pretending to be the product.
  */
-export function ProductVisual({ product, className = "", compact = false }: ProductVisualProps) {
+export function ProductVisual({
+  product,
+  className = "",
+  compact = false,
+  showWatermark = true,
+}: ProductVisualProps) {
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
@@ -73,13 +79,38 @@ export function ProductVisual({ product, className = "", compact = false }: Prod
 
   if (hasRealPhoto) {
     return (
-      <img
-        src={product.imageUrl}
-        alt={product.name}
-        loading="lazy"
-        onError={() => setImgFailed(true)}
-        className={`w-full h-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06] ${className}`}
-      />
+      <div className="relative w-full h-full overflow-hidden">
+        <img
+          src={product.imageUrl}
+          alt={product.name}
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+          className={`w-full h-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06] ${className}`}
+        />
+        {showWatermark ? (
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none select-none absolute z-[2] inline-flex items-center rounded bg-[#0d1016]/45 backdrop-blur-[2px] border border-white/15 ${
+              compact
+                ? "bottom-1.5 right-1.5 p-1 opacity-75"
+                : "bottom-2 right-2 gap-1.5 px-2 py-1 opacity-70 transition-opacity duration-300 group-hover:opacity-90"
+            }`}
+          >
+            <img
+              src="/brand/jma-emblem-mono-light.png"
+              alt=""
+              width={compact ? 12 : 14}
+              height={compact ? 12 : 14}
+              className="object-contain shrink-0 opacity-90"
+            />
+            {!compact ? (
+              <span className="font-display text-[8px] font-semibold tracking-[0.14em] uppercase text-[#f4f1eb]/85 leading-none whitespace-nowrap">
+                Jati Motor Atelier
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     );
   }
 

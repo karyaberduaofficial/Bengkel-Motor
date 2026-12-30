@@ -123,7 +123,7 @@ function DetailingCatalogInner() {
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md border border-bronze/45 bg-bronze/10">
                 <Droplets className="w-3.5 h-3.5 text-bronze" />
                 <span className="mc-eyebrow">
-                  Detailing &amp; Treatment Studio • Jati Motor Atelier (MOTOCRAFT)
+                  Detailing &amp; Treatment Studio • Jati Motor Atelier
                 </span>
               </div>
               <h1 className="font-display text-2xl sm:text-4xl font-bold text-ivory leading-tight mc-text-reveal">

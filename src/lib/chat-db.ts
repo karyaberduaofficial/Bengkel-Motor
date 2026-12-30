@@ -57,9 +57,9 @@ export function buildConversationId(customerId: string, mechanicId?: string | nu
 }
 
 export function formatMechanicSenderName(user: Pick<UserAccount, "fullName" | "role">): string {
-  if (user.role === "head_mechanic") return `${user.fullName} – Kepala Mekanik MOTOCRAFT`;
-  if (user.role === "admin") return `${user.fullName} – Admin MOTOCRAFT`;
-  return `${user.fullName} – Mekanik MOTOCRAFT`;
+  if (user.role === "head_mechanic") return `${user.fullName} – Kepala Mekanik Jati Motor Atelier`;
+  if (user.role === "admin") return `${user.fullName} – Admin Jati Motor Atelier`;
+  return `${user.fullName} – Mekanik Jati Motor Atelier`;
 }
 
 export function formatStaffRoleLabel(user: Pick<UserAccount, "role" | "specialtyMake" | "department">): string {
@@ -264,7 +264,7 @@ function buildSeedWelcomeMessage(convId: string, mechanic: UserAccount): ChatMes
     senderRoleLabel: "Asisten AI Mekanik",
     senderAvatarUrl: mechanic.avatarUrl,
     senderSpecialty: spec,
-    text: `Halo! Anda terhubung ke ruang konsultasi **${mechanic.fullName} (Spesialis ${spec})** di Jati Motor Atelier (MOTOCRAFT).\n\nRespons awal pada percakapan ini diproses otomatis oleh **Asisten AI Mekanik** agar pertanyaan Anda mengenai keluhan motor, servis berkala, modifikasi, maupun perbandingan spare part OEM & Aftermarket langsung terjawab cepat. **${mechanic.fullName}** juga menerima notifikasi dan dapat mengambil alih percakapan secara langsung kapan saja.`,
+    text: `Halo! Anda terhubung ke ruang konsultasi **${mechanic.fullName} (Spesialis ${spec})** di Jati Motor Atelier.\n\nRespons awal pada percakapan ini diproses otomatis oleh **Asisten AI Mekanik** agar pertanyaan Anda mengenai keluhan motor, servis berkala, modifikasi, maupun perbandingan spare part OEM & Aftermarket langsung terjawab cepat. **${mechanic.fullName}** juga menerima notifikasi dan dapat mengambil alih percakapan secara langsung kapan saja.`,
     actions: [
       {
         label: "Knalpot Ninja ZX-4RR",

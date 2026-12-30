@@ -3,57 +3,158 @@ import React from "react";
 interface BrandLogoProps {
   size?: number;
   withTagline?: boolean;
-  variant?: "auto" | "mono";
+  variant?: "auto" | "mono" | "mono-light";
+  layout?: "horizontal" | "primary";
 }
 
-export function BrandEmblem({ size = 34, mono = false }: { size?: number; mono?: boolean }) {
-  const stroke = mono ? "#14171C" : "var(--mc-bronze)";
+export function BrandEmblem({
+  size = 34,
+  mono = false,
+  monoLight = false,
+}: {
+  size?: number;
+  mono?: boolean;
+  monoLight?: boolean;
+}) {
+  if (monoLight) {
+    return (
+      <img
+        src="/brand/jma-emblem-mono-light.png"
+        alt=""
+        width={size}
+        height={size}
+        aria-hidden="true"
+        className="shrink-0 object-contain select-none"
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+
+  if (mono) {
+    return (
+      <img
+        src="/brand/jma-emblem-mono-dark.png"
+        alt=""
+        width={size}
+        height={size}
+        aria-hidden="true"
+        className="shrink-0 object-contain select-none"
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 64 64"
-      fill="none"
+    <span
+      className="relative inline-flex items-center justify-center shrink-0 select-none"
+      style={{ width: size, height: size }}
       aria-hidden="true"
-      className="shrink-0"
     >
-      <path d="M32 5L55 18V46L32 59L9 46V18L32 5Z" stroke={stroke} strokeWidth="2.5" />
-      <path
-        d="M32 11L49.5 21V43L32 53L14.5 43V21L32 11Z"
-        stroke={stroke}
-        strokeOpacity="0.34"
-        strokeWidth="1.2"
+      <img
+        src="/brand/jma-emblem-dark.png"
+        alt=""
+        width={size}
+        height={size}
+        className="jma-logo-dark-only w-full h-full object-contain"
       />
-      <path
-        d="M18 42V23H25L32 33.5L39 23H46V42H40.5V31.5L33.5 41H30.5L23.5 31.5V42H18Z"
-        fill={stroke}
+      <img
+        src="/brand/jma-emblem-light.png"
+        alt=""
+        width={size}
+        height={size}
+        className="jma-logo-light-only w-full h-full object-contain"
       />
-      <rect x="28" y="45" width="8" height="2.4" rx="1.2" fill={stroke} />
-    </svg>
+    </span>
   );
 }
 
-export function BrandLogo({ size = 32, withTagline = false, variant = "auto" }: BrandLogoProps) {
+export function BrandLogo({
+  size = 32,
+  withTagline = false,
+  variant = "auto",
+  layout = "horizontal",
+}: BrandLogoProps) {
   const isMono = variant === "mono";
+  const isMonoLight = variant === "mono-light";
+
+  if (layout === "primary") {
+    const primaryWidth = Math.round(size * 4.4);
+    const primaryHeight = Math.round(primaryWidth * (660 / 900));
+    if (isMono) {
+      return (
+        <img
+          src="/brand/jma-logo-mono-dark.png"
+          alt="Jati Motor Atelier"
+          width={primaryWidth}
+          height={primaryHeight}
+          className="object-contain select-none"
+          style={{ width: primaryWidth, height: "auto" }}
+        />
+      );
+    }
+    if (isMonoLight) {
+      return (
+        <img
+          src="/brand/jma-logo-mono-light.png"
+          alt="Jati Motor Atelier"
+          width={primaryWidth}
+          height={primaryHeight}
+          className="object-contain select-none"
+          style={{ width: primaryWidth, height: "auto" }}
+        />
+      );
+    }
+    return (
+      <span className="inline-block select-none" style={{ width: primaryWidth }}>
+        <img
+          src="/brand/jma-logo-primary-dark.png"
+          alt="Jati Motor Atelier"
+          width={primaryWidth}
+          height={primaryHeight}
+          className="jma-logo-dark-only w-full h-auto object-contain"
+        />
+        <img
+          src="/brand/jma-logo-primary-light.png"
+          alt="Jati Motor Atelier"
+          width={primaryWidth}
+          height={primaryHeight}
+          className="jma-logo-light-only w-full h-auto object-contain"
+        />
+      </span>
+    );
+  }
+
+  const titlePx = Math.max(12, Math.round(size * 0.45));
+  const subPx = Math.max(8, Math.round(size * 0.27));
+
   return (
     <div className="inline-flex items-center gap-2.5 select-none">
-      <BrandEmblem size={size} mono={isMono} />
+      <BrandEmblem size={Math.round(size * 1.12)} mono={isMono} monoLight={isMonoLight} />
       <div className="leading-none">
         <div
-          className="font-display font-bold tracking-[0.16em]"
+          className="font-display font-bold tracking-[0.15em] whitespace-nowrap"
           style={{
-            fontSize: `${Math.round(size * 0.54)}px`,
-            color: isMono ? "#14171C" : "var(--mc-ivory)",
+            fontSize: `${titlePx}px`,
+            color: isMono ? "#14171C" : isMonoLight ? "#F4F1EB" : "var(--mc-ivory)",
           }}
         >
-          MOTOCRAFT
+          JATI MOTOR
+        </div>
+        <div
+          className="font-display font-semibold tracking-[0.26em] mt-0.5 whitespace-nowrap"
+          style={{
+            fontSize: `${subPx}px`,
+            color: isMono ? "#41464D" : isMonoLight ? "rgba(244,241,235,0.82)" : "var(--mc-bronze)",
+          }}
+        >
+          ATELIER
         </div>
         {withTagline ? (
           <div
-            className="font-semibold tracking-[0.2em] mt-1"
+            className="font-semibold tracking-[0.16em] mt-1 whitespace-nowrap"
             style={{
-              fontSize: "8.5px",
-              color: isMono ? "#41464D" : "var(--mc-muted)",
+              fontSize: "8px",
+              color: isMono ? "#555B64" : isMonoLight ? "rgba(244,241,235,0.7)" : "var(--mc-muted)",
             }}
           >
             ENGINEERED FOR PERFORMANCE

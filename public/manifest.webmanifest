@@ -1,7 +1,7 @@
 {
-  "name": "MOTOCRAFT — Premium Motorcycle Workshop Ecosystem",
-  "short_name": "MOTOCRAFT",
-  "description": "ENGINEERED FOR PERFORMANCE. BUILT FOR EVERY RIDE. Ekosistem bengkel spesialis motor premium.",
+  "name": "Jati Motor Atelier",
+  "short_name": "Jati Motor Atelier",
+  "description": "Jati Motor Atelier — Ekosistem bengkel spesialis motor sport & big bike premium untuk Ducati, BMW Motorrad, Kawasaki, dan Aprilia.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
@@ -11,9 +11,9 @@
   "categories": ["automotive", "business", "lifestyle"],
   "icons": [
     {
-      "src": "/icons/motocraft-emblem.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/icons/favicon-64.png",
+      "sizes": "64x64",
+      "type": "image/png",
       "purpose": "any"
     },
     {

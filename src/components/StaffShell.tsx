@@ -67,7 +67,7 @@ export function StaffShell({
       <aside className="hidden lg:flex w-64 shrink-0 border-r border-[color:var(--mc-line)] bg-surface flex-col justify-between p-4 sticky top-0 h-screen">
         <div className="space-y-5 overflow-y-auto">
           <div className="pb-4 border-b border-[color:var(--mc-line)] space-y-2.5">
-            <Link href="/" aria-label="Jati Motor Atelier (MOTOCRAFT) Beranda">
+            <Link href="/" aria-label="Jati Motor Atelier Beranda">
               <BrandLogo size={26} />
             </Link>
             <div>
@@ -169,7 +169,7 @@ export function StaffShell({
                 {activeLabel}
               </h1>
               <div className="text-[11px] text-muted hidden sm:block truncate">
-                {roleHeading} • Jati Motor Atelier (MOTOCRAFT)
+                {roleHeading} • Jati Motor Atelier
               </div>
             </div>
           </div>

@@ -7,21 +7,22 @@ import { FloatingContactWidget } from "@/components/FloatingContactWidget";
 import { InteractiveMotionEnhancer } from "@/components/InteractiveMotionEnhancer";
 
 export const metadata: Metadata = {
-  title: "MOTOCRAFT — Jati Motor Atelier | Premium Motorcycle Workshop",
+  title: "Jati Motor Atelier — Premium Motorcycle Workshop & Detailing Studio",
   description:
-    "Jati Motor Atelier (MOTOCRAFT) — Ekosistem bengkel spesialis motor premium untuk Ducati, BMW Motorrad, Kawasaki, dan Aprilia.",
+    "Jati Motor Atelier — Ekosistem bengkel spesialis motor premium untuk Ducati, BMW Motorrad, Kawasaki, dan Aprilia.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
-      { url: "/icons/motocraft-emblem.svg", type: "image/svg+xml" },
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/favicon-64.png", sizes: "64x64", type: "image/png" },
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
     ],
-    apple: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "MOTOCRAFT",
+    title: "Jati Motor Atelier",
   },
 };
 

@@ -86,7 +86,7 @@ interface PersistedState {
   lastSync: string;
 }
 
-const STORAGE_KEY = "motocraft_state_v7";
+const STORAGE_KEY = "motocraft_state_v8";
 
 function getDefaultState(): PersistedState {
   return {
@@ -299,7 +299,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
           chatMessages: mergedMessages,
           chatStatus: chosen.status,
           chatHandedOverToStaff: chosen.aiAutopilotEnabled === false,
-          chatAssignedStaff: chosen.assignedStaffName || `${chosen.mechanicName} – Mekanik MOTOCRAFT`,
+          chatAssignedStaff: chosen.assignedStaffName || `${chosen.mechanicName} – Mekanik Jati Motor Atelier`,
           staffNotifications: notifications.length > 0 || prev.currentUserId !== "usr-cust-1"
             ? notifications
             : prev.staffNotifications,
@@ -398,7 +398,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
               chatMessages: conv.messages,
               chatStatus: conv.status,
               chatHandedOverToStaff: conv.aiAutopilotEnabled === false,
-              chatAssignedStaff: conv.assignedStaffName || `${conv.mechanicName} – Mekanik MOTOCRAFT`,
+              chatAssignedStaff: conv.assignedStaffName || `${conv.mechanicName} – Mekanik Jati Motor Atelier`,
             }));
           }
           await syncChatFromServer(targetMech.id);
@@ -598,7 +598,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
           ...prev.auditLogs,
         ],
       }));
-      pushToast("success", `Masuk sebagai ${acc.fullName}`, acc.jobTitle || "Akun Pelanggan MOTOCRAFT");
+      pushToast("success", `Masuk sebagai ${acc.fullName}`, acc.jobTitle || "Akun Pelanggan Jati Motor Atelier");
     },
     [state.managedUsers, commitState, pushToast, syncChatFromServer]
   );
@@ -1846,7 +1846,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
         conversationId: convId,
         senderType: "system",
         senderSource: "system",
-        senderName: "Jati Motor Atelier (MOTOCRAFT)",
+        senderName: "Jati Motor Atelier",
         text: `Permintaan penanganan langsung dicatat. Pesan akan tersinkron otomatis saat koneksi stabil.`,
         timestamp: nowTimeWib(),
         deliveryStatus: "delivered",
@@ -1947,7 +1947,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
             chatStatus: updatedConv.status,
             chatHandedOverToStaff: updatedConv.aiAutopilotEnabled === false,
             chatAssignedStaff:
-              updatedConv.assignedStaffName || `${updatedConv.mechanicName} – Mekanik MOTOCRAFT`,
+              updatedConv.assignedStaffName || `${updatedConv.mechanicName} – Mekanik Jati Motor Atelier`,
           }));
         }
 

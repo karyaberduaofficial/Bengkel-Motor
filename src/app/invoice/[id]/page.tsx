@@ -81,9 +81,9 @@ export default function InvoicePdfPage() {
         {/* 1. Header */}
         <header className="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b-2 border-[#14171C]">
           <div>
-            <BrandLogo size={28} variant="mono" />
-            <div className="text-[11px] font-bold text-[#6B4A1C] tracking-wide mt-1">
-              Jati Motor Atelier (MOTOCRAFT)
+            <BrandLogo size={30} variant="mono" />
+            <div className="text-[10.5px] font-bold text-[#6B4A1C] tracking-wide mt-1">
+              Premium Motorcycle Workshop &amp; Detailing Studio
             </div>
             <div className="text-[10.5px] text-[#4A505A]">
               Jl. Kemang Selatan Raya No. 88, Jakarta Selatan • Telp: +62 21-7190-4400
@@ -112,7 +112,7 @@ export default function InvoicePdfPage() {
             </div>
             <div className="font-bold text-xs text-[#14171C]">{inv.customerName}</div>
             <div className="text-[11px] text-[#4A505A]">
-              Akun Pelanggan Terverifikasi Jati Motor Atelier (MOTOCRAFT)
+              Akun Pelanggan Terverifikasi Jati Motor Atelier
             </div>
           </div>
           <div className="space-y-0.5">
@@ -285,7 +285,7 @@ export default function InvoicePdfPage() {
             <div className="text-[10px] text-[#4A505A]">
               Pindai QR Code dengan kamera smartphone untuk memverifikasi status invoice ini secara
               langsung melalui sistem resmi{" "}
-              <strong className="text-[#14171C]">Jati Motor Atelier (MOTOCRAFT)</strong>.
+              <strong className="text-[#14171C]">Jati Motor Atelier</strong>.
             </div>
             <div className="font-mono text-[9.5px] text-[#5A616E] break-all">{verifyUrl}</div>
             {inv.paymentStatus === "Paid" ? (

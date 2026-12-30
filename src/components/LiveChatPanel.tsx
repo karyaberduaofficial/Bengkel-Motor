@@ -321,7 +321,7 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
                 <h2 className="font-display font-bold text-sm sm:text-[15px] text-ivory truncate">
                   {mode === "staff"
                     ? `${activeConversation?.customerName || "Bagas Pratama"} → Kanal ${mechanicDisplayName}`
-                    : `${mechanicDisplayName} – Mekanik MOTOCRAFT`}
+                    : `${mechanicDisplayName} – Mekanik Jati Motor Atelier`}
                 </h2>
                 <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-graphite text-ivory border border-[color:var(--mc-line)]">
                   Spesialis {mechanicSpecialty}
@@ -1232,7 +1232,7 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
               aria-label={
                 mode === "staff"
                   ? "Tulis balasan staf untuk pelanggan"
-                  : "Tulis pesan untuk Jati Motor Atelier (MOTOCRAFT)"
+                  : "Tulis pesan untuk Jati Motor Atelier"
               }
               value={input}
               onChange={(e) => setInput(e.target.value)}

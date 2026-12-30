@@ -38,13 +38,10 @@ export function PublicHeader() {
         {/* Left Zone: Consistent Brand Lockup */}
         <Link
           href="/"
-          aria-label="Jati Motor Atelier (MOTOCRAFT) — Beranda"
+          aria-label="Jati Motor Atelier — Beranda"
           className="shrink-0 flex items-center gap-3 group"
         >
           <BrandLogo size={28} />
-          <span className="hidden 2xl:inline-block pl-3 border-l border-[color:var(--mc-line)] text-[11px] font-semibold tracking-wide text-muted group-hover:text-ivory transition-colors">
-            Jati Motor Atelier
-          </span>
         </Link>
 
         {/* Center Zone: Proportionally Spaced Navigation (zero crowding at 1280px & 1440px) */}

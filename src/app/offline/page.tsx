@@ -9,7 +9,7 @@ export default function OfflinePage() {
       id="main-content"
       className="min-h-screen flex flex-col items-center justify-center px-6 text-center space-y-6"
     >
-      <BrandLogo size={38} withTagline />
+      <BrandLogo size={40} layout="primary" />
       <div className="mc-panel p-8 max-w-md space-y-4">
         <div className="w-12 h-12 rounded-xl bg-amber/15 border border-amber/40 flex items-center justify-center mx-auto text-[color:var(--mc-amber-text)]">
           <WifiOff className="w-6 h-6" />

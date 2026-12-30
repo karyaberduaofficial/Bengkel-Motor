@@ -42,7 +42,7 @@ export function FloatingContactWidget() {
   const waHref = isWaConfigured
     ? `https://wa.me/${digits}?text=${encodeURIComponent(
         workshopSettings.whatsappDefaultMessage ||
-          "Halo Jati Motor Atelier (MOTOCRAFT), saya ingin berkonsultasi mengenai servis atau booking motor."
+          "Halo Jati Motor Atelier, saya ingin berkonsultasi mengenai servis atau booking motor."
       )}`
     : undefined;
 
@@ -74,7 +74,7 @@ export function FloatingContactWidget() {
             </button>
           </div>
           <p className="text-xs text-muted leading-relaxed">
-            Nomor WhatsApp resmi <strong className="text-ivory">Jati Motor Atelier (MOTOCRAFT)</strong>{" "}
+            Nomor WhatsApp resmi <strong className="text-ivory">Jati Motor Atelier</strong>{" "}
             belum diatur oleh administrator. Demi keamanan, sistem tidak menampilkan nomor fiktif.
             Anda dapat berkonsultasi langsung melalui <strong className="text-ivory">Live Chat internal</strong> kami.
           </p>
@@ -113,7 +113,7 @@ export function FloatingContactWidget() {
       {/* Floating Slide-Over Live Chat Drawer (persists across all pages!) */}
       {chatOpen ? (
         <div
-          aria-label="Jendela Live Chat MOTOCRAFT"
+          aria-label="Jendela Live Chat Jati Motor Atelier"
           className="fixed bottom-4 right-4 sm:right-6 z-50 w-[min(460px,calc(100vw-1.5rem))] shadow-2xl rounded-xl overflow-hidden border border-bronze/50 bg-surface mc-chat-pop"
         >
           <div className="flex items-center justify-between px-3.5 py-2.5 bg-surface border-b border-[color:var(--mc-line)]">
@@ -158,7 +158,7 @@ export function FloatingContactWidget() {
               href={waHref}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Hubungi Jati Motor Atelier (MOTOCRAFT) via WhatsApp Resmi"
+              aria-label="Hubungi Jati Motor Atelier via WhatsApp Resmi"
               title="Chat WhatsApp Resmi Bengkel"
               className="group inline-flex items-center justify-center sm:justify-start gap-2 h-11 w-11 sm:w-auto sm:px-4 rounded-full bg-[#15803d] hover:bg-[#166534] text-white shadow-xl border border-white/20 transition-transform duration-200 hover:-translate-y-0.5"
             >
@@ -185,7 +185,7 @@ export function FloatingContactWidget() {
               setWaNoticeOpen(false);
               setChatOpen(true);
             }}
-            aria-label="Buka Live Chat AI & Staf Jati Motor Atelier (MOTOCRAFT)"
+            aria-label="Buka Live Chat AI & Staf Jati Motor Atelier"
             className="group relative inline-flex items-center justify-center sm:justify-start gap-2 h-11 w-11 sm:w-auto sm:px-4 rounded-full bg-bronze hover:bg-[color:var(--mc-bronze-hi)] text-[color:var(--mc-bronze-fg)] shadow-xl border border-white/20 transition-transform duration-200 hover:-translate-y-0.5"
           >
             <span className="relative flex items-center justify-center">

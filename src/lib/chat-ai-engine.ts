@@ -642,8 +642,8 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
   // 3. GREETINGS, SMALL TALK, GRATITUDE & FAREWELLS
   if (/\b(sampai jumpa|dadah|bye|selamat tinggal|pamit)\b/.test(norm)) {
     const farewells = [
-      `Sampai jumpa kembali! Terima kasih telah berkonsultasi melalui kanal **${mechName}** di Jati Motor Atelier (MOTOCRAFT). Selalu utamakan keselamatan berkendara—kami siap membantu kapan pun motor Anda membutuhkan perawatan, spare part, atau detailing.`,
-      `Baik, sampai bertemu lagi di Jati Motor Atelier (MOTOCRAFT)! Semoga perjalanan Anda aman dan nyaman selalu.`,
+      `Sampai jumpa kembali! Terima kasih telah berkonsultasi melalui kanal **${mechName}** di Jati Motor Atelier. Selalu utamakan keselamatan berkendara—kami siap membantu kapan pun motor Anda membutuhkan perawatan, spare part, atau detailing.`,
+      `Baik, sampai bertemu lagi di Jati Motor Atelier! Semoga perjalanan Anda aman dan nyaman selalu.`,
     ];
     return cacheAndReturn(idempotencyKey, {
       reply: farewells[turn % farewells.length],
@@ -662,7 +662,7 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
     norm.split(" ").length <= 7
   ) {
     const thanksReplies = [
-      `Sama-sama! Senang bisa membantu Anda melalui kanal **${mechName}** di Jati Motor Atelier (MOTOCRAFT). Jika masih ada pertanyaan seputar perawatan, perbandingan OEM vs Aftermarket, atau jadwal servis, silakan langsung tulis di sini.`,
+      `Sama-sama! Senang bisa membantu Anda melalui kanal **${mechName}** di Jati Motor Atelier. Jika masih ada pertanyaan seputar perawatan, perbandingan OEM vs Aftermarket, atau jadwal servis, silakan langsung tulis di sini.`,
       `Dengan senang hati! Asisten AI Mekanik selalu siap membantu respons awal secara instan, dan **${mechName}** dapat bergabung langsung kapan pun dibutuhkan.`,
     ];
     return cacheAndReturn(idempotencyKey, {
@@ -674,7 +674,7 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
 
   if (/\b(apa kabar|gimana kabar|kabar baik|how are you)\b/.test(norm)) {
     return cacheAndReturn(idempotencyKey, {
-      reply: `Kabar baik, terima kasih sudah menyapa! Anda sedang terhubung di ruang konsultasi **${mechName} (Spesialis ${mechSpec})** di Jati Motor Atelier (MOTOCRAFT). Ada keluhan motor, rencana servis, atau pencarian spare part yang bisa saya bantu hari ini?`,
+      reply: `Kabar baik, terima kasih sudah menyapa! Anda sedang terhubung di ruang konsultasi **${mechName} (Spesialis ${mechSpec})** di Jati Motor Atelier. Ada keluhan motor, rencana servis, atau pencarian spare part yang bisa saya bantu hari ini?`,
       suggestHandover: false,
       actions: DEFAULT_QUICK_REPLIES,
     });
@@ -698,9 +698,9 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
       timePrefix = "Waalaikumsalam warahmatullahi wabarakatuh!";
 
     const greetingVariants = [
-      `${timePrefix} Selamat datang di ruang konsultasi **${mechName} (Spesialis ${mechSpec})** — Jati Motor Atelier (MOTOCRAFT). Saya adalah Asisten AI Mekanik yang siap menjawab cepat pertanyaan Anda mengenai keluhan motor, servis berkala, modifikasi, layanan detailing, serta rekomendasi spare part **OEM maupun Aftermarket** dari katalog aktual kami.`,
-      `${timePrefix} Terima kasih telah menghubungi kanal mekanik **${mechName}** di Jati Motor Atelier (MOTOCRAFT). Silakan sebutkan model motor dan keluhan atau komponen yang Anda cari—saya akan memberikan penjelasan teknis terlebih dahulu beserta pilihan katalog yang sesuai.`,
-      `${timePrefix} Senang menyapa Anda di Jati Motor Atelier (MOTOCRAFT). Pilih topik cepat di bawah atau langsung ketik kebutuhan servis, spare part, maupun kendala kendaraan Anda; **${mechName}** juga dapat mengambil alih diskusi secara langsung kapan saja.`,
+      `${timePrefix} Selamat datang di ruang konsultasi **${mechName} (Spesialis ${mechSpec})** — Jati Motor Atelier. Saya adalah Asisten AI Mekanik yang siap menjawab cepat pertanyaan Anda mengenai keluhan motor, servis berkala, modifikasi, layanan detailing, serta rekomendasi spare part **OEM maupun Aftermarket** dari katalog aktual kami.`,
+      `${timePrefix} Terima kasih telah menghubungi kanal mekanik **${mechName}** di Jati Motor Atelier. Silakan sebutkan model motor dan keluhan atau komponen yang Anda cari—saya akan memberikan penjelasan teknis terlebih dahulu beserta pilihan katalog yang sesuai.`,
+      `${timePrefix} Senang menyapa Anda di Jati Motor Atelier. Pilih topik cepat di bawah atau langsung ketik kebutuhan servis, spare part, maupun kendala kendaraan Anda; **${mechName}** juga dapat mengambil alih diskusi secara langsung kapan saja.`,
     ];
 
     return cacheAndReturn(idempotencyKey, {
@@ -720,7 +720,7 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
   ) {
     return cacheAndReturn(idempotencyKey, {
       reply:
-        "Berikut penjelasan ringkas dan seimbang mengenai perbedaan **Genuine OEM** dan **Aftermarket** di Jati Motor Atelier (MOTOCRAFT):\n\n• **Opsi 1 — Genuine OEM:** Komponen asli bawaan pabrikan motor (Ducati, BMW Motorrad, Kawasaki, Aprilia). Menjamin presisi pemasangan 100%, tingkat kebisingan & emisi sesuai standar jalan raya, serta ideal untuk menjaga keaslian dan garansi kendaraan.\n• **Opsi 2 — Aftermarket & Performa:** Komponen dari produsen spesialis resmi (seperti Akrapovic, Yoshimura, SC-Project, Arrow, LeoVince, Brembo, Ohlins, D.I.D, Sprint Filter). Dirancang untuk bobot lebih ringan, peningkatan daya pengereman/suspensi/aliran gas buang, atau tampilan sport—dengan syarat kecocokan model & tahun motor wajib terverifikasi.\n\nSebutkan model motor dan komponen yang Anda incar (mis. *\"Saya ingin mengganti knalpot Kawasaki Ninja ZX-4RR\"*), saya akan jelaskan pertimbangannya sekaligus menampilkan kartu **OEM** dan **Aftermarket** dari katalog kami!",
+        "Berikut penjelasan ringkas dan seimbang mengenai perbedaan **Genuine OEM** dan **Aftermarket** di Jati Motor Atelier:\n\n• **Opsi 1 — Genuine OEM:** Komponen asli bawaan pabrikan motor (Ducati, BMW Motorrad, Kawasaki, Aprilia). Menjamin presisi pemasangan 100%, tingkat kebisingan & emisi sesuai standar jalan raya, serta ideal untuk menjaga keaslian dan garansi kendaraan.\n• **Opsi 2 — Aftermarket & Performa:** Komponen dari produsen spesialis resmi (seperti Akrapovic, Yoshimura, SC-Project, Arrow, LeoVince, Brembo, Ohlins, D.I.D, Sprint Filter). Dirancang untuk bobot lebih ringan, peningkatan daya pengereman/suspensi/aliran gas buang, atau tampilan sport—dengan syarat kecocokan model & tahun motor wajib terverifikasi.\n\nSebutkan model motor dan komponen yang Anda incar (mis. *\"Saya ingin mengganti knalpot Kawasaki Ninja ZX-4RR\"*), saya akan jelaskan pertimbangannya sekaligus menampilkan kartu **OEM** dan **Aftermarket** dari katalog kami!",
       suggestHandover: false,
       actions: [
         {
@@ -745,7 +745,7 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
     )
   ) {
     return cacheAndReturn(idempotencyKey, {
-      reply: `Jika **${bikeMentionGeneral}** sudah cukup lama tidak menjalani servis, langkah paling aman adalah memulai dengan **Inspeksi Menyeluruh & Servis Berkala (General Check-Up)** sebelum langsung menentukan penggantian komponen.\n\n**Tujuan servis awal ini:** Memastikan seluruh fluida, komponen keselamatan, serta sistem pengapian/bahan bakar berada dalam kondisi layak jalan.\n\n**Komponen utama yang biasanya diperiksa terlebih dahulu:**\n1. **Oli mesin & filter oli:** Oli yang terlalu lama berada di dalam mesin dapat mengalami oksidasi dan kondensasi uap air meskipun jarak tempuh jarang bertambah.\n2. **Sistem pengereman & minyak rem:** Cek ketebalan kampas, kebersihan piston kaliper, serta kualitas minyak rem DOT 4 (minyak rem menyerap kelembapan seiring waktu).\n3. **Aki & kelistrikan:** Ukur tegangan istirahat & pengisian, periksa terminal aki, serta pemindaian kode error ECU.\n4. **Bahan bakar, filter udara & pendinginan:** Cek kualitas bensin lama di tangki, kebersihan filter udara, serta ketinggian cairan radiator (*coolant*).\n5. **Ban, tekanan angin & rantai/drivetrain:** Cek keretakan dinding ban (*dry rot*), tekanan angin, serta kekencangan dan pelumasan rantai.\n\n**Tahapan di Jati Motor Atelier (MOTOCRAFT):** Setelah inspeksi awal, mekanik menyusun estimasi tertulis yang transparan—pekerjaan dan penggantian hanya dilakukan setelah Anda menyetujui rinciannya.\n\nAgar saya bisa membantu mengarahkan paket servis yang paling tepat, boleh diinformasikan:\n• Sudah berapa lama sejak servis terakhir dan berapa perkiraan **odometer (KM)** saat ini?\n• Apakah motor masih rutin dipanaskan atau sempat tidak dinyalakan dalam waktu lama?`,
+      reply: `Jika **${bikeMentionGeneral}** sudah cukup lama tidak menjalani servis, langkah paling aman adalah memulai dengan **Inspeksi Menyeluruh & Servis Berkala (General Check-Up)** sebelum langsung menentukan penggantian komponen.\n\n**Tujuan servis awal ini:** Memastikan seluruh fluida, komponen keselamatan, serta sistem pengapian/bahan bakar berada dalam kondisi layak jalan.\n\n**Komponen utama yang biasanya diperiksa terlebih dahulu:**\n1. **Oli mesin & filter oli:** Oli yang terlalu lama berada di dalam mesin dapat mengalami oksidasi dan kondensasi uap air meskipun jarak tempuh jarang bertambah.\n2. **Sistem pengereman & minyak rem:** Cek ketebalan kampas, kebersihan piston kaliper, serta kualitas minyak rem DOT 4 (minyak rem menyerap kelembapan seiring waktu).\n3. **Aki & kelistrikan:** Ukur tegangan istirahat & pengisian, periksa terminal aki, serta pemindaian kode error ECU.\n4. **Bahan bakar, filter udara & pendinginan:** Cek kualitas bensin lama di tangki, kebersihan filter udara, serta ketinggian cairan radiator (*coolant*).\n5. **Ban, tekanan angin & rantai/drivetrain:** Cek keretakan dinding ban (*dry rot*), tekanan angin, serta kekencangan dan pelumasan rantai.\n\n**Tahapan di Jati Motor Atelier:** Setelah inspeksi awal, mekanik menyusun estimasi tertulis yang transparan—pekerjaan dan penggantian hanya dilakukan setelah Anda menyetujui rinciannya.\n\nAgar saya bisa membantu mengarahkan paket servis yang paling tepat, boleh diinformasikan:\n• Sudah berapa lama sejak servis terakhir dan berapa perkiraan **odometer (KM)** saat ini?\n• Apakah motor masih rutin dipanaskan atau sempat tidak dinyalakan dalam waktu lama?`,
       suggestHandover: false,
       actions: [
         { label: "Booking Inspeksi & Servis", href: "/portal?tab=booking", actionType: "booking" },
@@ -770,7 +770,7 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
     (norm.includes("servis ringan") && norm.includes("servis besar"))
   ) {
     return cacheAndReturn(idempotencyKey, {
-      reply: `Berikut perbedaan antara **Servis Ringan (Periodic Minor)** dan **Servis Besar (Major / Desmo Service)** di **Jati Motor Atelier (MOTOCRAFT)**:\n\n**1. Servis Ringan (Perawatan Rutin)**\n• **Tujuan:** Menjaga performa harian, kebersihan sistem penggerak, dan keselamatan komponen cepat aus.\n• **Interval umum:** Setiap 3.000–5.000 km atau setiap 6 bulan (mana yang tercapai lebih dulu).\n• **Cakupan pemeriksaan:** Penggantian oli mesin & filter oli, pembersihan & penyetelan kekencangan rantai, inspeksi ketebalan kampas & minyak rem, tekanan ban, cek cairan radiator, serta pemindaian dasar ECU.\n• **Estimasi durasi:** Umumnya ±1,5–2,5 jam di service bay.\n\n**2. Servis Besar / Major Service (termasuk Desmo pada Ducati)**\n• **Tujuan:** Memastikan toleransi mekanis internal mesin, sistem bahan bakar, suspensi, dan fluida vital tetap sesuai spesifikasi pabrik.\n• **Interval umum:** Setiap 12.000–24.000 km atau 24 bulan (mengikuti jadwal buku manual masing-masing pabrikan).\n• **Cakupan pemeriksaan:** Seluruh item servis ringan **ditambah** pengukuran & penyetelan celah katup (*valve clearance / Desmo*), penggantian busi & filter udara, kuras total *coolant* & minyak rem DOT 4, inspeksi *throttle body*, bearing komstir/roda, serta pengecekan suspensi.\n• **Estimasi durasi:** Umumnya 1–2 hari kerja tergantung tipe mesin & temuan inspeksi.\n\n**Catatan biaya:** Besaran biaya final menyesuaikan model motor dan hasil inspeksi awal—selalu kami sampaikan dalam estimasi resmi untuk persetujuan Anda terlebih dahulu.\n\nApakah Anda ingin menentukan jenis servis yang sesuai berdasarkan model motor & odometer saat ini?`,
+      reply: `Berikut perbedaan antara **Servis Ringan (Periodic Minor)** dan **Servis Besar (Major / Desmo Service)** di **Jati Motor Atelier**:\n\n**1. Servis Ringan (Perawatan Rutin)**\n• **Tujuan:** Menjaga performa harian, kebersihan sistem penggerak, dan keselamatan komponen cepat aus.\n• **Interval umum:** Setiap 3.000–5.000 km atau setiap 6 bulan (mana yang tercapai lebih dulu).\n• **Cakupan pemeriksaan:** Penggantian oli mesin & filter oli, pembersihan & penyetelan kekencangan rantai, inspeksi ketebalan kampas & minyak rem, tekanan ban, cek cairan radiator, serta pemindaian dasar ECU.\n• **Estimasi durasi:** Umumnya ±1,5–2,5 jam di service bay.\n\n**2. Servis Besar / Major Service (termasuk Desmo pada Ducati)**\n• **Tujuan:** Memastikan toleransi mekanis internal mesin, sistem bahan bakar, suspensi, dan fluida vital tetap sesuai spesifikasi pabrik.\n• **Interval umum:** Setiap 12.000–24.000 km atau 24 bulan (mengikuti jadwal buku manual masing-masing pabrikan).\n• **Cakupan pemeriksaan:** Seluruh item servis ringan **ditambah** pengukuran & penyetelan celah katup (*valve clearance / Desmo*), penggantian busi & filter udara, kuras total *coolant* & minyak rem DOT 4, inspeksi *throttle body*, bearing komstir/roda, serta pengecekan suspensi.\n• **Estimasi durasi:** Umumnya 1–2 hari kerja tergantung tipe mesin & temuan inspeksi.\n\n**Catatan biaya:** Besaran biaya final menyesuaikan model motor dan hasil inspeksi awal—selalu kami sampaikan dalam estimasi resmi untuk persetujuan Anda terlebih dahulu.\n\nApakah Anda ingin menentukan jenis servis yang sesuai berdasarkan model motor & odometer saat ini?`,
       suggestHandover: false,
       actions: [
         { label: "Booking Servis Berkala", href: "/portal?tab=booking", actionType: "booking" },
@@ -809,7 +809,7 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
     /\b(servis berkala meliputi|yang diperiksa saat servis)\b/.test(norm)
   ) {
     return cacheAndReturn(idempotencyKey, {
-      reply: `Pada layanan **Servis Berkala di Jati Motor Atelier (MOTOCRAFT)**, mekanik mengikuti *Digital SOP Checklist* terkalibrasi yang mencakup area berikut:\n\n1. **Mesin & Pelumasan:** Pemeriksaan level/kualitas oli, penggantian oli & filter (sesuai jadwal), cek rembesan seal/gasket, serta suara mekanis mesin.\n2. **Sistem Pengereman:** Pengukuran ketebalan kampas depan & belakang, kondisi permukaan cakram, fungsi kaliper, serta level & kejernihan minyak rem DOT 4.\n3. **Suspensi & Kemudi:** Cek kebocoran *oil seal* fork depan & shock belakang, kelancaran bearing komstir, serta kekencangan baut segitiga/stang.\n4. **Transmisi & Drivetrain:** Pembersihan, pelumasan, dan penyetelan *chain slack* rantai, keausan gigi sprocket, serta gerak bebas (*free play*) kopling.\n5. **Kelistrikan & Diagnostik ECU:** Pengukuran tegangan aki & pengisian regulator, fungsi seluruh lampu/saklar, serta pembacaan kode *fault* ECU.\n6. **Roda, Ban & Pendinginan:** Cek tekanan angin & keausan tapak ban, level cairan *coolant*, kondisi selang radiator, serta pemeriksaan torsi baut kritis.\n\nDi akhir pengerjaan, motor wajib melewati **Quality Control 2-Lapis oleh Kepala Mekanik** sebelum diserahkan bersama laporan **Digital Service Passport**.\n\nApakah Anda ingin menjadwalkan servis berkala atau memiliki keluhan tertentu yang ingin difokuskan saat inspeksi?`,
+      reply: `Pada layanan **Servis Berkala di Jati Motor Atelier**, mekanik mengikuti *Digital SOP Checklist* terkalibrasi yang mencakup area berikut:\n\n1. **Mesin & Pelumasan:** Pemeriksaan level/kualitas oli, penggantian oli & filter (sesuai jadwal), cek rembesan seal/gasket, serta suara mekanis mesin.\n2. **Sistem Pengereman:** Pengukuran ketebalan kampas depan & belakang, kondisi permukaan cakram, fungsi kaliper, serta level & kejernihan minyak rem DOT 4.\n3. **Suspensi & Kemudi:** Cek kebocoran *oil seal* fork depan & shock belakang, kelancaran bearing komstir, serta kekencangan baut segitiga/stang.\n4. **Transmisi & Drivetrain:** Pembersihan, pelumasan, dan penyetelan *chain slack* rantai, keausan gigi sprocket, serta gerak bebas (*free play*) kopling.\n5. **Kelistrikan & Diagnostik ECU:** Pengukuran tegangan aki & pengisian regulator, fungsi seluruh lampu/saklar, serta pembacaan kode *fault* ECU.\n6. **Roda, Ban & Pendinginan:** Cek tekanan angin & keausan tapak ban, level cairan *coolant*, kondisi selang radiator, serta pemeriksaan torsi baut kritis.\n\nDi akhir pengerjaan, motor wajib melewati **Quality Control 2-Lapis oleh Kepala Mekanik** sebelum diserahkan bersama laporan **Digital Service Passport**.\n\nApakah Anda ingin menjadwalkan servis berkala atau memiliki keluhan tertentu yang ingin difokuskan saat inspeksi?`,
       suggestHandover: false,
       actions: [
         { label: "Booking Servis Berkala", href: "/portal?tab=booking", actionType: "booking" },
@@ -849,7 +849,7 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
     )
   ) {
     return cacheAndReturn(idempotencyKey, {
-      reply: `Estimasi waktu pengerjaan di **Jati Motor Atelier (MOTOCRAFT)** bergantung pada jenis layanan dan hasil inspeksi kondisi motor:\n\n**Layanan Servis Mekanikal:**\n• **Inspeksi Awal & Servis Ringan Berkala:** Sekitar **1,5–2,5 jam** (termasuk uji QA akhir oleh Kepala Mekanik).\n• **Servis Sistem Rem / Suspensi / Ganti Rantai:** Sekitar **2–4 jam** menyesuaikan jenis pekerjaan.\n• **Servis Besar (Major / Valve Clearance / Desmo Service):** Umumnya **1–2 hari kerja** karena mesin harus didinginkan total sebelum pengukuran celah katup presisi.\n\n**Layanan Detailing & Treatment Studio (Data Katalog Resmi):**\n• **Premium Motorcycle Wash:** 60–90 menit\n• **Deep Cleaning / Engine Detailing:** 2–3,5 jam\n• **Motorcycle Detailing:** 4–6 jam\n• **Paint Correction:** 6–8 jam (1 Hari Kerja)\n• **Ceramic Coating:** 1–2 Hari Kerja (termasuk masa *curing*)\n• **Paint Protection Film (PPF):** 1–3 Hari Kerja\n\n*Catatan:* Durasi pastinya dikonfirmasi secara transparan saat proses Check-In & persetujuan estimasi agar tidak ada keterlambatan tanpa pemberitahuan. Jenis layanan apa yang sedang Anda rencanakan?`,
+      reply: `Estimasi waktu pengerjaan di **Jati Motor Atelier** bergantung pada jenis layanan dan hasil inspeksi kondisi motor:\n\n**Layanan Servis Mekanikal:**\n• **Inspeksi Awal & Servis Ringan Berkala:** Sekitar **1,5–2,5 jam** (termasuk uji QA akhir oleh Kepala Mekanik).\n• **Servis Sistem Rem / Suspensi / Ganti Rantai:** Sekitar **2–4 jam** menyesuaikan jenis pekerjaan.\n• **Servis Besar (Major / Valve Clearance / Desmo Service):** Umumnya **1–2 hari kerja** karena mesin harus didinginkan total sebelum pengukuran celah katup presisi.\n\n**Layanan Detailing & Treatment Studio (Data Katalog Resmi):**\n• **Premium Motorcycle Wash:** 60–90 menit\n• **Deep Cleaning / Engine Detailing:** 2–3,5 jam\n• **Motorcycle Detailing:** 4–6 jam\n• **Paint Correction:** 6–8 jam (1 Hari Kerja)\n• **Ceramic Coating:** 1–2 Hari Kerja (termasuk masa *curing*)\n• **Paint Protection Film (PPF):** 1–3 Hari Kerja\n\n*Catatan:* Durasi pastinya dikonfirmasi secara transparan saat proses Check-In & persetujuan estimasi agar tidak ada keterlambatan tanpa pemberitahuan. Jenis layanan apa yang sedang Anda rencanakan?`,
       suggestHandover: false,
       actions: [
         { label: "Booking Servis", href: "/portal?tab=booking", actionType: "booking" },
@@ -858,14 +858,14 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
     });
   }
 
-  // 4.5G. Booking procedure inquiry ("bagaimana prosedur booking servis di MOTOCRAFT")
+  // 4.5G. Booking procedure inquiry ("bagaimana prosedur booking servis di Jati Motor Atelier")
   if (
     /\b(prosedur booking|cara booking|alur booking|bagaimana booking|prosedur servis|cara servis|alur servis)\b/.test(
       norm
     )
   ) {
     return cacheAndReturn(idempotencyKey, {
-      reply: `Berikut **prosedur booking dan alur layanan resmi di Jati Motor Atelier (MOTOCRAFT)** yang dirancang transparan dari awal hingga serah terima:\n\n1. **Booking Online & Pilih Jadwal:** Buka menu **Booking Servis**, pilih motor dari Garasi Saya, tentukan jenis layanan, tuliskan keluhan/catatan, lalu pilih tanggal serta slot jam kedatangan (09:00, 10:30, atau 13:30 WIB).\n2. **Verifikasi Admin & QR Check-In:** Admin memverifikasi slot dan menerbitkan **QR Check-In resmi** pada akun Anda.\n3. **Check-In & Inspeksi Awal:** Saat tiba di bengkel, staf memindai QR, mencatat odometer & kondisi fisik motor, lalu Kepala Mekanik menugaskan mekanik spesialis pabrikan yang sesuai.\n4. **Estimasi Transparan & Persetujuan Pelanggan:** Mekanik menyampaikan temuan inspeksi beserta rincian estimasi biaya—**tidak ada pekerjaan tambahan tanpa persetujuan Anda**.\n5. **Pengerjaan Digital SOP & QA 2-Lapis:** Pengerjaan mengikuti panduan torsi pabrikan dengan foto dokumentasi, lalu diinspeksi ulang oleh Kepala Mekanik.\n6. **Pembayaran, Invoice Ber-QR & Garansi:** Setelah lulus QA, Anda dapat membayar (QRIS/VA/Kartu/Tunai), menerima **PDF Invoice resmi ber-QR**, **Garansi Kerja 3×24 Jam**, serta pembaruan **Digital Service Passport**.\n\nApakah Anda ingin langsung menuju halaman Booking Servis sekarang?`,
+      reply: `Berikut **prosedur booking dan alur layanan resmi di Jati Motor Atelier** yang dirancang transparan dari awal hingga serah terima:\n\n1. **Booking Online & Pilih Jadwal:** Buka menu **Booking Servis**, pilih motor dari Garasi Saya, tentukan jenis layanan, tuliskan keluhan/catatan, lalu pilih tanggal serta slot jam kedatangan (09:00, 10:30, atau 13:30 WIB).\n2. **Verifikasi Admin & QR Check-In:** Admin memverifikasi slot dan menerbitkan **QR Check-In resmi** pada akun Anda.\n3. **Check-In & Inspeksi Awal:** Saat tiba di bengkel, staf memindai QR, mencatat odometer & kondisi fisik motor, lalu Kepala Mekanik menugaskan mekanik spesialis pabrikan yang sesuai.\n4. **Estimasi Transparan & Persetujuan Pelanggan:** Mekanik menyampaikan temuan inspeksi beserta rincian estimasi biaya—**tidak ada pekerjaan tambahan tanpa persetujuan Anda**.\n5. **Pengerjaan Digital SOP & QA 2-Lapis:** Pengerjaan mengikuti panduan torsi pabrikan dengan foto dokumentasi, lalu diinspeksi ulang oleh Kepala Mekanik.\n6. **Pembayaran, Invoice Ber-QR & Garansi:** Setelah lulus QA, Anda dapat membayar (QRIS/VA/Kartu/Tunai), menerima **PDF Invoice resmi ber-QR**, **Garansi Kerja 3×24 Jam**, serta pembaruan **Digital Service Passport**.\n\nApakah Anda ingin langsung menuju halaman Booking Servis sekarang?`,
       suggestHandover: false,
       actions: [
         { label: "Buka Formulir Booking", href: "/portal?tab=booking", actionType: "booking" },
@@ -974,7 +974,7 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
         : `${formatIdr(lead.priceMin)}–${formatIdr(lead.priceMax || lead.priceMin)}`;
 
     return cacheAndReturn(idempotencyKey, {
-      reply: `Ya, **Jati Motor Atelier (MOTOCRAFT)** menyediakan layanan khusus **Cuci Motor, Detailing, Paint Correction, Ceramic Coating, PPF, hingga Carbon & Engine Detailing** untuk motor sport & big bike.\n\nSeluruh treatment ditangani oleh **4 spesialis detailing studio** pada bay steril terpisah dari area servis mesin agar bebas debu oli. Sebagai gambaran, layanan seperti **${lead.name}** memiliki kisaran tarif **${leadPrice}** dengan estimasi durasi **${lead.estimatedDuration}** (harga final selalu dikonfirmasi bersama Anda setelah inspeksi kondisi permukaan motor).\n\nBerikut beberapa layanan relevan dari katalog detailing resmi kami yang dapat Anda tinjau:`,
+      reply: `Ya, **Jati Motor Atelier** menyediakan layanan khusus **Cuci Motor, Detailing, Paint Correction, Ceramic Coating, PPF, hingga Carbon & Engine Detailing** untuk motor sport & big bike.\n\nSeluruh treatment ditangani oleh **4 spesialis detailing studio** pada bay steril terpisah dari area servis mesin agar bebas debu oli. Sebagai gambaran, layanan seperti **${lead.name}** memiliki kisaran tarif **${leadPrice}** dengan estimasi durasi **${lead.estimatedDuration}** (harga final selalu dikonfirmasi bersama Anda setelah inspeksi kondisi permukaan motor).\n\nBerikut beberapa layanan relevan dari katalog detailing resmi kami yang dapat Anda tinjau:`,
       detailingServices: cards,
       suggestHandover: false,
       actions: [
@@ -1464,7 +1464,7 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
       ? `${exactBike.make} ${exactBike.model}`
       : detectedMake || "motor Anda";
     return cacheAndReturn(idempotencyKey, {
-      reply: `Berikut cakupan **Servis Berkala Jati Motor Atelier (MOTOCRAFT)** untuk **${bikeMention}**:\n\n• **Servis Ringan (tiap 3.000–5.000 km):** Penggantian oli full-synthetic & filter oli, pembersihan serta penyetelan ketegangan rantai, pengecekan ketebalan kampas rem & cairan rem, tekanan ban, dan diagnosa ECU dasar.\n• **Servis Besar / Major (tiap 12.000–24.000 km):** Pemeriksaan celah katup (*valve clearance / Desmo*), penggantian busi, filter udara, pengurasan coolant & minyak rem DOT 4, serta pengecekan suspensi & bearing komstir.\n\nEstimasi biaya selalu dikonfirmasi dan disetujui oleh pemilik kendaraan sebelum pekerjaan dimulai.`,
+      reply: `Berikut cakupan **Servis Berkala Jati Motor Atelier** untuk **${bikeMention}**:\n\n• **Servis Ringan (tiap 3.000–5.000 km):** Penggantian oli full-synthetic & filter oli, pembersihan serta penyetelan ketegangan rantai, pengecekan ketebalan kampas rem & cairan rem, tekanan ban, dan diagnosa ECU dasar.\n• **Servis Besar / Major (tiap 12.000–24.000 km):** Pemeriksaan celah katup (*valve clearance / Desmo*), penggantian busi, filter udara, pengurasan coolant & minyak rem DOT 4, serta pengecekan suspensi & bearing komstir.\n\nEstimasi biaya selalu dikonfirmasi dan disetujui oleh pemilik kendaraan sebelum pekerjaan dimulai.`,
       suggestHandover: false,
       actions: [
         { label: "Booking Servis Berkala", href: "/portal?tab=booking", actionType: "booking" },
@@ -1504,7 +1504,7 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
     }
     return cacheAndReturn(idempotencyKey, {
       reply:
-        "Database Jati Motor Atelier (MOTOCRAFT) mencakup 48 model produksi asli dari Ducati, BMW Motorrad, Kawasaki, dan Aprilia. Sebutkan nama model & tahun motor Anda agar saya menyaring komponen OEM dan Aftermarket yang terverifikasi cocok.",
+        "Database Jati Motor Atelier mencakup 48 model produksi asli dari Ducati, BMW Motorrad, Kawasaki, dan Aprilia. Sebutkan nama model & tahun motor Anda agar saya menyaring komponen OEM dan Aftermarket yang terverifikasi cocok.",
       suggestHandover: false,
       actions: [
         { label: "Buka Compatibility Checker", href: "/katalog", actionType: "checker" },
@@ -1517,7 +1517,7 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
   if (norm.includes("garansi") || norm.includes("warranty")) {
     return cacheAndReturn(idempotencyKey, {
       reply:
-        "Jati Motor Atelier (MOTOCRAFT) memberikan **Garansi Pengerjaan 3×24 Jam** (72 jam sejak serah terima) yang tertaut ke Work Order & Invoice resmi, serta garansi khusus untuk layanan Ceramic Coating & PPF.",
+        "Jati Motor Atelier memberikan **Garansi Pengerjaan 3×24 Jam** (72 jam sejak serah terima) yang tertaut ke Work Order & Invoice resmi, serta garansi khusus untuk layanan Ceramic Coating & PPF.",
       suggestHandover: false,
       actions: [
         { label: "Buka Riwayat & Garansi", href: "/portal?tab=history", actionType: "booking" },
@@ -1539,7 +1539,7 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
   if (/\b(booking|jadwal|jam buka|operasional|alamat|lokasi|slot|servis|service|biaya|estimasi)\b/.test(norm)) {
     return cacheAndReturn(idempotencyKey, {
       reply:
-        "**Layanan & Operasional Jati Motor Atelier (MOTOCRAFT):**\n• Jam buka: Senin–Sabtu, 08:30–17:30 WIB (4 Service Bay + 2 Detailing Bay)\n• Lokasi: Jl. Kemang Selatan Raya No. 88, Jakarta Selatan\n• Alur Transparan: Booking → Check-In QR → Inspeksi & Estimasi → Persetujuan Pelanggan → Pengerjaan & QA 2-Lapis → Pembayaran & Invoice Resmi.\n\nApakah Anda ingin menjadwalkan servis mekanikal atau perawatan detailing?",
+        "**Layanan & Operasional Jati Motor Atelier:**\n• Jam buka: Senin–Sabtu, 08:30–17:30 WIB (4 Service Bay + 2 Detailing Bay)\n• Lokasi: Jl. Kemang Selatan Raya No. 88, Jakarta Selatan\n• Alur Transparan: Booking → Check-In QR → Inspeksi & Estimasi → Persetujuan Pelanggan → Pengerjaan & QA 2-Lapis → Pembayaran & Invoice Resmi.\n\nApakah Anda ingin menjadwalkan servis mekanikal atau perawatan detailing?",
       suggestHandover: false,
       actions: [
         { label: "Booking Servis Mekanikal", href: "/portal?tab=booking", actionType: "booking" },
@@ -1551,7 +1551,7 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
   if (/\b(poin|loyalty|member|voucher|reward)\b/.test(norm)) {
     return cacheAndReturn(idempotencyKey, {
       reply:
-        "Program Membership **Jati Motor Atelier (MOTOCRAFT)** terdiri dari tier Bronze, Silver, dan Gold. Poin tercatat otomatis setelah pembayaran invoice terverifikasi LUNAS dan dapat ditukar voucher jasa, oli, maupun detailing.",
+        "Program Membership **Jati Motor Atelier** terdiri dari tier Bronze, Silver, dan Gold. Poin tercatat otomatis setelah pembayaran invoice terverifikasi LUNAS dan dapat ditukar voucher jasa, oli, maupun detailing.",
       suggestHandover: false,
       actions: [
         { label: "Buka Loyalty & Rewards", href: "/portal?tab=loyalty", actionType: "booking" },

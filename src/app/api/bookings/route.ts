@@ -41,7 +41,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            "Aturan bisnis MOTOCRAFT: Pelanggan tidak dapat memilih mekanik. Penugasan dilakukan internal oleh Kepala Mekanik.",
+            "Aturan bisnis Jati Motor Atelier: Pelanggan tidak dapat memilih mekanik. Penugasan dilakukan internal oleh Kepala Mekanik.",
         },
         { status: 400 }
       );

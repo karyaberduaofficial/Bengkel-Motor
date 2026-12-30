@@ -1,13 +1,16 @@
-const SHELL_CACHE = "motocraft-shell-v2";
-const USER_READONLY_CACHE = "motocraft-user-readonly-v2";
+const SHELL_CACHE = "jma-shell-v3";
+const USER_READONLY_CACHE = "jma-user-readonly-v3";
 
 const SHELL_ASSETS = [
   "/",
   "/offline",
   "/manifest.webmanifest",
-  "/icons/motocraft-emblem.svg",
+  "/icons/favicon-32.png",
+  "/icons/favicon-64.png",
   "/icons/icon-192.png",
-  "/icons/icon-512.png"
+  "/icons/icon-512.png",
+  "/brand/jma-emblem-dark.png",
+  "/brand/jma-emblem-light.png"
 ];
 
 const MUTATION_PATHS = [

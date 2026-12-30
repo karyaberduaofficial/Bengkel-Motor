@@ -20,7 +20,7 @@ interface QrCodeSvgProps {
 export function QrCodeSvg({
   value,
   size = 128,
-  label = "Kode QR Verifikasi Jati Motor Atelier (MOTOCRAFT)",
+  label = "Kode QR Verifikasi Jati Motor Atelier",
   level = "M",
 }: QrCodeSvgProps) {
   const payload = value.trim() || "https://motocraft-bengkel-motor.vercel.app/verifikasi";

@@ -280,7 +280,7 @@ function CatalogInner() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="mc-eyebrow">
-            Jati Motor Atelier (MOTOCRAFT) • {products.length} Spare Part Terverifikasi • 12 Kategori
+            Jati Motor Atelier • {products.length} Spare Part Terverifikasi • 12 Kategori
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ivory mt-1 mc-text-reveal">
             Katalog Sparepart &amp; Cek Kompatibilitas Motor
@@ -310,7 +310,7 @@ function CatalogInner() {
               alt={
                 activeVehicleSpec
                   ? `${activeVehicleSpec.make} ${activeVehicleSpec.model} ${activeVehicleSpec.variant}`
-                  : "Bengkel Spesialis Jati Motor Atelier (MOTOCRAFT)"
+                  : "Bengkel Spesialis Jati Motor Atelier"
               }
               className="absolute inset-0 w-full h-full object-cover object-center mc-img-swap"
             />

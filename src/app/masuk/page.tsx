@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, ShieldCheck, UserCheck } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { PublicHeader } from "@/components/PublicHeader";
 import { PublicFooter } from "@/components/PublicFooter";
 import { useMotocraft } from "@/lib/store";
@@ -37,16 +38,19 @@ export default function MasukPage() {
         className="max-w-5xl mx-auto px-4 sm:px-8 py-10 flex-1 w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mc-page-enter"
       >
         <section className="lg:col-span-6 mc-panel p-6 sm:p-8 space-y-5">
-          <div>
-            <div className="mc-eyebrow">Akses Akun &amp; Autentikasi Peran</div>
-            <h1 className="font-display text-2xl font-bold text-ivory mt-1 mc-text-reveal">
-              {mode === "login"
-                ? "Masuk ke Jati Motor Atelier (MOTOCRAFT)"
-                : "Daftar Akun Pelanggan Baru"}
-            </h1>
-            <p className="text-xs text-muted mt-1">
-              Setiap peran diarahkan otomatis ke dashboard khusus sesuai kewenangan RBAC.
-            </p>
+          <div className="space-y-3">
+            <BrandLogo size={26} />
+            <div>
+              <div className="mc-eyebrow">Akses Akun &amp; Autentikasi Peran</div>
+              <h1 className="font-display text-2xl font-bold text-ivory mt-1 mc-text-reveal">
+                {mode === "login"
+                  ? "Masuk ke Jati Motor Atelier"
+                  : "Daftar Akun Pelanggan Baru"}
+              </h1>
+              <p className="text-xs text-muted mt-1">
+                Setiap peran diarahkan otomatis ke dashboard khusus sesuai kewenangan RBAC.
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-obsidian border border-[color:var(--mc-slate)] text-xs">
@@ -126,8 +130,7 @@ export default function MasukPage() {
                 className="mt-0.5 w-4 h-4 accent-[#855e28]"
               />
               <span>
-                Saya menyetujui Syarat Layanan &amp; Standar Keamanan Akun Jati Motor Atelier
-                (MOTOCRAFT).
+                Saya menyetujui Syarat Layanan &amp; Standar Keamanan Akun Jati Motor Atelier.
               </span>
             </label>
 

@@ -52,7 +52,7 @@ export default function HomePage() {
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-bronze/45 bg-bronze/10 mb-5 mc-fade-in mc-light-sweep">
                 <span className="w-2 h-2 rounded-full bg-bronze mc-pulse-glow" aria-hidden="true" />
-                <span className="mc-eyebrow">Jati Motor Atelier (MOTOCRAFT) • Big Bike Studio</span>
+                <span className="mc-eyebrow">Jati Motor Atelier • Big Bike Studio</span>
               </div>
 
               <h1 className="font-display text-4xl sm:text-5xl xl:text-[52px] font-bold leading-[1.04] tracking-tight text-ivory mc-text-reveal mc-stagger-1">
@@ -65,7 +65,7 @@ export default function HomePage() {
 
               <p className="text-muted text-sm sm:text-[15px] max-w-xl leading-relaxed mt-5 mc-fade-in mc-stagger-2">
                 Bengkel spesialis motor sport &amp; big bike{" "}
-                <strong className="text-ivory">Jati Motor Atelier (MOTOCRAFT)</strong> untuk Ducati,
+                <strong className="text-ivory">Jati Motor Atelier</strong> untuk Ducati,
                 BMW Motorrad, Kawasaki, dan Aprilia. Mengintegrasikan servis berkala presisi,
                 katalog {FULL_CATALOG_PRODUCTS.length} spare part terverifikasi, Detailing &amp; Coating Studio, hingga Riwayat
                 Servis &amp; Digital Service Passport.
@@ -141,7 +141,7 @@ export default function HomePage() {
                     <div className="ducati-hero-fade-mask w-full h-full">
                       <img
                         src="/images/motocraft/ducati_panigale_v4_hero.jpg"
-                        alt="Ducati Panigale V4 S Tricolore — Flagship Superbike di Jati Motor Atelier (MOTOCRAFT)"
+                        alt="Ducati Panigale V4 S Tricolore — Flagship Superbike di Jati Motor Atelier"
                         width={1400}
                         height={1050}
                         fetchPriority="high"
@@ -228,7 +228,7 @@ export default function HomePage() {
               <div className="sm:col-span-5 aspect-[4/3] sm:aspect-auto sm:min-h-[220px] overflow-hidden">
                 <img
                   src="/images/motocraft/workshop_garage.jpg"
-                  alt="Fasilitas service bay presisi Jati Motor Atelier (MOTOCRAFT)"
+                  alt="Fasilitas service bay presisi Jati Motor Atelier"
                   loading="lazy"
                   className="w-full h-full object-cover object-center"
                 />
@@ -514,7 +514,7 @@ export default function HomePage() {
                   <div className="relative h-60 sm:h-72 w-full overflow-hidden">
                     <img
                       src="/images/motocraft/workshop_garage.jpg"
-                      alt="Atelier pengerjaan presisi motor premium Jati Motor Atelier (MOTOCRAFT)"
+                      alt="Atelier pengerjaan presisi motor premium Jati Motor Atelier"
                       loading="lazy"
                       className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.05]"
                     />
@@ -536,7 +536,7 @@ export default function HomePage() {
                           Standar Pengerjaan Pabrikan untuk Setiap Kilometer Berkendara
                         </h3>
                         <p className="text-xs sm:text-[13px] text-muted leading-relaxed">
-                          Setiap motor yang masuk ke <strong className="text-ivory">Jati Motor Atelier (MOTOCRAFT)</strong>{" "}
+                          Setiap motor yang masuk ke <strong className="text-ivory">Jati Motor Atelier</strong>{" "}
                           ditangani dengan kunci torsi terkalibrasi, alat diagnostik khusus pabrikan,
                           dokumentasi foto transparan, dan inspeksi kualitas berlapis sebelum serah terima.
                         </p>

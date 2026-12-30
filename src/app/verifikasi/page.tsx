@@ -55,7 +55,7 @@ function VerificationInner() {
       <div className="mc-panel p-6 sm:p-8 space-y-6">
         <div className="flex items-start justify-between gap-4 border-b border-[color:var(--mc-line)] pb-5">
           <div>
-            <div className="mc-eyebrow">Sistem Verifikasi Resmi • Jati Motor Atelier (MOTOCRAFT)</div>
+            <div className="mc-eyebrow">Sistem Verifikasi Resmi • Jati Motor Atelier</div>
             <h1 className="font-display text-2xl font-bold text-ivory mt-1">
               Verifikasi Keaslian Dokumen &amp; QR Code
             </h1>
@@ -88,7 +88,7 @@ function VerificationInner() {
                 <strong className="block">Invoice Terverifikasi Asli</strong>
                 <span>
                   Dokumen <span className="font-mono font-bold">{matchedWo.invoice.invoiceNumber}</span>{" "}
-                  tercatat resmi dalam sistem Jati Motor Atelier (MOTOCRAFT).
+                  tercatat resmi dalam sistem Jati Motor Atelier.
                 </span>
               </div>
             </div>
@@ -230,13 +230,13 @@ function VerificationInner() {
               <strong>Kode Verifikasi Tidak Ditemukan atau Belum Dimasukkan</strong>
               <p className="mt-1">
                 {code
-                  ? `Nomor referensi "${code}" tidak cocok dengan catatan aktif. Pastikan Anda memindai QR Code resmi dari dokumen Jati Motor Atelier (MOTOCRAFT).`
+                  ? `Nomor referensi "${code}" tidak cocok dengan catatan aktif. Pastikan Anda memindai QR Code resmi dari dokumen Jati Motor Atelier.`
                   : "Pindai QR Code resmi pada Invoice PDF atau Kartu Booking Check-In untuk melihat hasil verifikasi otomatis di halaman ini."}
               </p>
             </div>
             <div className="flex flex-wrap gap-2.5">
               <Link href="/" className="mc-btn-primary h-10 text-xs">
-                Ke Beranda Jati Motor Atelier (MOTOCRAFT)
+                Ke Beranda Jati Motor Atelier
               </Link>
               <Link href="/portal" className="mc-btn-secondary h-10 text-xs">
                 Buka Portal Pelanggan

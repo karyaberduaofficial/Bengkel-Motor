@@ -60,11 +60,11 @@ export function PublicFooter() {
       </div>
 
       <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 text-xs">
-        {/* Col 1: Tentang Jati Motor Atelier (MOTOCRAFT) */}
+        {/* Col 1: Tentang Jati Motor Atelier */}
         <div className="lg:col-span-4 space-y-3.5">
           <BrandLogo size={30} withTagline />
           <div className="text-[11px] font-bold tracking-[0.12em] uppercase text-bronze">
-            Jati Motor Atelier (MOTOCRAFT) • Bengkel Motor Premium
+            Jati Motor Atelier • Bengkel Motor Premium
           </div>
           <p className="text-muted max-w-md leading-relaxed">
             Atelier perawatan dan penyediaan sparepart terverifikasi untuk Ducati, BMW Motorrad,
@@ -175,10 +175,10 @@ export function PublicFooter() {
       <div className="relative z-10 border-t border-[color:var(--mc-line)] py-4 px-4 sm:px-8 lg:px-10 max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3 text-[11.5px] text-muted">
         <span>
           © {new Date().getFullYear()}{" "}
-          <strong className="text-ivory">Jati Motor Atelier (MOTOCRAFT)</strong>. Seluruh hak cipta
+          <strong className="text-ivory">Jati Motor Atelier</strong>. Seluruh hak cipta
           dilindungi.
         </span>
-        <span>Aplikasi PWA MOTOCRAFT • Karya Berdua Official</span>
+        <span>Aplikasi PWA Jati Motor Atelier • Karya Berdua Official</span>
       </div>
     </footer>
   );
