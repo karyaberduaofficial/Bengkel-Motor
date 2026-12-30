@@ -1,5 +1,5 @@
-const SHELL_CACHE = "motocraft-shell-v1";
-const USER_READONLY_CACHE = "motocraft-user-readonly-v1";
+const SHELL_CACHE = "motocraft-shell-v2";
+const USER_READONLY_CACHE = "motocraft-user-readonly-v2";
 
 const SHELL_ASSETS = [
   "/",

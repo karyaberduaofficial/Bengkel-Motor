@@ -733,6 +733,201 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
     });
   }
 
+  // 4.5. COMPREHENSIVE SERVICE & PERIODIC MAINTENANCE CONSULTATION (RUNS BEFORE PRODUCT SHOPPING — ZERO PREMATURE PART CARDS!)
+  const bikeMentionGeneral = exactBike
+    ? `${exactBike.make} ${exactBike.model}`
+    : detectedMake || "motor Anda";
+
+  // 4.5A. Long-overdue service ("sudah lama tidak servis", "lama nggak servis", "jarang dipakai")
+  if (
+    /\b(lama tidak servis|lama gak servis|lama nggak servis|lama belum servis|jarang servis|lama tidak dipakai|motor nganggur|lama tidak diservis)\b/.test(
+      norm
+    )
+  ) {
+    return cacheAndReturn(idempotencyKey, {
+      reply: `Jika **${bikeMentionGeneral}** sudah cukup lama tidak menjalani servis, langkah paling aman adalah memulai dengan **Inspeksi Menyeluruh & Servis Berkala (General Check-Up)** sebelum langsung menentukan penggantian komponen.\n\n**Tujuan servis awal ini:** Memastikan seluruh fluida, komponen keselamatan, serta sistem pengapian/bahan bakar berada dalam kondisi layak jalan.\n\n**Komponen utama yang biasanya diperiksa terlebih dahulu:**\n1. **Oli mesin & filter oli:** Oli yang terlalu lama berada di dalam mesin dapat mengalami oksidasi dan kondensasi uap air meskipun jarak tempuh jarang bertambah.\n2. **Sistem pengereman & minyak rem:** Cek ketebalan kampas, kebersihan piston kaliper, serta kualitas minyak rem DOT 4 (minyak rem menyerap kelembapan seiring waktu).\n3. **Aki & kelistrikan:** Ukur tegangan istirahat & pengisian, periksa terminal aki, serta pemindaian kode error ECU.\n4. **Bahan bakar, filter udara & pendinginan:** Cek kualitas bensin lama di tangki, kebersihan filter udara, serta ketinggian cairan radiator (*coolant*).\n5. **Ban, tekanan angin & rantai/drivetrain:** Cek keretakan dinding ban (*dry rot*), tekanan angin, serta kekencangan dan pelumasan rantai.\n\n**Tahapan di Jati Motor Atelier (MOTOCRAFT):** Setelah inspeksi awal, mekanik menyusun estimasi tertulis yang transparan—pekerjaan dan penggantian hanya dilakukan setelah Anda menyetujui rinciannya.\n\nAgar saya bisa membantu mengarahkan paket servis yang paling tepat, boleh diinformasikan:\n• Sudah berapa lama sejak servis terakhir dan berapa perkiraan **odometer (KM)** saat ini?\n• Apakah motor masih rutin dipanaskan atau sempat tidak dinyalakan dalam waktu lama?`,
+      suggestHandover: false,
+      actions: [
+        { label: "Booking Inspeksi & Servis", href: "/portal?tab=booking", actionType: "booking" },
+        {
+          label: "Beda Servis Ringan vs Besar",
+          actionType: "quick_reply",
+          prompt: "Apa perbedaan servis ringan dan servis besar?",
+        },
+        {
+          label: `Konsultasi ${mechName.split(" ")[0]}`,
+          actionType: "quick_reply",
+          prompt: "Tolong sambungkan agar mekanik asli membalas langsung.",
+        },
+      ],
+    });
+  }
+
+  // 4.5B. Difference between Servis Ringan vs Servis Besar
+  if (
+    (/\b(perbedaan|beda|banding)\b/.test(norm) &&
+      /\b(servis ringan|servis besar|service ringan|service besar|minor|major)\b/.test(norm)) ||
+    (norm.includes("servis ringan") && norm.includes("servis besar"))
+  ) {
+    return cacheAndReturn(idempotencyKey, {
+      reply: `Berikut perbedaan antara **Servis Ringan (Periodic Minor)** dan **Servis Besar (Major / Desmo Service)** di **Jati Motor Atelier (MOTOCRAFT)**:\n\n**1. Servis Ringan (Perawatan Rutin)**\n• **Tujuan:** Menjaga performa harian, kebersihan sistem penggerak, dan keselamatan komponen cepat aus.\n• **Interval umum:** Setiap 3.000–5.000 km atau setiap 6 bulan (mana yang tercapai lebih dulu).\n• **Cakupan pemeriksaan:** Penggantian oli mesin & filter oli, pembersihan & penyetelan kekencangan rantai, inspeksi ketebalan kampas & minyak rem, tekanan ban, cek cairan radiator, serta pemindaian dasar ECU.\n• **Estimasi durasi:** Umumnya ±1,5–2,5 jam di service bay.\n\n**2. Servis Besar / Major Service (termasuk Desmo pada Ducati)**\n• **Tujuan:** Memastikan toleransi mekanis internal mesin, sistem bahan bakar, suspensi, dan fluida vital tetap sesuai spesifikasi pabrik.\n• **Interval umum:** Setiap 12.000–24.000 km atau 24 bulan (mengikuti jadwal buku manual masing-masing pabrikan).\n• **Cakupan pemeriksaan:** Seluruh item servis ringan **ditambah** pengukuran & penyetelan celah katup (*valve clearance / Desmo*), penggantian busi & filter udara, kuras total *coolant* & minyak rem DOT 4, inspeksi *throttle body*, bearing komstir/roda, serta pengecekan suspensi.\n• **Estimasi durasi:** Umumnya 1–2 hari kerja tergantung tipe mesin & temuan inspeksi.\n\n**Catatan biaya:** Besaran biaya final menyesuaikan model motor dan hasil inspeksi awal—selalu kami sampaikan dalam estimasi resmi untuk persetujuan Anda terlebih dahulu.\n\nApakah Anda ingin menentukan jenis servis yang sesuai berdasarkan model motor & odometer saat ini?`,
+      suggestHandover: false,
+      actions: [
+        { label: "Booking Servis Berkala", href: "/portal?tab=booking", actionType: "booking" },
+        {
+          label: "Apa Saja yang Diperiksa?",
+          actionType: "quick_reply",
+          prompt: "Apa saja yang diperiksa saat servis berkala?",
+        },
+      ],
+    });
+  }
+
+  // 4.5C. When to change engine oil ("kapan sebaiknya mengganti oli mesin", "interval ganti oli")
+  if (
+    /\b(kapan|berapa km|berapa bulan|interval|jadwal|sebaiknya)\b/.test(norm) &&
+    /\b(ganti oli|mengganti oli|oli mesin|penggantian oli)\b/.test(norm)
+  ) {
+    return cacheAndReturn(idempotencyKey, {
+      reply: `Waktu terbaik mengganti **oli mesin** pada **${bikeMentionGeneral}** mengikuti aturan **jarak tempuh (KM) atau waktu pemakaian—mana yang tercapai lebih dulu**:\n\n1. **Pemakaian Harian / Lalu Lintas Perkotaan (Stop-and-Go & Panas):** Disarankan setiap **3.000–5.000 km atau maksimal 6 bulan**, karena suhu mesin tinggi saat macet mempercepat penurunan viskositas oli.\n2. **Mengikuti Interval Pabrikan (Touring Stabil / Oli Full-Synthetic Spesifikasi Pabrik):** Beberapa model big bike mencantumkan interval hingga **6.000–12.000 km atau 12 bulan**, namun pada iklim tropis Indonesia tetap dianjurkan cek kondisi & level oli secara rutin tiap 3.000 km.\n3. **Kondisi Khusus yang Mempercepat Penggantian:** Motor sering dipakai kecepatan tinggi / *track day*, sering terkena hujan/banjir, atau justru **jarang dipakai** (uap air kondensasi tetap dapat menurunkan kualitas oli setelah 6–12 bulan).\n\n**Pemeriksaan awal yang bisa Anda lakukan:** Cek level oli lewat kaca intip (*sight glass*) saat motor tegak dan mesin hangat-istirahat, serta perhatikan jika perpindahan gigi mulai terasa lebih kasar atau warna oli sangat keruh/pekat.\n\n**Saran tambahan:** Setiap penggantian oli sebaiknya disertai penggantian *crush washer* baut pembuangan dan evaluasi kondisi filter oli agar sirkulasi pelumasan bersih.\n\nBoleh diinformasikan model motor, jarak tempuh sejak ganti oli terakhir, serta pola pemakaiannya (harian, weekend ride, atau touring)?`,
+      suggestHandover: false,
+      actions: [
+        { label: "Booking Ganti Oli & Cek Mesin", href: "/portal?tab=booking", actionType: "booking" },
+        {
+          label: "Cek Rekomendasi Oli (Opsional)",
+          actionType: "quick_reply",
+          prompt: `Rekomendasi oli mesin OEM dan aftermarket untuk ${bikeMentionGeneral}`,
+        },
+      ],
+    });
+  }
+
+  // 4.5D. What is inspected during periodic service ("apa saja yang diperiksa saat servis berkala")
+  if (
+    (/\b(apa saja|apa aja|meliputi apa|cakupan|daftar pemeriksaan|item pemeriksaan)\b/.test(norm) &&
+      /\b(servis|service|perawatan berkala)\b/.test(norm)) ||
+    /\b(servis berkala meliputi|yang diperiksa saat servis)\b/.test(norm)
+  ) {
+    return cacheAndReturn(idempotencyKey, {
+      reply: `Pada layanan **Servis Berkala di Jati Motor Atelier (MOTOCRAFT)**, mekanik mengikuti *Digital SOP Checklist* terkalibrasi yang mencakup area berikut:\n\n1. **Mesin & Pelumasan:** Pemeriksaan level/kualitas oli, penggantian oli & filter (sesuai jadwal), cek rembesan seal/gasket, serta suara mekanis mesin.\n2. **Sistem Pengereman:** Pengukuran ketebalan kampas depan & belakang, kondisi permukaan cakram, fungsi kaliper, serta level & kejernihan minyak rem DOT 4.\n3. **Suspensi & Kemudi:** Cek kebocoran *oil seal* fork depan & shock belakang, kelancaran bearing komstir, serta kekencangan baut segitiga/stang.\n4. **Transmisi & Drivetrain:** Pembersihan, pelumasan, dan penyetelan *chain slack* rantai, keausan gigi sprocket, serta gerak bebas (*free play*) kopling.\n5. **Kelistrikan & Diagnostik ECU:** Pengukuran tegangan aki & pengisian regulator, fungsi seluruh lampu/saklar, serta pembacaan kode *fault* ECU.\n6. **Roda, Ban & Pendinginan:** Cek tekanan angin & keausan tapak ban, level cairan *coolant*, kondisi selang radiator, serta pemeriksaan torsi baut kritis.\n\nDi akhir pengerjaan, motor wajib melewati **Quality Control 2-Lapis oleh Kepala Mekanik** sebelum diserahkan bersama laporan **Digital Service Passport**.\n\nApakah Anda ingin menjadwalkan servis berkala atau memiliki keluhan tertentu yang ingin difokuskan saat inspeksi?`,
+      suggestHandover: false,
+      actions: [
+        { label: "Booking Servis Berkala", href: "/portal?tab=booking", actionType: "booking" },
+        {
+          label: "Estimasi Durasi Servis",
+          actionType: "quick_reply",
+          prompt: "Berapa lama estimasi pengerjaan servis?",
+        },
+      ],
+    });
+  }
+
+  // 4.5E. Do I need a brake system inspection? ("apakah motor saya perlu pengecekan sistem pengereman")
+  if (
+    /\b(apakah|perlu|kapan|haruskah)\b/.test(norm) &&
+    /\b(pengecekan|cek|periksa|inspeksi)\b/.test(norm) &&
+    /\b(rem|pengereman|brake)\b/.test(norm)
+  ) {
+    return cacheAndReturn(idempotencyKey, {
+      reply: `Pengecekan **sistem pengereman** merupakan langkah keselamatan prioritas pada **${bikeMentionGeneral}**, bahkan sebelum muncul kerusakan berat.\n\n**Kondisi yang menjadi alasan kuat perlunya pengecekan rem:**\n1. **Belum diperiksa dalam 6–12 bulan terakhir** atau jarak tempuh sudah bertambah 5.000–10.000 km.\n2. **Persiapan perjalanan jauh / touring** atau melintasi rute pegunungan menurun.\n3. **Muncul tanda awal:** Suara berdecit/gesekan, tuas rem terasa lebih dalam atau terlalu keras (*spongy*), getaran halus di stang saat mengerem, atau jarak berhenti terasa lebih panjang.\n4. **Minyak rem sudah berusia >1–2 tahun** atau terlihat gelap di jendela master silinder (karena sifat higroskopis menyerap air).\n\n**Yang diperiksa mekanik saat inspeksi pengereman:** Ketebalan daging kampas depan-belakang, ketebalan & kerataan cakram, kelancaran gerak piston kaliper, kondisi selang rem & baut banjo, titik didih/level minyak rem, serta sensor ABS.\n\nUntuk membantu menilai urgensinya, boleh infokan:\n• Kapan terakhir kali **kampas rem & minyak rem** diperiksa?\n• Apakah saat ini ada gejala seperti bunyi decit, getaran, atau perubahan rasa tuas rem?`,
+      suggestHandover: false,
+      actions: [
+        { label: "Booking Inspeksi Rem", href: "/portal?tab=booking", actionType: "booking" },
+        {
+          label: `Konsultasi ${mechName.split(" ")[0]}`,
+          actionType: "quick_reply",
+          prompt: "Tolong sambungkan agar mekanik asli membalas langsung.",
+        },
+      ],
+    });
+  }
+
+  // 4.5F. Service duration & estimation inquiry ("berapa lama estimasi pengerjaan servis")
+  if (
+    /\b(berapa lama|estimasi waktu|estimasi pengerjaan|lama pengerjaan|durasi servis|durasi pengerjaan|butuh waktu berapa)\b/.test(
+      norm
+    )
+  ) {
+    return cacheAndReturn(idempotencyKey, {
+      reply: `Estimasi waktu pengerjaan di **Jati Motor Atelier (MOTOCRAFT)** bergantung pada jenis layanan dan hasil inspeksi kondisi motor:\n\n**Layanan Servis Mekanikal:**\n• **Inspeksi Awal & Servis Ringan Berkala:** Sekitar **1,5–2,5 jam** (termasuk uji QA akhir oleh Kepala Mekanik).\n• **Servis Sistem Rem / Suspensi / Ganti Rantai:** Sekitar **2–4 jam** menyesuaikan jenis pekerjaan.\n• **Servis Besar (Major / Valve Clearance / Desmo Service):** Umumnya **1–2 hari kerja** karena mesin harus didinginkan total sebelum pengukuran celah katup presisi.\n\n**Layanan Detailing & Treatment Studio (Data Katalog Resmi):**\n• **Premium Motorcycle Wash:** 60–90 menit\n• **Deep Cleaning / Engine Detailing:** 2–3,5 jam\n• **Motorcycle Detailing:** 4–6 jam\n• **Paint Correction:** 6–8 jam (1 Hari Kerja)\n• **Ceramic Coating:** 1–2 Hari Kerja (termasuk masa *curing*)\n• **Paint Protection Film (PPF):** 1–3 Hari Kerja\n\n*Catatan:* Durasi pastinya dikonfirmasi secara transparan saat proses Check-In & persetujuan estimasi agar tidak ada keterlambatan tanpa pemberitahuan. Jenis layanan apa yang sedang Anda rencanakan?`,
+      suggestHandover: false,
+      actions: [
+        { label: "Booking Servis", href: "/portal?tab=booking", actionType: "booking" },
+        { label: "Lihat Katalog Detailing", href: "/layanan", actionType: "catalog" },
+      ],
+    });
+  }
+
+  // 4.5G. Booking procedure inquiry ("bagaimana prosedur booking servis di MOTOCRAFT")
+  if (
+    /\b(prosedur booking|cara booking|alur booking|bagaimana booking|prosedur servis|cara servis|alur servis)\b/.test(
+      norm
+    )
+  ) {
+    return cacheAndReturn(idempotencyKey, {
+      reply: `Berikut **prosedur booking dan alur layanan resmi di Jati Motor Atelier (MOTOCRAFT)** yang dirancang transparan dari awal hingga serah terima:\n\n1. **Booking Online & Pilih Jadwal:** Buka menu **Booking Servis**, pilih motor dari Garasi Saya, tentukan jenis layanan, tuliskan keluhan/catatan, lalu pilih tanggal serta slot jam kedatangan (09:00, 10:30, atau 13:30 WIB).\n2. **Verifikasi Admin & QR Check-In:** Admin memverifikasi slot dan menerbitkan **QR Check-In resmi** pada akun Anda.\n3. **Check-In & Inspeksi Awal:** Saat tiba di bengkel, staf memindai QR, mencatat odometer & kondisi fisik motor, lalu Kepala Mekanik menugaskan mekanik spesialis pabrikan yang sesuai.\n4. **Estimasi Transparan & Persetujuan Pelanggan:** Mekanik menyampaikan temuan inspeksi beserta rincian estimasi biaya—**tidak ada pekerjaan tambahan tanpa persetujuan Anda**.\n5. **Pengerjaan Digital SOP & QA 2-Lapis:** Pengerjaan mengikuti panduan torsi pabrikan dengan foto dokumentasi, lalu diinspeksi ulang oleh Kepala Mekanik.\n6. **Pembayaran, Invoice Ber-QR & Garansi:** Setelah lulus QA, Anda dapat membayar (QRIS/VA/Kartu/Tunai), menerima **PDF Invoice resmi ber-QR**, **Garansi Kerja 3×24 Jam**, serta pembaruan **Digital Service Passport**.\n\nApakah Anda ingin langsung menuju halaman Booking Servis sekarang?`,
+      suggestHandover: false,
+      actions: [
+        { label: "Buka Formulir Booking", href: "/portal?tab=booking", actionType: "booking" },
+        { label: "Lihat Layanan Detailing", href: "/layanan", actionType: "catalog" },
+      ],
+    });
+  }
+
+  // 4.5H. Component replacement interval questions ("berapa km penggantian busi/rantai/kampas/filter/coolant/minyak rem/aki/desmo")
+  if (
+    /\b(berapa km|kapan ganti|kapan harus ganti|kapan sebaiknya ganti|interval penggantian|jadwal penggantian|jadwal ganti|umur pakai|tahan berapa|penggantian)\b/.test(
+      norm
+    ) &&
+    /\b(busi|spark plug|filter udara|air filter|coolant|air radiator|minyak rem|brake fluid|rantai|sprocket|gir|kampas rem|brake pad|aki|battery|oli shock|fork oil|klep|desmo|valve|ban|tire)\b/.test(
+      norm
+    ) &&
+    !/\b(beli|harga|stok|rekomendasi merek|pilih mana|bagusnya pakai)\b/.test(norm)
+  ) {
+    let intervalAnswer = "";
+    let optionalPartPrompt = "";
+
+    if (/\b(busi|spark plug)\b/.test(norm)) {
+      const isDucatiV4 = exactBike?.model.toLowerCase().includes("panigale v4") || norm.includes("panigale v4") || norm.includes("streetfighter v4");
+      intervalAnswer = isDucatiV4
+        ? `Untuk **${bikeMentionGeneral}** (mesin Desmosedici Stradale V4 yang memakai busi iridium/spesifikasi khusus pabrikan), jadwal umum penggantian busi mengacu pada interval **Desmo / Major Service sekitar setiap 24.000 km** (atau dicek lebih awal pada 12.000 km apabila motor sering dipakai di lalu lintas macet, bahan bakar kurang optimal, atau sesi *track day*).\n\n**Tanda busi sebaiknya diperiksa lebih awal sebelum mencapai 24.000 km:**\n1. Mesin terasa lebih susah menyala saat dingin (*cold start*).\n2. Putaran stasioner (*idle*) terasa tidak stabil atau muncul *misfire* / tarikan tersendat di RPM atas.\n3. Konsumsi bahan bakar terasa lebih boros dari biasanya.\n\n*Catatan:* Tetap pastikan spesifikasi celah & nomor seri busi sesuai buku manual tahun produksi motor Anda—proses bongkar-pasang busi mesin V4 membutuhkan akses tangki/airbox dan pengencangan dengan kunci torsi presisi.`
+        : `Untuk **${bikeMentionGeneral}**, interval penggantian **busi** umumnya mengikuti jenis elektroda dan jadwal buku manual pabrikan:\n\n• **Busi Standar (Nickel):** Umumnya dicek tiap **6.000–8.000 km** dan diganti setiap **10.000–12.000 km**.\n• **Busi Iridium / Platinum (umum pada big bike modern):** Umumnya bertahan sekitar **12.000–24.000 km** (umumnya dilakukan bersamaan saat Servis Besar / *Major Service*).\n\n**Kondisi yang membuat busi perlu diperiksa lebih cepat:** Motor sering dipakai di kemacetan padat, sering dipacu RPM tinggi/*track day*, susah starter saat pagi, atau tarikan mulai tersendat.\n\nApakah saat ini odometer motor Anda sudah mendekati jadwal servis besar, atau ada gejala pengapian tertentu?`;
+      optionalPartPrompt = `Rekomendasi busi OEM dan aftermarket untuk ${bikeMentionGeneral}`;
+    } else if (/\b(filter udara|air filter)\b/.test(norm)) {
+      intervalAnswer = `Untuk **${bikeMentionGeneral}**, **filter udara kertas standar (OEM)** umumnya diperiksa setiap **6.000 km** dan diganti setiap **12.000–18.000 km** (dapat lebih cepat di lingkungan jalanan berdebu padat seperti perkotaan Indonesia).\n\nSementara jika memakai **filter udara *washable* / *high-flow* (seperti Sprint Filter / BMC)**, elemen filter dapat dibersihkan setiap **5.000–8.000 km** sesuai prosedur pabrikan filter agar aliran udara tetap lancar tanpa meloloskan debu halus ke ruang bakar.`;
+      optionalPartPrompt = `Rekomendasi filter udara OEM dan aftermarket untuk ${bikeMentionGeneral}`;
+    } else if (/\b(minyak rem|brake fluid|coolant|air radiator|oli shock|fork oil)\b/.test(norm)) {
+      intervalAnswer = `Untuk fluida vital pada **${bikeMentionGeneral}**, penggantian lebih bergantung pada **usia waktu** selain jarak tempuh:\n\n• **Minyak Rem (DOT 4 / Racing):** Disarankan dikuras setiap **12–24 bulan** (atau lebih cepat bila dipakai *track day*), karena minyak rem menyerap uap air yang menurunkan titik didihnya.\n• **Cairan Radiator (*Coolant*):** Umumnya setiap **24 bulan atau 24.000–36.000 km** untuk menjaga proteksi anti-korosi blok aluminium & pompa air.\n• **Oli Suspensi Depan (*Fork Oil*):** Umumnya setiap **15.000–24.000 km atau 2 tahun** (lebih cepat jika *oil seal* mulai rembes atau redaman terasa memantul).`;
+    } else if (/\b(rantai|sprocket|gir)\b/.test(norm)) {
+      intervalAnswer = `Umur pakai **rantai dan sprocket** pada **${bikeMentionGeneral}** rata-rata berkisar **15.000–25.000 km**, namun sangat dipengaruhi rutinitas pembersihan, pelumasan (tiap 500–800 km atau seusai hujan), dan ketepatan setelan *chain slack*.\n\n**Tanda rantai/sprocket sudah perlu dievaluasi:** Terdapat titik kencang-kendor tidak merata (*tight spot*), profil gigi sprocket mulai meruncing seperti sirip hiu, atau setelan as roda sudah mendekati batas belakang.`;
+      optionalPartPrompt = `Rekomendasi rantai dan sprocket OEM dan aftermarket untuk ${bikeMentionGeneral}`;
+    } else if (/\b(kampas rem|brake pad)\b/.test(norm)) {
+      intervalAnswer = `Umur pakai **kampas rem** pada **${bikeMentionGeneral}** umumnya berkisar **8.000–20.000 km**, sangat bergantung pada gaya pengereman, bobot motor, dan rute (harian macet vs touring).\n\nPatokan paling akurat bukan hanya angka KM, melainkan **pemeriksaan visual alur batas aus (*wear indicator groove*)**—jika ketebalan daging kampas mendekati **1,5–2 mm**, sebaiknya segera dijadwalkan pemeriksaan & penggantian sebelum menggores cakram.`;
+      optionalPartPrompt = `Rekomendasi kampas rem OEM dan aftermarket untuk ${bikeMentionGeneral}`;
+    } else if (/\b(desmo|klep|valve)\b/.test(norm)) {
+      intervalAnswer = `Pemeriksaan dan penyetelan **celah katup (*valve clearance / Desmo Service*)** pada big bike umumnya dijadwalkan setiap **24.000–30.000 km** (tergantung pabrikan & model mesin—sebagian model sport tertentu ada yang di 15.000–24.000 km).\n\nProses ini dilakukan dalam kondisi mesin dingin penuh oleh mekanik spesialis pabrikan menggunakan *feeler gauge* terkalibrasi dan dokumen SOP resmi.`;
+    } else {
+      intervalAnswer = `Interval penggantian komponen tersebut pada **${bikeMentionGeneral}** bergantung pada spesifikasi buku manual pabrikan, usia pakai (karet/aki/fluida tetap menua walau KM rendah), serta pola pemakaian.\n\n• **Aki motor:** Rata-rata **2–3 tahun** (ukur tegangan & *cold cranking* saat servis berkala).\n• **Ban sport/big bike:** Umumnya **6.000–15.000 km** tergantung kompon, atau cek batas TWI & usia karet (maksimal ±5 tahun sejak kode produksi).\n\nJika Anda infokan odometer dan tahun produksi motor Anda, saya bisa bantu cek jadwal perawatan berkala yang paling tepat.`;
+    }
+
+    const intervalActions: ChatActionLink[] = [
+      { label: "Booking Servis Berkala", href: "/portal?tab=booking", actionType: "booking" },
+    ];
+    if (optionalPartPrompt) {
+      intervalActions.push({
+        label: "Lihat Referensi Part (Opsional)",
+        actionType: "quick_reply",
+        prompt: optionalPartPrompt,
+      });
+    }
+
+    return cacheAndReturn(idempotencyKey, {
+      reply: `${intervalAnswer}\n\nJika Anda ingin menjadwalkan pemeriksaan kondisi aktual di bengkel atau berkonsultasi lebih spesifik dengan **${mechName}**, silakan pilih opsi di bawah.`,
+      suggestHandover: false,
+      actions: intervalActions,
+    });
+  }
+
   // 5. DETAILING, WASH & TREATMENT QUERIES
   const isDetailingQuery =
     /\b(cuci|wash|detailing|coating|ceramic|ppf|paint protection|paint correction|poles|polishing|deep clean|deep cleaning|carbon treatment|engine detailing|treatment|salon motor|kilap)\b/.test(
@@ -779,7 +974,7 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
         : `${formatIdr(lead.priceMin)}–${formatIdr(lead.priceMax || lead.priceMin)}`;
 
     return cacheAndReturn(idempotencyKey, {
-      reply: `Untuk perawatan tampilan dan perlindungan cat motor sport, **Detailing & Treatment Studio Jati Motor Atelier (MOTOCRAFT)** memiliki 4 spesialis khusus yang memisahkan area pengerjaan dari bay mekanikal agar bebas debu oli.\n\nPilihan paling sesuai untuk kebutuhan Anda adalah **${lead.name}** (${leadPrice}, estimasi ${lead.estimatedDuration}). Harga final selalu kami konfirmasi bersama Anda setelah inspeksi kondisi cat sebelum pengerjaan dimulai. Berikut layanan yang dapat langsung Anda tinjau atau booking dari chat ini:`,
+      reply: `Ya, **Jati Motor Atelier (MOTOCRAFT)** menyediakan layanan khusus **Cuci Motor, Detailing, Paint Correction, Ceramic Coating, PPF, hingga Carbon & Engine Detailing** untuk motor sport & big bike.\n\nSeluruh treatment ditangani oleh **4 spesialis detailing studio** pada bay steril terpisah dari area servis mesin agar bebas debu oli. Sebagai gambaran, layanan seperti **${lead.name}** memiliki kisaran tarif **${leadPrice}** dengan estimasi durasi **${lead.estimatedDuration}** (harga final selalu dikonfirmasi bersama Anda setelah inspeksi kondisi permukaan motor).\n\nBerikut beberapa layanan relevan dari katalog detailing resmi kami yang dapat Anda tinjau:`,
       detailingServices: cards,
       suggestHandover: false,
       actions: [
@@ -797,7 +992,7 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
     );
 
   const hasExplicitSymptom =
-    /\b(keluhan|bergetar|getar|bunyi|berisik|berdecit|decit|mendecit|susah hidup|susah starter|brebet|tersendat|ndut|keras|rembes|bocor|oleng|limbung|mantul|keteng|kopling selip|selip|mesin mati|rpm naik turun|check engine|lampu indikator|kurang pakem|ngempos|kendor|tarikan berat|aman digunakan|aman dipakai|aman untuk touring|aman gak|aman tidak|boleh dipakai jalan|panas banget|cepat panas)\b/.test(
+    /\b(keluhan|bergetar|getar|getaran|bunyi|berisik|berdecit|decit|mendecit|susah hidup|susah starter|brebet|tersendat|ndut|keras|rembes|bocor|oleng|limbung|mantul|keteng|kopling selip|selip|mesin mati|rpm naik turun|check engine|lampu indikator|kurang pakem|ngempos|kendor|tarikan berat|aman digunakan|aman dipakai|aman untuk touring|aman gak|aman tidak|apakah aman|boleh dipakai jalan|panas banget|cepat panas|kenapa ya|penyebab|asap|ngebul|berasap|bau bensin|bau sangit|bau hangus|suara aneh|suara kasar|tidak normal|mati mendadak|boros oli|oli berkurang)\b/.test(
       norm
     );
 
@@ -806,6 +1001,89 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
       ? `${exactBike.make} ${exactBike.model}`
       : detectedMake || "motor Anda";
     const mentionsTouring = /\b(touring|perjalanan jauh|luar kota|jarak jauh)\b/.test(norm);
+
+    // 6.0. High-RPM / General Vibration Consultation (Benchmark Prompt 2E Standard!)
+    if (/\b(bergetar|getar|getaran|vibrasi)\b/.test(norm)) {
+      const answeredVibFollowup =
+        /\b(motor diam|saat digas|saat berjalan|pada setang|di setang|di jok|di footstep|seluruh bagian|baru muncul|sudah lama)\b/.test(
+          norm
+        );
+
+      if (answeredVibFollowup) {
+        const whileStationary = /\b(diam|digas)\b/.test(norm);
+        return cacheAndReturn(idempotencyKey, {
+          reply: `Terima kasih atas penjelasannya! ${
+            whileStationary
+              ? "Karena getaran tetap terasa saat motor dalam posisi diam dan digas, fokus pemeriksaan awal paling tepat diarahkan pada **sistem pembakaran (busi, koil, suplai injeksi), keseimbangan mesin, serta kekencangan baut dudukan mesin (*engine mounting*)**."
+              : "Karena getaran terutama muncul saat motor berjalan, selain pemeriksaan mesin & pembakaran, area yang sangat penting diperiksa meliputi **kondisi rantai/sprocket, *balancing* roda & ban, bearing roda, serta kelurusan suspensi/komstir**."
+          }\n\n**Langkah aman berikutnya:** Sebaiknya hindari memacu mesin ke RPM tinggi secara terus-menerus hingga sumber getaran dipastikan melalui pemeriksaan fisik di bengkel. Anda dapat menjadwalkan inspeksi mekanik atau meminta **${mechName}** meninjau langsung gejala ini.`,
+          suggestHandover: false,
+          autoForwardToMechanic: false,
+          recommendedTargetMake: exactBike?.make || detectedMake || mechSpec,
+          actions: [
+            { label: "Booking Inspeksi Getaran", href: "/portal?tab=booking", actionType: "booking" },
+            {
+              label: `Tanya ${mechName.split(" ")[0]} Langsung`,
+              actionType: "quick_reply",
+              prompt: "Tolong sambungkan agar mekanik asli membalas langsung keluhan ini.",
+            },
+          ],
+        });
+      }
+
+      const isHighRpm = /\b(rpm|putaran tinggi|kecepatan tinggi|ngebut)\b/.test(norm);
+      return cacheAndReturn(idempotencyKey, {
+        reply: `Getaran pada **${bikeMention}**${
+          isHighRpm ? " ketika RPM tinggi" : ""
+        } bisa disebabkan oleh beberapa hal. Penyebabnya perlu dilihat dari karakter getaran, kondisi mesin, serta kapan gejala tersebut muncul—sehingga belum tepat jika langsung mengganti komponen tanpa pemeriksaan.\n\n**Beberapa kemungkinan yang perlu diperiksa antara lain:**\n\n1. **Sistem pembakaran:** Kondisi busi, koil pengapian, atau sistem suplai bahan bakar/injektor yang tidak optimal dapat menyebabkan pembakaran mesin kurang stabil pada putaran tinggi.\n2. **Komponen internal mesin:** Keausan, penumpukan karbon, atau kelonggaran pada komponen bergerak tertentu dapat menimbulkan getaran tidak normal.\n3. **Sistem transmisi dan drivetrain:** Rantai yang kendor/kaku tidak merata, keausan sprocket, atau komponen penggerak/kopling yang kurang baik juga sering memicu getaran saat berakselerasi.\n4. **Dudukan mesin (*engine mounting*) & komponen terkait:** Baut rangka, dudukan mesin, atau komponen bodi/roda (*balancing* velg & ban) yang mengalami kelonggaran dapat memperbesar rambatan getaran.\n\n**Langkah pemeriksaan awal yang aman:** Perhatikan apakah ada baut aksesori/fairing yang longgar, cek kekencangan rantai dan tekanan angin ban, serta amati apakah lampu indikator mesin menyala.\n\n**Tingkat risiko:** Jika getarannya sangat kuat, disertai suara mesin tidak normal, tenaga turun drastis, atau gangguan pengendalian, **sebaiknya hentikan penggunaan kendaraan dan lakukan pemeriksaan mekanik**.\n\nUntuk membantu mempersempit kemungkinan penyebabnya, boleh diinformasikan beberapa hal berikut:\n• Apakah getaran muncul ketika **motor diam dan digas**, atau **hanya saat motor berjalan**?\n• Apakah getaran terasa pada **setang, jok, footstep, atau seluruh bagian motor**?\n• Apakah getaran ini **baru muncul** atau sudah terasa sejak sebelumnya?\n\nKami dapat membantu menjadwalkan pemeriksaan di bengkel agar penyebab pastinya diketahui dengan akurat.`,
+        suggestHandover: false,
+        autoForwardToMechanic: false,
+        recommendedTargetMake: exactBike?.make || detectedMake || mechSpec,
+        actions: [
+          {
+            label: "Terasa saat berjalan di setang",
+            actionType: "quick_reply",
+            prompt: "Getaran muncul hanya saat motor berjalan di RPM tinggi, terasa di setang dan footstep, baru muncul minggu ini.",
+          },
+          { label: "Booking Inspeksi Bengkel", href: "/portal?tab=booking", actionType: "booking" },
+          {
+            label: `Tanya ${mechName.split(" ")[0]} Langsung`,
+            actionType: "quick_reply",
+            prompt: "Tolong sambungkan agar mekanik asli membalas langsung keluhan ini.",
+          },
+        ],
+      });
+    }
+
+    // 6.0B. Exhaust Smoke Consultation (Blue / White / Black Smoke — NEVER triggers exhaust shopping cards!)
+    if (/\b(asap|ngebul|berasap)\b/.test(norm)) {
+      const isBlue = /\b(biru|kebiruan|blue)\b/.test(norm);
+      const isWhite = /\b(putih|white)\b/.test(norm);
+      const isBlack = /\b(hitam|pekat|black)\b/.test(norm);
+
+      const smokeExplanation = isBlue
+        ? `**Asap berwarna biru (kebiruan)** dari knalpot **${bikeMention}** umumnya merupakan indikasi bahwa **oli mesin ikut masuk dan terbakar di dalam ruang bakar**. Kondisi ini **tidak disarankan untuk diabaikan atau dipakai perjalanan jauh** sebelum diperiksa.\n\n**Beberapa kemungkinan penyebab yang perlu diperiksa mekanik:**\n1. **Seal klep (*valve stem seal*) mulai mengeras atau aus:** Oli dari kepala silinder dapat merembes turun ke ruang bakar, biasanya paling terlihat saat motor baru dinyalakan (*cold start*) atau saat deselerasi (*engine braking*).\n2. **Ring piston atau dinding silinder mulai aus:** Membuat sebagian oli naik ke ruang bakar terutama saat akselerasi dan putaran mesin tinggi.\n3. **Sistem ventilasi karter (*crankcase breather / PCV*) atau pengisian oli berlebih:** Kelebihan volume oli dapat terdorong masuk ke kotak filter udara (*airbox*) lalu ikut terhisap ke ruang bakar.\n\n**Tingkat risiko & keamanan:** Bila dibiarkan, volume oli mesin dapat turun cepat tanpa disadari, memicu penumpukan kerak karbon pada busi/katup/katalis, bahkan berisiko menyebabkan kerusakan mesin serius (*overheating* atau keausan bearing) jika oli sampai kurang.`
+        : isWhite
+        ? `**Asap berwarna putih** dari knalpot **${bikeMention}** perlu dibedakan terlebih dahulu antara uap kondensasi normal dan indikasi kebocoran cairan pendingin:\n\n1. **Uap putih tipis yang cepat hilang saat mesin dingin pagi hari:** Umumnya hanya kondensasi air normal di dalam pipa knalpot dan tidak berbahaya.\n2. **Asap putih tebal, terus-menerus saat mesin sudah panas, dan berbau agak manis:** Merupakan indikasi **cairan radiator (*coolant*) masuk ke ruang bakar** (misalnya melalui paking kepala silinder / *head gasket*).\n\n**Tingkat risiko:** Jika asap putih tebal muncul terus-menerus disertai suhu mesin cepat naik atau cairan radiator berkurang, **sebaiknya hentikan penggunaan kendaraan** dan segera lakukan pemeriksaan mekanik.`
+        : isBlack
+        ? `**Asap berwarna hitam** dari knalpot **${bikeMention}** umumnya mengindikasikan **campuran bahan bakar terlalu kaya (*rich mixture*)** atau pembakaran tidak sempurna.\n\n**Beberapa kemungkinan penyebab:**\n1. **Filter udara sangat kotor/tersumbat** sehingga pasokan udara berkurang.\n2. **Sensor injeksi (O2 sensor, MAP, atau suhu mesin) atau injektor** menyemprotkan bahan bakar berlebih.\n3. **Pengapian kurang optimal** (busi kotor/lemah) atau setelan mapping ECU tidak sesuai.`
+        : `Keluarnya **asap tidak normal** dari knalpot **${bikeMention}** merupakan sinyal penting kondisi pembakaran mesin dan perlu diidentifikasi warnanya terlebih dahulu:\n\n1. **Asap biru/kebiruan:** Indikasi oli mesin ikut terbakar (seal klep, ring piston, atau kelebihan volume oli).\n2. **Asap putih tebal (saat mesin panas):** Indikasi *coolant* masuk ruang bakar.\n3. **Asap hitam:** Indikasi campuran bahan bakar terlalu kaya (*rich mixture* / filter udara tersumbat / injeksi).`;
+
+      return cacheAndReturn(idempotencyKey, {
+        reply: `${smokeExplanation}\n\n**Langkah pemeriksaan awal yang aman sebelum ke bengkel:**\n• Periksa **ketinggian oli mesin** pada kaca intip (*sight glass*) saat motor berdiri tegak di permukaan datar—jangan jalankan motor bila level oli berada di bawah batas minimum.\n• Periksa juga ketinggian cairan radiator (*coolant*) di tabung reservoir saat mesin dingin.\n• Hindari memacu mesin pada RPM tinggi dan sebaiknya jadwalkan inspeksi langsung oleh mekanik (uji kompresi & pengecekan ruang bakar/airbox).\n\nUntuk membantu **${mechName}** mempersempit perkiraan awal, boleh diinformasikan:\n• Apakah asap muncul **hanya saat mesin baru dinyalakan**, **saat digas tinggi**, atau **terus-menerus**?\n• Apakah akhir-akhir ini **volume oli mesin terasa cepat berkurang** atau baru saja ganti oli?\n\n*Catatan:* Ini merupakan panduan konsultasi awal dari Asisten AI Mekanik (bukan diagnosis pasti). Jika asap pekat atau disertai lampu peringatan oli/suhu, hentikan penggunaan kendaraan segera.`,
+        suggestHandover: false,
+        autoForwardToMechanic: false,
+        recommendedTargetMake: exactBike?.make || detectedMake || mechSpec,
+        actions: [
+          { label: "Booking Inspeksi Mesin", href: "/portal?tab=booking", actionType: "booking" },
+          {
+            label: `Tanya ${mechName.split(" ")[0]} Langsung`,
+            actionType: "quick_reply",
+            prompt: "Tolong sambungkan agar mekanik asli membalas langsung keluhan asap knalpot ini.",
+          },
+        ],
+      });
+    }
 
     // 6A. Brake Squeak / Brake Feel / Touring Safety Consultation (Standard Benchmark Flow + Smart Multi-Turn!)
     if (/\b(rem|kampas|cakram|kaliper|brake|berdecit|decit|mendecit)\b/.test(norm)) {
@@ -965,14 +1243,27 @@ export function generateMotocraftAiReply(input: AiEngineInput): AiEngineResult {
   }
 
   const performanceUpgradeIntent =
-    /\b(peningkatan performa|naik performa|upgrade performa|modifikasi|modif|ganti knalpot|ganti rem|ganti shock|rekomendasi|cari part|sparepart|spare part|suku cadang|harga|stok|beli)\b/.test(
+    /\b(peningkatan performa|naik performa|upgrade performa|modifikasi|modif|ganti knalpot|ganti rem|ganti shock|ganti ban|ganti rantai|ganti oli merek|rekomendasi|cari part|cari sparepart|sparepart|spare part|suku cadang|harga|stok|beli|opsi oem|opsi aftermarket|bagusnya pakai oem|produk|katalog)\b/.test(
       norm
     );
 
+  const explicitBrandTerm =
+    /\b(akrapovic|yoshimura|sc project|sc-project|arrow|leovince|termignoni|brembo|ohlins|k-tech|matris|pirelli|bridgestone|marchesini|oz racing|motul|yuasa|ngk|bosch|sprint filter|bmc|pro-bolt|mikalor|gb racing|fullsix|babyface|wiseco|cometic|ebc|skf|renthal|lsl|ducabike|gabro|jetprime|febur|samco|driven|stm)\b/.test(
+      norm
+    );
+
+  const isGeneralAutomotiveQuestion =
+    /\b(kenapa|mengapa|bagaimana|gimana|kapan|berapa km|berapa lama|berapa bulan|umur pakai|tahan berapa|penggantian|apakah perlu|apakah harus|apakah aman|boleh tidak|bahaya|fungsinya|apa itu|tips|cara merawat|perawatan)\b/.test(
+      norm
+    );
+
+  // Requirement 2D: Do NOT show spare part cards on general automotive/service questions unless
+  // customer explicitly asks for product recommendations, comparison, price/stock, or a specific brand/part!
   const isProductIntent =
-    Boolean(matchedCat) ||
     performanceUpgradeIntent ||
-    (wantsAlternatives && Boolean(exactBike || detectedMake));
+    explicitBrandTerm ||
+    (wantsAlternatives && Boolean(exactBike || detectedMake)) ||
+    (Boolean(matchedCat) && !isGeneralAutomotiveQuestion);
 
   if (isProductIntent) {
     const liveCatalog = getLiveCatalogProducts();

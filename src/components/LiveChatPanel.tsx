@@ -1118,15 +1118,15 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
             <div className="flex flex-wrap gap-1.5 text-[10.5px]">
               {(compact
                 ? [
-                    "Haloo",
-                    "Saya ingin mengganti knalpot Ninja ZX-4RR, ada rekomendasi?",
-                    "Info layanan Ceramic Coating & Detailing",
+                    "Motor terasa bergetar di RPM tinggi, kenapa ya?",
+                    "Apa perbedaan servis ringan dan servis besar?",
+                    "Info layanan Detailing & Ceramic Coating",
                   ]
                 : [
-                    "Haloo",
+                    "Motor saya terasa bergetar ketika RPM tinggi. Kira-kira kenapa ya?",
+                    "Apa perbedaan servis ringan dan servis besar?",
+                    "Kapan sebaiknya mengganti oli mesin?",
                     "Saya ingin mengganti knalpot Ninja ZX-4RR, ada rekomendasi?",
-                    "Rekomendasi kampas rem OEM dan aftermarket Ducati Panigale V4",
-                    "Apa perbedaan spare part OEM dan aftermarket?",
                     "Info layanan Ceramic Coating dan PPF",
                   ]
               ).map((prompt) => (
@@ -1239,7 +1239,7 @@ export function LiveChatPanel({ mode, compact = false, onNavigateBooking }: Live
               placeholder={
                 mode === "staff"
                   ? "Tulis balasan teknis atau kirim dokumentasi..."
-                  : "Tanya spare part, detailing, servis, atau sapa kami..."
+                  : "Tanya keluhan motor, servis berkala, detailing, atau spare part..."
               }
               className="mc-input flex-1"
             />

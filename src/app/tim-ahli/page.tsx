@@ -272,7 +272,7 @@ export default function TimAhliPage() {
                 className="w-full h-full min-h-[240px] object-cover object-center"
               />
               <img
-                src="/images/detailing/motorcycle_detailing.jpg"
+                src="/images/detailing/moto_detailing_studio.jpg"
                 alt="Area Detailing Studio Jati Motor Atelier MOTOCRAFT"
                 loading="lazy"
                 className="w-full h-full min-h-[240px] object-cover object-center border-t sm:border-t-0 sm:border-l border-[color:var(--mc-line)]"

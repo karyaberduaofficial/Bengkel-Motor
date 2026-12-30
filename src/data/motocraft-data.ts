@@ -1389,9 +1389,9 @@ export const INITIAL_WORK_ORDERS: WorkOrder[] = [
     inspectionFindings:
       "Inspeksi lampu swirl-finder menemukan swirl ringan pada panel tangki hijau KRT dan residu tar pada belly pan. Ketebalan clear coat sangat sehat untuk 2-step paint correction sebelum aplikasi ceramic coating.",
     inspectionPhotos: [
-      { label: "Sebelum — Dekontaminasi & Cuci", url: "/images/detailing/deep_cleaning.jpg", timestamp: "08 Des 09:30" },
-      { label: "Proses — Paint Correction", url: "/images/detailing/paint_correction.jpg", timestamp: "08 Des 12:15" },
-      { label: "Sesudah — Ceramic Coating Selesai", url: "/images/detailing/ceramic_coating.jpg", timestamp: "09 Des 11:00" },
+      { label: "Sebelum — Dekontaminasi & Cuci", url: "/images/detailing/moto_deep_cleaning.jpg", timestamp: "08 Des 09:30" },
+      { label: "Proses — Paint Correction", url: "/images/detailing/moto_paint_correction.jpg", timestamp: "08 Des 12:15" },
+      { label: "Sesudah — Ceramic Coating Selesai", url: "/images/detailing/moto_ceramic_coating.jpg", timestamp: "09 Des 11:00" },
     ],
     sopCode: "SOP-DET-CC-02",
     sopRevision: "Rev. v1.4",
@@ -1463,9 +1463,9 @@ export const INITIAL_WORK_ORDERS: WorkOrder[] = [
         { id: "det-i2", description: "Layanan Paint Correction 2-Step (Tangki & Fairing)", type: "Jasa", qty: 1, unitPrice: 850000, selected: true },
       ],
       repairPhotos: [
-        { label: "Sebelum — Dekontaminasi & Cuci", url: "/images/detailing/deep_cleaning.jpg", timestamp: "08 Des 09:30" },
-        { label: "Proses — Paint Correction", url: "/images/detailing/paint_correction.jpg", timestamp: "08 Des 12:15" },
-        { label: "Sesudah — Ceramic Coating Selesai", url: "/images/detailing/ceramic_coating.jpg", timestamp: "09 Des 11:00" },
+        { label: "Sebelum — Dekontaminasi & Cuci", url: "/images/detailing/moto_deep_cleaning.jpg", timestamp: "08 Des 09:30" },
+        { label: "Proses — Paint Correction", url: "/images/detailing/moto_paint_correction.jpg", timestamp: "08 Des 12:15" },
+        { label: "Sesudah — Ceramic Coating Selesai", url: "/images/detailing/moto_ceramic_coating.jpg", timestamp: "09 Des 11:00" },
       ],
     },
   },

@@ -261,7 +261,7 @@ export const VEHICLE_MODELS: VehicleModelSpec[] = [
     yearTo: 2025,
     engineCc: 937,
     category: "Sport Touring",
-    imageUrl: "/images/motocraft/ducati_hero.jpg",
+    imageUrl: "/images/motocraft/ducati_panigale_v4_hero.jpg",
     exactModelPhoto: false,
     basicSpecs: {
       engineType: "Testastretta 11° L-Twin 937 cc",

@@ -86,7 +86,7 @@ interface PersistedState {
   lastSync: string;
 }
 
-const STORAGE_KEY = "motocraft_state_v6";
+const STORAGE_KEY = "motocraft_state_v7";
 
 function getDefaultState(): PersistedState {
   return {
@@ -1184,7 +1184,7 @@ export function MotocraftProvider({ children }: { children: React.ReactNode }) {
                   keyHandover: "1 Keyless + STNK Tercatat",
                   customerAcknowledged: true,
                   photos: [
-                    "/images/motocraft/ducati_hero.jpg",
+                    "/images/motocraft/ducati_panigale_v4_hero.jpg",
                     "/images/motocraft/ducati_wing.jpg",
                     "/images/motocraft/part_brembo.jpg",
                     "/images/motocraft/part_exhaust.jpg",

@@ -461,7 +461,17 @@ body {
 }
 
 /* Ducati Hero Presentation — Image Fade / Gradient Mask + Natural Directional Depth Shadow
-   (Standard CSS mask-image + mask-composite: intersect + filter: drop-shadow + ground contact shadow) */
+   (Standard CSS mask-image + mask-composite: intersect + filter: drop-shadow + oklab studio lighting) */
+:root {
+  --mc-in-oklab: ;
+}
+
+@supports (background: radial-gradient(in oklab, white, black)) {
+  :root {
+    --mc-in-oklab: in oklab;
+  }
+}
+
 .ducati-hero-wrapper {
   isolation: isolate;
 }
@@ -469,13 +479,13 @@ body {
 .ducati-hero-backlight {
   pointer-events: none;
   position: absolute;
-  inset: -14px -10px 6px -10px;
+  inset: -16px -14px 4px -14px;
   border-radius: 999px;
-  filter: blur(36px);
+  filter: blur(42px);
   z-index: 0;
-  opacity: 0.72;
+  opacity: 0.78;
   background: radial-gradient(
-    ellipse 72% 62% at 50% 56%,
+    ellipse 74% 66% at 50% 54% var(--mc-in-oklab),
     var(--mc-bronze-dim) 0%,
     transparent 74%
   );
@@ -484,29 +494,29 @@ body {
 .ducati-hero-ground-shadow {
   pointer-events: none;
   position: absolute;
-  left: 7%;
-  right: 7%;
-  bottom: 4px;
-  height: 46px;
+  left: 9%;
+  right: 9%;
+  bottom: 6px;
+  height: 50px;
   border-radius: 50%;
   z-index: 1;
-  filter: blur(18px);
+  filter: blur(20px);
 }
 
 [data-theme="dark"] .ducati-hero-ground-shadow {
   background: radial-gradient(
-    ellipse 75% 75% at 50% 50%,
-    rgba(0, 0, 0, 0.88) 0%,
-    rgba(199, 154, 91, 0.16) 58%,
+    ellipse 76% 76% at 50% 50% var(--mc-in-oklab),
+    rgba(0, 0, 0, 0.92) 0%,
+    rgba(199, 154, 91, 0.18) 56%,
     transparent 100%
   );
 }
 
 [data-theme="light"] .ducati-hero-ground-shadow {
   background: radial-gradient(
-    ellipse 78% 75% at 50% 50%,
-    rgba(18, 22, 29, 0.36) 0%,
-    rgba(135, 94, 37, 0.16) 58%,
+    ellipse 78% 76% at 50% 50% var(--mc-in-oklab),
+    rgba(18, 22, 29, 0.34) 0%,
+    rgba(135, 94, 37, 0.18) 56%,
     transparent 100%
   );
 }
@@ -519,44 +529,44 @@ body {
 }
 
 [data-theme="dark"] .ducati-hero-drop-wrap {
-  filter: drop-shadow(0 30px 36px rgba(0, 0, 0, 0.82))
-    drop-shadow(0 12px 24px rgba(199, 154, 91, 0.24));
+  filter: drop-shadow(0 32px 38px rgba(0, 0, 0, 0.85))
+    drop-shadow(0 14px 26px rgba(199, 154, 91, 0.24));
 }
 
 [data-theme="light"] .ducati-hero-drop-wrap {
-  filter: drop-shadow(0 26px 32px rgba(18, 22, 29, 0.3))
-    drop-shadow(0 12px 22px rgba(135, 94, 37, 0.2));
+  filter: drop-shadow(0 28px 34px rgba(18, 22, 29, 0.28))
+    drop-shadow(0 14px 24px rgba(135, 94, 37, 0.2));
 }
 
-/* Standard CSS Gradient Mask: 3-axis feathering (vertical floor fade + horizontal side dissolve +
-   elliptical studio mask) so ALL outer perimeter edges blend seamlessly into Light & Dark backgrounds
-   while keeping 100% of the Ducati fairing, headlight, engine, and wheels razor-sharp! */
+/* Standard CSS Gradient Mask: 3-axis feathering calibrated to native 4:3 Tricolore Ducati Panigale V4 S
+   (bike occupies 18%-83% width and 18%-90% height) so studio wall & floor perimeter edges dissolve
+   organically into both Light Mode & Dark Mode while 100% of the superbike remains razor-sharp! */
 .ducati-hero-fade-mask {
   position: relative;
-  border-radius: 22px;
+  border-radius: 26px;
   overflow: hidden;
   mask-image: linear-gradient(
       to bottom,
       transparent 0%,
-      rgba(0, 0, 0, 0.94) 5%,
-      #000 12%,
-      #000 72%,
-      rgba(0, 0, 0, 0.62) 86%,
+      rgba(0, 0, 0, 0.72) 7%,
+      #000 17%,
+      #000 83%,
+      rgba(0, 0, 0, 0.56) 93%,
       transparent 100%
     ),
     linear-gradient(
       to right,
       transparent 0%,
-      rgba(0, 0, 0, 0.92) 6%,
-      #000 14%,
-      #000 88%,
-      rgba(0, 0, 0, 0.92) 95%,
+      rgba(0, 0, 0, 0.84) 7%,
+      #000 16%,
+      #000 84%,
+      rgba(0, 0, 0, 0.84) 93%,
       transparent 100%
     ),
     radial-gradient(
-      ellipse 94% 92% at 52% 45%,
-      #000 66%,
-      rgba(0, 0, 0, 0.82) 84%,
+      ellipse 94% 92% at 50% 53%,
+      #000 68%,
+      rgba(0, 0, 0, 0.84) 84%,
       transparent 100%
     );
   mask-composite: intersect;
