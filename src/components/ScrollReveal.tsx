@@ -6,12 +6,13 @@ interface ScrollRevealProps {
   children: React.ReactNode;
   className?: string;
   delayMs?: number;
-  variant?: "fade-up" | "slide-left" | "slide-right" | "scale";
+  variant?: "fade-up" | "slide-left" | "slide-right" | "scale" | "blur-focus" | "clip-reveal";
 }
 
 /**
  * Lightweight IntersectionObserver scroll-reveal wrapper.
- * Animates opacity + subtle transform on the compositor thread and respects prefers-reduced-motion.
+ * Supports varied motion characters (fade-up, slide, scale, optical blur-to-focus, editorial clip-reveal)
+ * while respecting prefers-reduced-motion and causing zero layout shift.
  */
 export function ScrollReveal({
   children,
@@ -53,6 +54,10 @@ export function ScrollReveal({
       ? "mc-reveal-right"
       : variant === "scale"
       ? "mc-reveal-scale"
+      : variant === "blur-focus"
+      ? "mc-reveal-blur"
+      : variant === "clip-reveal"
+      ? "mc-reveal-clip"
       : "mc-reveal";
 
   return (

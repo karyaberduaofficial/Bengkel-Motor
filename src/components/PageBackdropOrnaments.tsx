@@ -38,8 +38,8 @@ export function PageBackdropOrnaments() {
       data-backdrop-variant={variant}
       className="no-print pointer-events-none select-none fixed inset-0 z-0 overflow-hidden"
     >
-      {/* 0. Slow-drifting multi-stop ambient aurora gradient mesh (Light & Dark calibrated) */}
-      <div className="mc-backdrop-aurora mc-aurora-anim absolute -inset-[12%]" />
+      {/* 0. Slow-flowing multi-stop ambient gradient mesh (Light & Dark calibrated) */}
+      <div className="mc-backdrop-aurora mc-gradient-flow absolute -inset-[14%]" />
 
       {/* 1. Ultra-subtle diagonal carbon-fiber micro-weave */}
       <div className="mc-backdrop-carbon absolute inset-0" />
@@ -47,10 +47,10 @@ export function PageBackdropOrnaments() {
       {/* 2. Precision workshop blueprint coordinate grid */}
       <div className="mc-backdrop-grid absolute inset-0" />
 
-      {/* 3. Soft ambient radial studio glows (top-right, bottom-left & mid-stage drifting light) */}
-      <div className="mc-backdrop-glow-top mc-ambient-glow-drift absolute -top-28 -right-24 w-[600px] h-[600px] rounded-full" />
-      <div className="mc-backdrop-glow-bottom mc-ambient-glow-drift-rev absolute -bottom-32 -left-24 w-[560px] h-[560px] rounded-full" />
-      <div className="mc-backdrop-glow-mid mc-mid-glow-anim absolute top-[34%] left-[28%] w-[520px] h-[420px] rounded-full" />
+      {/* 3. Morphing ambient studio glows with layered depth & gradual pulse */}
+      <div className="mc-backdrop-glow-top mc-morph-blob absolute -top-28 -right-24 w-[620px] h-[620px]" />
+      <div className="mc-backdrop-glow-bottom mc-morph-blob-rev absolute -bottom-32 -left-24 w-[580px] h-[580px]" />
+      <div className="mc-backdrop-glow-mid mc-mid-glow-anim mc-morph-blob absolute top-[34%] left-[28%] w-[540px] h-[440px]" />
 
       {/* 4. UPPER-RIGHT PRIMARY MOTIF: Vented Floating Brake Rotor with Subtle Scroll Parallax */}
       <div className="mc-parallax-rev absolute -top-24 -right-20">
@@ -91,35 +91,40 @@ export function PageBackdropOrnaments() {
         </svg>
       </div>
 
-      {/* 5. LOWER-LEFT MOTIF: Aerodynamic Telemetry & Speed Lines */}
-      <svg
-        width="420"
-        height="260"
-        viewBox="0 0 420 260"
-        fill="none"
-        className="mc-backdrop-motif mc-telemetry-pulse absolute bottom-6 -left-14 w-[240px] sm:w-[390px]"
-      >
-        <path
-          d="M0 192 L118 192 L176 134 L388 134"
-          stroke="currentColor"
-          strokeWidth="1.25"
-        />
-        <path
-          d="M0 214 L134 214 L192 156 L352 156"
-          stroke="currentColor"
-          strokeWidth="0.95"
-          strokeDasharray="6 6"
-        />
-        <path
-          d="M0 236 L148 236 L204 180 L292 180"
-          stroke="currentColor"
-          strokeWidth="0.85"
-          strokeDasharray="2 6"
-        />
-        <circle cx="176" cy="134" r="4.5" stroke="currentColor" strokeWidth="1.2" />
-        <circle cx="388" cy="134" r="3" fill="currentColor" />
-        <circle cx="352" cy="156" r="2.5" stroke="currentColor" strokeWidth="1" />
-      </svg>
+      {/* 5. LOWER-LEFT MOTIF: Aerodynamic Telemetry & Speed Lines with SVG Line-Draw Flow + Mid Parallax */}
+      <div className="mc-parallax-mid absolute bottom-6 -left-14">
+        <svg
+          width="420"
+          height="260"
+          viewBox="0 0 420 260"
+          fill="none"
+          className="mc-backdrop-motif w-[240px] sm:w-[390px]"
+        >
+          <path
+            d="M0 192 L118 192 L176 134 L388 134"
+            stroke="currentColor"
+            strokeWidth="1.25"
+            className="mc-telemetry-draw"
+          />
+          <path
+            d="M0 214 L134 214 L192 156 L352 156"
+            stroke="currentColor"
+            strokeWidth="0.95"
+            strokeDasharray="6 6"
+            className="mc-telemetry-flow-dash"
+          />
+          <path
+            d="M0 236 L148 236 L204 180 L292 180"
+            stroke="currentColor"
+            strokeWidth="0.85"
+            strokeDasharray="2 6"
+            className="mc-telemetry-flow-dash"
+          />
+          <circle cx="176" cy="134" r="4.5" stroke="currentColor" strokeWidth="1.2" className="mc-pulse-glow" />
+          <circle cx="388" cy="134" r="3" fill="currentColor" className="mc-pulse-glow" />
+          <circle cx="352" cy="156" r="2.5" stroke="currentColor" strokeWidth="1" />
+        </svg>
+      </div>
 
       {/* 6. LOWER-RIGHT MOTIF: Minimalist Sportbike Aerodynamic Silhouette Line-Art with Scroll Parallax */}
       <div
@@ -234,13 +239,17 @@ export function PageBackdropOrnaments() {
           fill="none"
           className="mc-backdrop-motif mc-motif-float absolute top-20 left-4 hidden md:block w-[210px] h-[210px]"
         >
-          <rect x="64" y="34" width="76" height="58" rx="6" stroke="currentColor" strokeWidth="1.3" />
-          <line x1="64" y1="50" x2="140" y2="50" stroke="currentColor" strokeWidth="1" />
-          <line x1="64" y1="60" x2="140" y2="60" stroke="currentColor" strokeWidth="1" />
-          <circle cx="102" cy="76" r="8" stroke="currentColor" strokeWidth="1.2" />
-          <path d="M95 84 L89 156 L115 156 L109 84" stroke="currentColor" strokeWidth="1.2" />
-          <circle cx="102" cy="172" r="22" stroke="currentColor" strokeWidth="1.35" strokeDasharray="6 5" />
-          <circle cx="102" cy="172" r="9" stroke="currentColor" strokeWidth="1.2" />
+          <g className="mc-piston-stroke">
+            <rect x="64" y="34" width="76" height="58" rx="6" stroke="currentColor" strokeWidth="1.3" />
+            <line x1="64" y1="50" x2="140" y2="50" stroke="currentColor" strokeWidth="1" />
+            <line x1="64" y1="60" x2="140" y2="60" stroke="currentColor" strokeWidth="1" />
+            <circle cx="102" cy="76" r="8" stroke="currentColor" strokeWidth="1.2" />
+            <path d="M95 84 L89 156 L115 156 L109 84" stroke="currentColor" strokeWidth="1.2" />
+          </g>
+          <g className="mc-gear-spin-slow">
+            <circle cx="102" cy="172" r="22" stroke="currentColor" strokeWidth="1.35" strokeDasharray="6 5" />
+            <circle cx="102" cy="172" r="9" stroke="currentColor" strokeWidth="1.2" />
+          </g>
           <path d="M24 34 L48 34 M36 22 L36 46" stroke="currentColor" strokeWidth="1" />
           <path d="M168 188 L196 188 M182 174 L182 202" stroke="currentColor" strokeWidth="1" />
         </svg>
@@ -261,7 +270,15 @@ export function PageBackdropOrnaments() {
           />
           <path d="M62 154 A68 68 0 1 1 178 154" stroke="currentColor" strokeWidth="1" />
           <path d="M158 58 A90 90 0 0 1 200 130" stroke="currentColor" strokeWidth="2.2" />
-          <line x1="120" y1="120" x2="174" y2="82" stroke="currentColor" strokeWidth="1.3" />
+          <line
+            x1="120"
+            y1="120"
+            x2="174"
+            y2="82"
+            stroke="currentColor"
+            strokeWidth="1.3"
+            className="mc-tacho-sweep"
+          />
           <circle cx="120" cy="120" r="6" stroke="currentColor" strokeWidth="1.3" />
         </svg>
       ) : (

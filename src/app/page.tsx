@@ -45,19 +45,19 @@ export default function HomePage() {
       <PublicHeader />
 
       <main id="main-content" className="flex-1">
-        {/* 1. Primary Hero Section — Sporty Big-Bike Atelier with Tall Prominent Ducati Centerpiece & Seamless Gradient Mask */}
-        <section className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 pt-6 pb-14 lg:pt-10 lg:pb-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-9 xl:gap-12 items-center">
+        {/* 1. Primary Hero Section — Dominant Enlarged Ducati Centerpiece & Theme-Calibrated Gradient Mask */}
+        <section className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 pt-5 pb-14 lg:pt-8 lg:pb-20 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 xl:gap-8 items-center">
           {/* Left Typography & Strategic Actions (5 cols) */}
           <div className="lg:col-span-5 flex flex-col justify-between gap-7 mc-fade-in">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-bronze/45 bg-bronze/10 mb-5 mc-fade-in">
-                <span className="w-2 h-2 rounded-full bg-bronze" aria-hidden="true" />
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-bronze/45 bg-bronze/10 mb-5 mc-fade-in mc-light-sweep">
+                <span className="w-2 h-2 rounded-full bg-bronze mc-pulse-glow" aria-hidden="true" />
                 <span className="mc-eyebrow">Jati Motor Atelier (MOTOCRAFT) • Big Bike Studio</span>
               </div>
 
               <h1 className="font-display text-4xl sm:text-5xl xl:text-[52px] font-bold leading-[1.04] tracking-tight text-ivory mc-text-reveal mc-stagger-1">
                 ENGINEERED FOR
-                <span className="block text-bronze mt-1">PERFORMANCE.</span>
+                <span className="block text-bronze mc-shimmer-text mt-1">PERFORMANCE.</span>
                 <span className="block text-2xl sm:text-3xl font-semibold text-ivory/90 mt-2">
                   PRECISION WORKSHOP &amp; DETAILING.
                 </span>
@@ -113,46 +113,48 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Right Tall & Prominent Hero Ducati Visual — Natural 4:3 Ratio + Seamless Image Fade / Gradient Mask + Ground Shadow */}
+          {/* Right Enlarged & Commanding Hero Ducati Visual — Native 4:3 Ratio + Theme-Specific Organic Contour Mask */}
           <div className="lg:col-span-7 mc-fade-in mc-stagger-2">
-            <div className="ducati-hero-wrapper relative pb-3">
+            <div className="ducati-hero-wrapper relative pb-2 lg:-mr-2 xl:-mr-6">
               {/* Top Floating Spec Pill (positioned cleanly outside the gradient mask so text stays 100% crisp) */}
-              <div className="relative z-20 flex items-center justify-between gap-2 mb-3 px-1">
-                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface/90 backdrop-blur-md border border-bronze/45 text-[11px] font-mono font-bold text-ivory shadow-sm">
+              <div className="relative z-20 flex items-center justify-between gap-2 mb-2 px-1">
+                <span className="mc-light-sweep inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface/90 backdrop-blur-md border border-bronze/45 text-[11px] font-mono font-bold text-ivory shadow-sm">
                   <Gauge className="w-3.5 h-3.5 text-bronze" />
                   DUCATI PANIGALE V4 S • BIG BIKE STUDIO
                 </span>
                 <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface/90 backdrop-blur-md border border-[color:var(--mc-line)] text-[11px] font-mono font-semibold text-[color:var(--mc-teal-text)] shadow-sm">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> 16 Spesialis Aktif
+                  <CheckCircle2 className="w-3.5 h-3.5 mc-pulse-glow" /> 16 Spesialis Aktif
                 </span>
               </div>
 
-              {/* Unclipped Visual Stage: Breathing Ambient Glow + Natural Tire Contact Shadow + Seamless Gradient-Masked Motorcycle */}
+              {/* Unclipped Enlarged Visual Stage: Breathing Ambient Glow + Natural Dual-Tire Contact Shadow + Seamless Contour-Masked Motorcycle */}
               <div className="relative">
                 {/* Ambient directional studio backlight synced with theme */}
                 <div aria-hidden="true" className="ducati-hero-backlight mc-hero-glow-breathe" />
 
-                {/* Elliptical contact ground shadow aligned directly beneath motorcycle tire stance */}
+                {/* Elliptical contact ground shadow aligned strictly beneath the motorcycle tire stance */}
                 <div aria-hidden="true" className="ducati-hero-ground-shadow" />
 
-                {/* Unframed contour-masked motorcycle + theme-matched atmospheric perimeter dissolve */}
+                {/* Unframed enlarged 4:3 motorcycle stage: outer soft floor fade + inner theme-specific contour mask */}
                 <div className="ducati-hero-drop-wrap">
-                  <div className="ducati-hero-fade-mask aspect-[4/3] w-full max-w-[780px] mx-auto">
-                    <img
-                      src="/images/motocraft/ducati_panigale_v4_hero.jpg"
-                      alt="Ducati Panigale V4 S Tricolore — Flagship Superbike di Jati Motor Atelier (MOTOCRAFT)"
-                      width={1400}
-                      height={1050}
-                      fetchPriority="high"
-                      className="w-full h-full object-cover object-[50%_54%] scale-[1.07] mc-img-enter"
-                    />
-                    <div aria-hidden="true" className="ducati-hero-edge-blend" />
+                  <div className="ducati-hero-bottom-fade aspect-[4/3] w-full max-w-[920px] mx-auto">
+                    <div className="ducati-hero-fade-mask w-full h-full">
+                      <img
+                        src="/images/motocraft/ducati_panigale_v4_hero.jpg"
+                        alt="Ducati Panigale V4 S Tricolore — Flagship Superbike di Jati Motor Atelier (MOTOCRAFT)"
+                        width={1400}
+                        height={1050}
+                        fetchPriority="high"
+                        className="ducati-hero-bike-img w-full h-full object-cover object-[50%_55%] scale-[1.16] sm:scale-[1.2] lg:scale-[1.23] mc-hero-bike-reveal"
+                      />
+                      <div aria-hidden="true" className="ducati-hero-edge-blend" />
+                    </div>
                   </div>
                 </div>
               </div>
 
               {/* Bottom Workshop Capacity Strip (cleanly positioned BELOW the gradient mask so the Ducati fade & ground shadow stay 100% unobstructed!) */}
-              <div className="relative z-20 mt-3 mx-1 sm:mx-2 flex flex-wrap items-center justify-between gap-3">
+              <div className="relative z-20 mt-1.5 mx-1 sm:mx-2 flex flex-wrap items-center justify-between gap-3">
                 <div className="rounded-xl bg-surface border border-bronze/45 px-4 py-2.5 shadow-md">
                   <div className="font-display text-[10px] font-bold tracking-[0.14em] uppercase text-bronze">
                     Flagship Big Bike Workshop &amp; Detailing Studio
@@ -220,7 +222,7 @@ export default function HomePage() {
         </section>
 
         {/* 3. Core Ecosystem Highlights */}
-        <ScrollReveal>
+        <ScrollReveal variant="clip-reveal">
           <section className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 py-12 grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-5 mc-panel mc-card-interactive overflow-hidden grid grid-cols-1 sm:grid-cols-12">
               <div className="sm:col-span-5 aspect-[4/3] sm:aspect-auto sm:min-h-[220px] overflow-hidden">
@@ -311,7 +313,7 @@ export default function HomePage() {
         </ScrollReveal>
 
         {/* 4. New Dedicated Motorcycle Detailing & Treatment Studio Spotlight (Point 9) */}
-        <ScrollReveal variant="fade-up">
+        <ScrollReveal variant="blur-focus">
           <section className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 py-8">
             <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
               <div>
@@ -467,7 +469,7 @@ export default function HomePage() {
         </ScrollReveal>
 
         {/* 7. Customer-Facing Editorial Flagship Section: Precision Service. Premium Performance. */}
-        <ScrollReveal>
+        <ScrollReveal variant="blur-focus">
           <section
             aria-labelledby="precision-performance-heading"
             className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 pt-6 pb-4"
@@ -485,7 +487,7 @@ export default function HomePage() {
                     className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ivory leading-[1.08]"
                   >
                     Precision Service.{" "}
-                    <span className="text-bronze mc-highlight-sweep">Premium Performance.</span>
+                    <span className="text-bronze mc-shimmer-text">Premium Performance.</span>
                   </h2>
                   <p className="text-sm sm:text-[15px] text-muted leading-relaxed max-w-2xl">
                     Perawatan, perbaikan, dan peningkatan performa motor premium dengan pengerjaan
